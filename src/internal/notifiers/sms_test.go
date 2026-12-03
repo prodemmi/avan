@@ -2,6 +2,7 @@ package notifiers
 
 import (
 	"avan/internal/db/sqlc"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 
 func TestBuildSmsPostBody(t *testing.T) {
 	payload := `{"tag":"notice"}`
-	message := sqlc.Message{Recipient: "+98123", Content: `hello "world"`, Payload: &payload, Retry: true, ProviderID: 7, WorkspaceID: 9}
+	message := sqlc.Message{Recipient: "+98123", Content: `hello "world"`, Payload: sql.NullString{String: payload, Valid: true}, Retry: true, ProviderID: 7, WorkspaceID: 9}
 	key, value := "token", "secret"
 	body, err := buildSmsPostBody(`{"to":"$send_to","message":"$message","data":"$payload","retry":"$retry","provider_id":"$provider_id","workspace_id":"$workspace_id"}`, message, &key, &value, true)
 	if err != nil {
@@ -40,8 +41,8 @@ func TestBuildTwilioSMSRequest(t *testing.T) {
 		Method:         MethodPOST,
 		BodyEncoding:   "form",
 		AuthType:       "basic",
-		AuthUsername:   &apiKeySID,
-		AccountSid:     &accountSID,
+		AuthUsername:   sql.NullString{String: apiKeySID, Valid: true},
+		AccountSid:     sql.NullString{String: accountSID, Valid: true},
 		Sender:         &sender,
 		AuthTokenValue: &apiKeySecret,
 		BodySchema:     &bodySchema,
@@ -75,7 +76,7 @@ func TestBuildMelipayamakSMSRequest(t *testing.T) {
 		Method:         MethodPOST,
 		BodyEncoding:   "form",
 		AuthType:       "token",
-		AuthUsername:   &username,
+		AuthUsername:   sql.NullString{String: username, Valid: true},
 		Sender:         &sender,
 		AuthTokenKey:   stringPtr("password"),
 		AuthTokenValue: &password,

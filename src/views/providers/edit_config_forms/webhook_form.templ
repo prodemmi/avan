@@ -7,6 +7,6 @@ import (
 
 templ WebhookForm(config sqlc.WebhookConfig) {
 	<div class="provider-fields">
-		<div class="provider-field provider-field-wide"><label for="webhook_url">Webhook URL</label>@components.UrlInput("webhook_url", "https://example.com/webhook", config.Url)<p>Avan sends this endpoint a JSON request when a message is queued.</p></div>
+		<div class="provider-field provider-field-wide"><label for="webhook_url">Webhook URL</label>@components.UrlInput("webhook_url", "برای حفظ نشانی ذخیره‌شده خالی بگذارید", "")<p>نشانی ذخیره‌شده نمایش داده نمی‌شود. آوان هنگام صف‌شدن پیام به این نشانی درخواست JSON می‌فرستد.</p></div>
 	</div>
 }

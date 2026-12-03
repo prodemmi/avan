@@ -10,14 +10,16 @@ import (
 )
 
 type ApiKey struct {
-	ID          int64      `db:"id" json:"id"`
-	WorkspaceID int64      `db:"workspace_id" json:"workspace_id"`
-	OwnerID     int64      `db:"owner_id" json:"owner_id"`
-	Name        string     `db:"name" json:"name"`
-	ApiKey      string     `db:"api_key" json:"api_key"`
-	ExpireAt    *time.Time `db:"expire_at" json:"expire_at"`
-	CreatedAt   *time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt   *time.Time `db:"updated_at" json:"updated_at"`
+	ID         int64      `db:"id" json:"id"`
+	OwnerID    int64      `db:"owner_id" json:"owner_id"`
+	Name       string     `db:"name" json:"name"`
+	ExpireAt   *time.Time `db:"expire_at" json:"expire_at"`
+	CreatedAt  *time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt  *time.Time `db:"updated_at" json:"updated_at"`
+	ProviderID int64      `db:"provider_id" json:"provider_id"`
+	KeyHash    string     `db:"key_hash" json:"key_hash"`
+	KeyPrefix  string     `db:"key_prefix" json:"key_prefix"`
+	KeyLast4   string     `db:"key_last4" json:"key_last4"`
 }
 
 type App struct {
@@ -36,37 +38,85 @@ type Business struct {
 	UpdatedAt *time.Time `db:"updated_at" json:"updated_at"`
 }
 
+type DeliveryAttempt struct {
+	ID               int64          `db:"id" json:"id"`
+	MessageID        int64          `db:"message_id" json:"message_id"`
+	ProviderID       int64          `db:"provider_id" json:"provider_id"`
+	AttemptNumber    int64          `db:"attempt_number" json:"attempt_number"`
+	StartedAt        time.Time      `db:"started_at" json:"started_at"`
+	FinishedAt       *time.Time     `db:"finished_at" json:"finished_at"`
+	Outcome          string         `db:"outcome" json:"outcome"`
+	ErrorCode        *string        `db:"error_code" json:"error_code"`
+	ErrorMessage     sql.NullString `db:"error_message" json:"error_message"`
+	ProviderResponse sql.NullString `db:"provider_response" json:"provider_response"`
+	IsRetry          bool           `db:"is_retry" json:"is_retry"`
+	IsFallback       bool           `db:"is_fallback" json:"is_fallback"`
+}
+
 type EmailConfig struct {
-	ID          int64      `db:"id" json:"id"`
-	WorkspaceID int64      `db:"workspace_id" json:"workspace_id"`
-	OwnerID     int64      `db:"owner_id" json:"owner_id"`
-	ProviderID  int64      `db:"provider_id" json:"provider_id"`
-	SmtpHost    string     `db:"smtp_host" json:"smtp_host"`
-	SmtpPort    int64      `db:"smtp_port" json:"smtp_port"`
-	Username    *string    `db:"username" json:"username"`
-	Password    *string    `db:"password" json:"password"`
-	FromEmail   string     `db:"from_email" json:"from_email"`
-	CreatedAt   *time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt   *time.Time `db:"updated_at" json:"updated_at"`
+	ID          int64          `db:"id" json:"id"`
+	WorkspaceID int64          `db:"workspace_id" json:"workspace_id"`
+	OwnerID     int64          `db:"owner_id" json:"owner_id"`
+	ProviderID  int64          `db:"provider_id" json:"provider_id"`
+	SmtpHost    string         `db:"smtp_host" json:"smtp_host"`
+	SmtpPort    int64          `db:"smtp_port" json:"smtp_port"`
+	Username    sql.NullString `db:"username" json:"username"`
+	Password    sql.NullString `db:"password" json:"password"`
+	FromEmail   string         `db:"from_email" json:"from_email"`
+	CreatedAt   *time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt   *time.Time     `db:"updated_at" json:"updated_at"`
+}
+
+type LoadBalancingGroup struct {
+	ID                    int64     `db:"id" json:"id"`
+	WorkspaceID           int64     `db:"workspace_id" json:"workspace_id"`
+	AppID                 int64     `db:"app_id" json:"app_id"`
+	ConfigType            int64     `db:"config_type" json:"config_type"`
+	Name                  string    `db:"name" json:"name"`
+	MaxRetries            int64     `db:"max_retries" json:"max_retries"`
+	RetryDelayMs          int64     `db:"retry_delay_ms" json:"retry_delay_ms"`
+	BackoffMultiplier     string    `db:"backoff_multiplier" json:"backoff_multiplier"`
+	MaxFallbacks          int64     `db:"max_fallbacks" json:"max_fallbacks"`
+	OverallTimeoutSeconds int64     `db:"overall_timeout_seconds" json:"overall_timeout_seconds"`
+	Enabled               bool      `db:"enabled" json:"enabled"`
+	CreatedAt             time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt             time.Time `db:"updated_at" json:"updated_at"`
+}
+
+type LoadBalancingGroupMember struct {
+	GroupID       int64     `db:"group_id" json:"group_id"`
+	ProviderID    int64     `db:"provider_id" json:"provider_id"`
+	Weight        int64     `db:"weight" json:"weight"`
+	FallbackOrder int64     `db:"fallback_order" json:"fallback_order"`
+	Enabled       bool      `db:"enabled" json:"enabled"`
+	CreatedAt     time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt     time.Time `db:"updated_at" json:"updated_at"`
 }
 
 type Message struct {
-	ID             int64          `db:"id" json:"id"`
-	WorkspaceID    int64          `db:"workspace_id" json:"workspace_id"`
-	ProviderID     int64          `db:"provider_id" json:"provider_id"`
-	TemplateID     *int64         `db:"template_id" json:"template_id"`
-	Recipient      string         `db:"recipient" json:"recipient"`
-	Content        string         `db:"content" json:"content"`
-	Status         int64          `db:"status" json:"status"`
-	Error          *string        `db:"error" json:"error"`
-	Payload        *string        `db:"payload" json:"payload"`
-	ScheduleAt     *time.Time     `db:"schedule_at" json:"schedule_at"`
-	SentAt         *time.Time     `db:"sent_at" json:"sent_at"`
-	CreatedAt      *time.Time     `db:"created_at" json:"created_at"`
-	UpdatedAt      *time.Time     `db:"updated_at" json:"updated_at"`
-	Retry          bool           `db:"retry" json:"retry"`
-	IdempotencyKey sql.NullString `db:"idempotency_key" json:"idempotency_key"`
-	RequestHash    sql.NullString `db:"request_hash" json:"request_hash"`
+	ID                    int64          `db:"id" json:"id"`
+	WorkspaceID           int64          `db:"workspace_id" json:"workspace_id"`
+	ProviderID            int64          `db:"provider_id" json:"provider_id"`
+	Recipient             string         `db:"recipient" json:"recipient"`
+	Content               string         `db:"content" json:"content"`
+	Status                int64          `db:"status" json:"status"`
+	Error                 *string        `db:"error" json:"error"`
+	Payload               sql.NullString `db:"payload" json:"payload"`
+	ScheduleAt            *time.Time     `db:"schedule_at" json:"schedule_at"`
+	SentAt                *time.Time     `db:"sent_at" json:"sent_at"`
+	CreatedAt             *time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt             *time.Time     `db:"updated_at" json:"updated_at"`
+	Retry                 bool           `db:"retry" json:"retry"`
+	IdempotencyKey        sql.NullString `db:"idempotency_key" json:"idempotency_key"`
+	RequestHash           sql.NullString `db:"request_hash" json:"request_hash"`
+	Title                 string         `db:"title" json:"title"`
+	QuickSend             bool           `db:"quick_send" json:"quick_send"`
+	ApiKeyID              sql.NullInt64  `db:"api_key_id" json:"api_key_id"`
+	QueuedAt              *time.Time     `db:"queued_at" json:"queued_at"`
+	DeliveredAt           *time.Time     `db:"delivered_at" json:"delivered_at"`
+	FailedAt              *time.Time     `db:"failed_at" json:"failed_at"`
+	ErrorCount            int64          `db:"error_count" json:"error_count"`
+	FallbackProviderCount int64          `db:"fallback_provider_count" json:"fallback_provider_count"`
 }
 
 type Permission struct {
@@ -86,9 +136,8 @@ type Provider struct {
 	CreatedAt      *time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt      *time.Time `db:"updated_at" json:"updated_at"`
 	AppID          int64      `db:"app_id" json:"app_id"`
-	Priority       int64      `db:"priority" json:"priority"`
-	Weight         int64      `db:"weight" json:"weight"`
 	SecurityPolicy string     `db:"security_policy" json:"security_policy"`
+	Enabled        bool       `db:"enabled" json:"enabled"`
 }
 
 type Role struct {
@@ -127,23 +176,23 @@ type SlackConfig struct {
 }
 
 type SmsConfig struct {
-	ID             int64      `db:"id" json:"id"`
-	WorkspaceID    int64      `db:"workspace_id" json:"workspace_id"`
-	OwnerID        int64      `db:"owner_id" json:"owner_id"`
-	ProviderID     int64      `db:"provider_id" json:"provider_id"`
-	Url            string     `db:"url" json:"url"`
-	Method         int64      `db:"method" json:"method"`
-	AuthTokenKey   *string    `db:"auth_token_key" json:"auth_token_key"`
-	AuthTokenValue *string    `db:"auth_token_value" json:"auth_token_value"`
-	IsAuthInHeader *bool      `db:"is_auth_in_header" json:"is_auth_in_header"`
-	CreatedAt      *time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt      *time.Time `db:"updated_at" json:"updated_at"`
-	BodySchema     *string    `db:"body_schema" json:"body_schema"`
-	BodyEncoding   string     `db:"body_encoding" json:"body_encoding"`
-	AuthType       string     `db:"auth_type" json:"auth_type"`
-	AuthUsername   *string    `db:"auth_username" json:"auth_username"`
-	AccountSid     *string    `db:"account_sid" json:"account_sid"`
-	Sender         *string    `db:"sender" json:"sender"`
+	ID             int64          `db:"id" json:"id"`
+	WorkspaceID    int64          `db:"workspace_id" json:"workspace_id"`
+	OwnerID        int64          `db:"owner_id" json:"owner_id"`
+	ProviderID     int64          `db:"provider_id" json:"provider_id"`
+	Url            string         `db:"url" json:"url"`
+	Method         int64          `db:"method" json:"method"`
+	AuthTokenKey   *string        `db:"auth_token_key" json:"auth_token_key"`
+	AuthTokenValue *string        `db:"auth_token_value" json:"auth_token_value"`
+	IsAuthInHeader *bool          `db:"is_auth_in_header" json:"is_auth_in_header"`
+	CreatedAt      *time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt      *time.Time     `db:"updated_at" json:"updated_at"`
+	BodySchema     *string        `db:"body_schema" json:"body_schema"`
+	BodyEncoding   string         `db:"body_encoding" json:"body_encoding"`
+	AuthType       string         `db:"auth_type" json:"auth_type"`
+	AuthUsername   sql.NullString `db:"auth_username" json:"auth_username"`
+	AccountSid     sql.NullString `db:"account_sid" json:"account_sid"`
+	Sender         *string        `db:"sender" json:"sender"`
 }
 
 type TelegramConfig struct {
@@ -152,16 +201,6 @@ type TelegramConfig struct {
 	OwnerID     int64      `db:"owner_id" json:"owner_id"`
 	ProviderID  int64      `db:"provider_id" json:"provider_id"`
 	BotToken    string     `db:"bot_token" json:"bot_token"`
-	CreatedAt   *time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt   *time.Time `db:"updated_at" json:"updated_at"`
-}
-
-type Template struct {
-	ID          int64      `db:"id" json:"id"`
-	OwnerID     int64      `db:"owner_id" json:"owner_id"`
-	WorkspaceID int64      `db:"workspace_id" json:"workspace_id"`
-	Name        string     `db:"name" json:"name"`
-	Content     string     `db:"content" json:"content"`
 	CreatedAt   *time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt   *time.Time `db:"updated_at" json:"updated_at"`
 }

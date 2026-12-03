@@ -89,12 +89,7 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 		ctx = context.WithValue(ctx, "theme", theme)
 		c.Set("theme", theme)
 
-		timezone, err := setting("timezone", "UTC")
-		if err != nil {
-			c.AbortWithStatus(http.StatusInternalServerError)
-			return
-		}
-
+		timezone := "Asia/Tehran"
 		ctx = context.WithValue(ctx, "timezone", timezone)
 		c.Set("timezone", timezone)
 

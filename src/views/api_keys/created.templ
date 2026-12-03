@@ -1,0 +1,43 @@
+package api_keys
+
+import "fmt"
+
+templ Created(providerID int64, providerName, keyName, token string) {
+	<section class="admin-page">
+		<header class="page-heading">
+			<div><span class="dashboard-kicker">{ providerName }</span><h1>کلید API ساخته شد</h1></div>
+		</header>
+		<div class="admin-alert admin-alert-warning" role="alert">
+			<strong>این کلید فقط همین یک بار نمایش داده می‌شود.</strong>
+			<p>آن را در جای امن ذخیره کنید. پس از بستن این صفحه، امکان بازیابی مقدار کامل وجود ندارد.</p>
+		</div>
+		<div class="admin-form-card">
+			<span>نام کلید</span>
+			<strong>{ keyName }</strong>
+			<label for="new-api-key">کلید</label>
+			<div class="admin-copy-row">
+				<input id="new-api-key" class="admin-ltr" value={ token } readonly/>
+				<button type="button" class="admin-button" data-copy-target="new-api-key">کپی</button>
+			</div>
+			<a class="admin-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", providerID)) }>بازگشت به فهرست کلیدها</a>
+		</div>
+	</section>
+	<script>
+		document.querySelector("[data-copy-target]")?.addEventListener("click", async (event) => {
+			const input = document.getElementById(event.currentTarget.dataset.copyTarget);
+			if (!input) return;
+			try {
+				if (navigator.clipboard && window.isSecureContext) {
+					await navigator.clipboard.writeText(input.value);
+				} else {
+					input.select();
+					document.execCommand("copy");
+				}
+				window.avanToast?.("کلید کپی شد");
+			} catch (_) {
+				input.select();
+				window.avanToast?.("کپی خودکار انجام نشد؛ کلید انتخاب شده است", true);
+			}
+		});
+	</script>
+}

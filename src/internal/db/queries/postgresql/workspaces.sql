@@ -41,6 +41,7 @@ SELECT workspaces.id,
        workspaces.updated_at,
        workspaces.business_id
 FROM workspaces
-         LEFT JOIN api_keys ON workspaces.id = api_keys.workspace_id
-WHERE api_keys.api_key = $1
+         JOIN providers ON providers.workspace_id = workspaces.id
+         JOIN api_keys ON api_keys.provider_id = providers.id
+WHERE api_keys.key_hash = $1
 LIMIT 1;

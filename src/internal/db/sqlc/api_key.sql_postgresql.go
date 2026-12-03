@@ -11,75 +11,110 @@ import (
 )
 
 const createAPIKeyPostgresql = `-- name: CreateAPIKeyPostgresql :exec
-INSERT INTO api_keys (workspace_id, owner_id, name, api_key, expire_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO api_keys (provider_id, owner_id, name, key_hash, key_prefix, key_last4, expire_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateAPIKeyPostgresqlParams struct {
-	WorkspaceID int64      `db:"workspace_id" json:"workspace_id"`
-	OwnerID     int64      `db:"owner_id" json:"owner_id"`
-	Name        string     `db:"name" json:"name"`
-	ApiKey      string     `db:"api_key" json:"api_key"`
-	ExpireAt    *time.Time `db:"expire_at" json:"expire_at"`
+	ProviderID int64      `db:"provider_id" json:"provider_id"`
+	OwnerID    int64      `db:"owner_id" json:"owner_id"`
+	Name       string     `db:"name" json:"name"`
+	KeyHash    string     `db:"key_hash" json:"key_hash"`
+	KeyPrefix  string     `db:"key_prefix" json:"key_prefix"`
+	KeyLast4   string     `db:"key_last4" json:"key_last4"`
+	ExpireAt   *time.Time `db:"expire_at" json:"expire_at"`
 }
 
 func (q *Queries) CreateAPIKeyPostgresql(ctx context.Context, arg CreateAPIKeyPostgresqlParams) error {
 	_, err := q.db.ExecContext(ctx, createAPIKeyPostgresql,
-		arg.WorkspaceID,
+		arg.ProviderID,
 		arg.OwnerID,
 		arg.Name,
-		arg.ApiKey,
+		arg.KeyHash,
+		arg.KeyPrefix,
+		arg.KeyLast4,
 		arg.ExpireAt,
 	)
 	return err
 }
 
 const deleteAPIKeyPostgresql = `-- name: DeleteAPIKeyPostgresql :exec
-DELETE FROM api_keys WHERE id = $1 AND workspace_id = $2
+DELETE FROM api_keys WHERE id = $1 AND provider_id = $2
 `
 
 type DeleteAPIKeyPostgresqlParams struct {
-	ID          int64 `db:"id" json:"id"`
-	WorkspaceID int64 `db:"workspace_id" json:"workspace_id"`
+	ID         int64 `db:"id" json:"id"`
+	ProviderID int64 `db:"provider_id" json:"provider_id"`
 }
 
 func (q *Queries) DeleteAPIKeyPostgresql(ctx context.Context, arg DeleteAPIKeyPostgresqlParams) error {
-	_, err := q.db.ExecContext(ctx, deleteAPIKeyPostgresql, arg.ID, arg.WorkspaceID)
+	_, err := q.db.ExecContext(ctx, deleteAPIKeyPostgresql, arg.ID, arg.ProviderID)
 	return err
 }
 
 const findAPIKeyPostgresql = `-- name: FindAPIKeyPostgresql :one
-SELECT id, workspace_id, owner_id, name, api_key, expire_at, created_at, updated_at
+SELECT id, owner_id, name, expire_at, created_at, updated_at, provider_id, key_hash, key_prefix, key_last4
 from api_keys
-WHERE api_key = $1
+WHERE key_hash = $1
 LIMIT 1
 `
 
-func (q *Queries) FindAPIKeyPostgresql(ctx context.Context, apiKey string) (ApiKey, error) {
-	row := q.db.QueryRowContext(ctx, findAPIKeyPostgresql, apiKey)
+func (q *Queries) FindAPIKeyPostgresql(ctx context.Context, keyHash string) (ApiKey, error) {
+	row := q.db.QueryRowContext(ctx, findAPIKeyPostgresql, keyHash)
 	var i ApiKey
 	err := row.Scan(
 		&i.ID,
-		&i.WorkspaceID,
 		&i.OwnerID,
 		&i.Name,
-		&i.ApiKey,
 		&i.ExpireAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProviderID,
+		&i.KeyHash,
+		&i.KeyPrefix,
+		&i.KeyLast4,
+	)
+	return i, err
+}
+
+const getApiKeyPostgresql = `-- name: GetApiKeyPostgresql :one
+SELECT id, owner_id, name, expire_at, created_at, updated_at, provider_id, key_hash, key_prefix, key_last4
+from api_keys
+WHERE id = $1 AND provider_id = $2
+`
+
+type GetApiKeyPostgresqlParams struct {
+	ID         int64 `db:"id" json:"id"`
+	ProviderID int64 `db:"provider_id" json:"provider_id"`
+}
+
+func (q *Queries) GetApiKeyPostgresql(ctx context.Context, arg GetApiKeyPostgresqlParams) (ApiKey, error) {
+	row := q.db.QueryRowContext(ctx, getApiKeyPostgresql, arg.ID, arg.ProviderID)
+	var i ApiKey
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.ExpireAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ProviderID,
+		&i.KeyHash,
+		&i.KeyPrefix,
+		&i.KeyLast4,
 	)
 	return i, err
 }
 
 const getApiKeysPostgresql = `-- name: GetApiKeysPostgresql :many
-SELECT id, workspace_id, owner_id, name, api_key, expire_at, created_at, updated_at
+SELECT id, owner_id, name, expire_at, created_at, updated_at, provider_id, key_hash, key_prefix, key_last4
 from api_keys
-WHERE workspace_id = $1
+WHERE provider_id = $1
 ORDER BY created_at DESC
 `
 
-func (q *Queries) GetApiKeysPostgresql(ctx context.Context, workspaceID int64) ([]ApiKey, error) {
-	rows, err := q.db.QueryContext(ctx, getApiKeysPostgresql, workspaceID)
+func (q *Queries) GetApiKeysPostgresql(ctx context.Context, providerID int64) ([]ApiKey, error) {
+	rows, err := q.db.QueryContext(ctx, getApiKeysPostgresql, providerID)
 	if err != nil {
 		return nil, err
 	}
@@ -89,13 +124,15 @@ func (q *Queries) GetApiKeysPostgresql(ctx context.Context, workspaceID int64) (
 		var i ApiKey
 		if err := rows.Scan(
 			&i.ID,
-			&i.WorkspaceID,
 			&i.OwnerID,
 			&i.Name,
-			&i.ApiKey,
 			&i.ExpireAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ProviderID,
+			&i.KeyHash,
+			&i.KeyPrefix,
+			&i.KeyLast4,
 		); err != nil {
 			return nil, err
 		}

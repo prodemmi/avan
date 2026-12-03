@@ -48,14 +48,6 @@ func SmsForm(config sqlc.SmsConfig) templ.Component {
 		if config.AuthTokenKey != nil {
 			authKey = *config.AuthTokenKey
 		}
-		authUsername := ""
-		if config.AuthUsername != nil {
-			authUsername = *config.AuthUsername
-		}
-		accountSID := ""
-		if config.AccountSid != nil {
-			accountSID = *config.AccountSid
-		}
 		sender := ""
 		if config.Sender != nil {
 			sender = *config.Sender
@@ -64,7 +56,7 @@ func SmsForm(config sqlc.SmsConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.UrlInput("sms_url", "https://api.example.com/send", config.Url).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.UrlInput("sms_url", "برای حفظ نشانی ذخیره‌شده خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -133,7 +125,7 @@ func SmsForm(config sqlc.SmsConfig) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(bodySchema)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit_config_forms/sms_form.templ`, Line: 36, Col: 127}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit_config_forms/sms_form.templ`, Line: 34, Col: 127}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -192,7 +184,7 @@ func SmsForm(config sqlc.SmsConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.OptionalInput("sms_auth_username", "API username or Basic Auth username", authUsername).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.OptionalInput("sms_auth_username", "برای حفظ نام کاربری ذخیره‌شده خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -240,7 +232,7 @@ func SmsForm(config sqlc.SmsConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.OptionalInput("sms_account_sid", "Required when the endpoint uses $account_sid", accountSID).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.OptionalInput("sms_account_sid", "برای حفظ شناسه ذخیره‌شده خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -2,12 +2,10 @@
   const fa = {
     "WORKSPACE": "فضای کاری",
     "Admin console": "پنل مدیریت",
-    "Switch language": "تغییر زبان",
     "OVERVIEW": "نمای کلی",
     "MANAGE": "مدیریت",
     "Home": "خانه",
     "Messages": "پیام‌ها",
-    "Templates": "قالب‌ها",
     "Providers": "سرویس‌دهنده‌ها",
     "Analysis & Service Health": "تحلیل و سلامت سرویس",
     "Users": "کاربران",
@@ -66,8 +64,6 @@
     "Set up your workspace and start sending.": "فضای کاری خود را راه‌اندازی و ارسال پیام را آغاز کنید.",
     "Manage providers": "مدیریت سرویس‌دهنده‌ها",
     "Connect SMS, email, and chat providers.": "سرویس‌های پیامک، ایمیل و گفت‌وگو را متصل کنید.",
-    "Create templates": "ساخت قالب",
-    "Prepare reusable message templates.": "قالب‌های پیام قابل استفاده مجدد بسازید.",
     "API keys": "کلیدهای API",
     "Create credentials for your integrations.": "اعتبارنامه اتصال یکپارچه‌سازی‌ها را بسازید.",
     "Manage preferences for your application.": "تنظیمات برنامه را مدیریت کنید.",
@@ -75,11 +71,9 @@
     "Update": "به‌روزرسانی",
     "Edit": "ویرایش",
     "Delete": "حذف",
-    "Edit Template": "ویرایش قالب",
     "Edit Provider": "ویرایش سرویس‌دهنده",
     "Edit Workspace": "ویرایش فضای کاری",
     "Set Default": "تنظیم به‌عنوان پیش‌فرض",
-    "Show Template": "نمایش قالب",
     "Show Provider": "نمایش سرویس‌دهنده",
     "Actions": "عملیات",
     "Name": "نام",
@@ -112,12 +106,6 @@
     "No workspaces has created": "هنوز فضای کاری‌ای ساخته نشده است",
     "Get started by creating a new workspace.": "با ساخت یک فضای کاری جدید شروع کنید.",
     "Update Workspace": "به‌روزرسانی فضای کاری",
-    "Create Template": "ساخت قالب",
-    "Update Template": "به‌روزرسانی قالب",
-    "No template has created": "هنوز قالبی ساخته نشده است",
-    "Get started by creating a new template.": "با ساخت یک قالب جدید شروع کنید.",
-    "Template name": "نام قالب",
-    "Template content": "محتوای قالب",
     "Values:": "مقادیر:",
     "URL": "نشانی اینترنتی",
     "POST body schema (JSON)": "ساختار بدنه POST (JSON)",
@@ -373,8 +361,7 @@
 
   const originalText = new WeakMap();
   const originalAttributes = new WeakMap();
-  const localizeDates = (language) => {
-    const locale = language === "fa" ? "fa-IR-u-ca-persian" : "en-US-u-ca-gregory";
+  const localizeDates = () => {
     document.querySelectorAll("[data-localized-date], [data-localized-date-time]").forEach((element) => {
       const value = element.getAttribute("datetime");
       if (!value) return;
@@ -382,15 +369,15 @@
       const date = new Date(dateOnly ? `${value}T12:00:00Z` : value);
       if (Number.isNaN(date.getTime())) return;
       const options = dateOnly
-        ? { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }
-        : { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
-      element.textContent = new Intl.DateTimeFormat(locale, options).format(date);
+        ? { year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Tehran" }
+        : { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" };
+      element.textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian", options).format(date);
     });
   };
 
-  const translate = (language) => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
+  const translate = () => {
+    document.documentElement.lang = "fa";
+    document.documentElement.dir = "rtl";
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
@@ -405,9 +392,7 @@
       if (!key) continue;
       const start = original.indexOf(trimmed);
       const replacement = fa[key] + trimmed.slice(key.length);
-      node.nodeValue = language === "fa"
-        ? `${original.slice(0, start)}${replacement}${original.slice(start + trimmed.length)}`
-        : original;
+      node.nodeValue = `${original.slice(0, start)}${replacement}${original.slice(start + trimmed.length)}`;
     }
 
     document.querySelectorAll("[placeholder], [title], [aria-label]").forEach((element) => {
@@ -415,11 +400,11 @@
       for (const name of ["placeholder", "title", "aria-label"]) {
         if (element.hasAttribute(name) && !(name in saved)) saved[name] = element.getAttribute(name);
         const original = saved[name];
-        if (original && fa[original]) element.setAttribute(name, language === "fa" ? fa[original] : original);
+        if (original && fa[original]) element.setAttribute(name, fa[original]);
       }
       originalAttributes.set(element, saved);
     });
-    localizeDates(language);
+    localizeDates();
 
     const normalizePath = (path) => path.replace(/\/+$/, "") || "/";
     const currentPath = normalizePath(location.pathname);
@@ -445,16 +430,283 @@
     systemTheme.addEventListener?.("change", applySystemTheme);
   }
 
-  let language = localStorage.getItem("avan-language") === "fa" ? "fa" : "en";
-  translate(language);
-  document.getElementById("language-toggle")?.addEventListener("click", () => {
-    language = language === "en" ? "fa" : "en";
-    localStorage.setItem("avan-language", language);
-    translate(language);
+  translate();
+  document.querySelectorAll("[data-workspace-search]").forEach((input) => {
+    input.addEventListener("input", () => {
+      const select = input.form?.querySelector("select[name='workspace-id']");
+      const query = input.value.trim().toLocaleLowerCase("fa");
+      for (const option of select?.options || []) {
+        option.hidden = option.text.toLocaleLowerCase("fa").includes(query) === false && option.value !== select.value;
+      }
+    });
   });
+
+  const jalaliParts = (date) => {
+    const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+      year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC"
+    }).formatToParts(date);
+    const value = (type) => Number(parts.find((part) => part.type === type)?.value);
+    return { year: value("year"), month: value("month"), day: value("day") };
+  };
+
+  const jalaliDateLabel = (value) => {
+    if (!value) return "";
+    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+    }).format(new Date(`${value}T12:00:00Z`));
+  };
+
+  const tehranToday = () => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tehran"
+    }).formatToParts(new Date());
+    const value = (type) => parts.find((part) => part.type === type)?.value;
+    return `${value("year")}-${value("month")}-${value("day")}`;
+  };
+
+  const shiftGregorianDate = (value, days) => {
+    const date = new Date(`${value}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+
+  const tehranTimeToISO = (dateValue, timeValue) => {
+    const [year, month, day] = dateValue.split("-").map(Number);
+    const [hour, minute] = timeValue.split(":").map(Number);
+    const requestedWallTime = Date.UTC(year, month - 1, day, hour || 0, minute || 0);
+    let instant = requestedWallTime;
+    for (let i = 0; i < 3; i++) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+        hourCycle: "h23", timeZone: "Asia/Tehran"
+      }).formatToParts(new Date(instant));
+      const value = (type) => Number(parts.find((part) => part.type === type)?.value);
+      const representedWallTime = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"));
+      instant += requestedWallTime - representedWallTime;
+    }
+    return new Date(instant).toISOString();
+  };
+
+  document.querySelectorAll("[data-jalali-range]").forEach((picker) => {
+    const startInput = picker.querySelector("[data-range-start]");
+    const endInput = picker.querySelector("[data-range-end]");
+    const label = picker.querySelector("[data-range-label]");
+    const popover = picker.querySelector("[data-range-popover]");
+    const grid = picker.querySelector("[data-calendar-grid]");
+    const monthLabel = picker.querySelector("[data-month-label]");
+    const hint = picker.querySelector("[data-range-hint]");
+    const startTime = picker.querySelector("[data-start-time]");
+    const endTime = picker.querySelector("[data-end-time]");
+    const startDate = picker.dataset.startDate || "";
+    const endDate = picker.dataset.endDate || "";
+    let selectedStart = startDate.slice(0, 10);
+    let selectedEnd = endDate.slice(0, 10);
+    let choosingEnd = false;
+    let monthAnchor = new Date(`${selectedStart || tehranToday()}T12:00:00Z`);
+
+    const localDate = (input) => input.dataset.localDate || input.value.slice(0, 10);
+    const setDate = (input, value, time) => {
+      input.dataset.localDate = value;
+      input.value = tehranTimeToISO(value, time);
+    };
+    const updateRange = () => {
+      if (selectedStart) setDate(startInput, selectedStart, startTime.value || "00:00");
+      else startInput.value = "";
+      if (selectedEnd) setDate(endInput, selectedEnd, endTime.value || "23:59");
+      else endInput.value = "";
+      label.textContent = selectedStart && selectedEnd
+        ? `${jalaliDateLabel(selectedStart)} تا ${jalaliDateLabel(selectedEnd)}`
+        : selectedStart ? `${jalaliDateLabel(selectedStart)} تا …` : "انتخاب بازه تاریخ";
+      hint.textContent = choosingEnd ? "روز پایان را انتخاب کنید." : "روز شروع و سپس روز پایان را انتخاب کنید.";
+      renderCalendar();
+    };
+
+    const firstDayOfJalaliMonth = (anchor) => {
+      const first = new Date(anchor);
+      for (let i = 0; i < 32 && jalaliParts(first).day !== 1; i++) first.setUTCDate(first.getUTCDate() - 1);
+      return first;
+    };
+
+    const renderCalendar = () => {
+      if (!grid) return;
+      const first = firstDayOfJalaliMonth(monthAnchor);
+      const parts = jalaliParts(first);
+      monthLabel.textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+        year: "numeric", month: "long", timeZone: "UTC"
+      }).format(first);
+      const offset = (first.getUTCDay() + 1) % 7;
+      const cursor = new Date(first);
+      cursor.setUTCDate(cursor.getUTCDate() - offset);
+      grid.replaceChildren();
+      for (let i = 0; i < 42; i++) {
+        const date = cursor.toISOString().slice(0, 10);
+        const dateParts = jalaliParts(cursor);
+        const inMonth = dateParts.year === parts.year && dateParts.month === parts.month;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("role", "gridcell");
+        button.setAttribute("aria-label", jalaliDateLabel(date));
+        button.textContent = new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(dateParts.day);
+        button.className = `jalali-day${inMonth ? "" : " is-outside"}`;
+        if (date === selectedStart || date === selectedEnd) button.classList.add("is-selected");
+        if (selectedStart && selectedEnd && date > selectedStart && date < selectedEnd) button.classList.add("is-in-range");
+        button.addEventListener("click", () => {
+          if (!choosingEnd) {
+            selectedStart = date;
+            selectedEnd = "";
+            choosingEnd = true;
+          } else {
+            selectedEnd = date;
+            if (selectedEnd < selectedStart) [selectedStart, selectedEnd] = [selectedEnd, selectedStart];
+            choosingEnd = false;
+          }
+          updateRange();
+        });
+        grid.append(button);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+    };
+
+    picker.querySelector("[data-range-toggle]").addEventListener("click", (event) => {
+      const open = popover.hidden;
+      popover.hidden = !open;
+      event.currentTarget.setAttribute("aria-expanded", String(open));
+      if (open) renderCalendar();
+    });
+    picker.querySelector("[data-month-prev]").addEventListener("click", () => {
+      const first = firstDayOfJalaliMonth(monthAnchor);
+      first.setUTCDate(first.getUTCDate() - 1);
+      monthAnchor = first;
+      renderCalendar();
+    });
+    picker.querySelector("[data-month-next]").addEventListener("click", () => {
+      const first = firstDayOfJalaliMonth(monthAnchor);
+      first.setUTCDate(first.getUTCDate() + 35);
+      monthAnchor = first;
+      renderCalendar();
+    });
+    picker.querySelectorAll("[data-range-preset]").forEach((button) => button.addEventListener("click", () => {
+      const today = tehranToday();
+      if (button.dataset.rangePreset === "today") selectedStart = selectedEnd = today;
+      else if (button.dataset.rangePreset === "last7") {
+        selectedStart = shiftGregorianDate(today, -6);
+        selectedEnd = today;
+      } else {
+        const current = new Date(`${today}T12:00:00Z`);
+        selectedStart = firstDayOfJalaliMonth(current).toISOString().slice(0, 10);
+        selectedEnd = today;
+      }
+      choosingEnd = false;
+      monthAnchor = new Date(`${selectedStart}T12:00:00Z`);
+      updateRange();
+    }));
+    startTime.addEventListener("change", updateRange);
+    endTime.addEventListener("change", updateRange);
+    picker.closest("form")?.addEventListener("submit", (event) => {
+      if (!selectedStart || !selectedEnd) {
+        event.preventDefault();
+        hint.textContent = "برای اعمال بازه، روز شروع و پایان را انتخاب کنید.";
+        picker.querySelector("[data-range-toggle]").focus();
+      }
+    });
+    updateRange();
+  });
+
+  const showToast = (message, isError = false) => {
+    const toast = document.createElement("div");
+    toast.className = `avan-toast${isError ? " is-error" : ""}`;
+    toast.setAttribute("role", isError ? "alert" : "status");
+    toast.textContent = message;
+    document.body.append(toast);
+    window.setTimeout(() => toast.remove(), 3200);
+  };
+  window.avanToast = showToast;
+
+  const showConfirmation = (title, description) => new Promise((resolve) => {
+    let dialog = document.getElementById("avan-confirm-dialog");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "avan-confirm-dialog";
+      dialog.className = "avan-dialog";
+      dialog.innerHTML = `<form method="dialog" class="avan-dialog-card"><span class="dashboard-kicker">تأیید عملیات</span><h2 class="avan-dialog-title"></h2><p class="avan-dialog-description"></p><div class="avan-dialog-actions"><button class="avan-dialog-cancel" value="cancel">انصراف</button><button class="avan-dialog-confirm" value="confirm">تأیید</button></div></form>`;
+      document.body.append(dialog);
+      dialog.addEventListener("keydown", (event) => {
+        if (event.key === "Tab") {
+          const buttons = [...dialog.querySelectorAll("button")];
+          const first = buttons[0];
+          const last = buttons[buttons.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+          event.preventDefault();
+          dialog.querySelector(".avan-dialog-confirm").click();
+        }
+      });
+    }
+    dialog.querySelector(".avan-dialog-title").textContent = title;
+    dialog.querySelector(".avan-dialog-description").textContent = description;
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+    dialog.showModal();
+    dialog.querySelector(".avan-dialog-cancel").focus();
+  });
+
+  const ensureDetailDrawer = () => {
+    let drawer = document.getElementById("avan-detail-drawer");
+    if (drawer) return drawer;
+    drawer = document.createElement("dialog");
+    drawer.id = "avan-detail-drawer";
+    drawer.className = "avan-drawer";
+    drawer.innerHTML = `<header class="avan-drawer-header"><h2>جزئیات</h2><button type="button" class="avan-drawer-close" aria-label="بستن">×</button></header><div class="avan-drawer-actions"></div><div class="avan-drawer-content" aria-live="polite"></div>`;
+    drawer.querySelector(".avan-drawer-close").addEventListener("click", () => drawer.close());
+    drawer.addEventListener("click", (event) => {
+      if (event.target === drawer) drawer.close();
+    });
+    document.body.append(drawer);
+    return drawer;
+  };
+
+  const renderDrawerResponse = (drawer, documentText) => {
+    const parsed = new DOMParser().parseFromString(documentText, "text/html");
+    const source = parsed.querySelector(".admin-content") || parsed.body;
+    const content = drawer.querySelector(".avan-drawer-content");
+    content.replaceChildren(...[...source.children].map((child) => child.cloneNode(true)));
+    const scripts = [...content.querySelectorAll("script")];
+    for (const oldScript of scripts) {
+      const script = document.createElement("script");
+      for (const attribute of oldScript.attributes) script.setAttribute(attribute.name, attribute.value);
+      script.textContent = oldScript.textContent;
+      oldScript.replaceWith(script);
+    }
+  };
+
+  const openDetailDrawer = async (url, row) => {
+    const drawer = ensureDetailDrawer();
+    drawer.querySelector(".avan-drawer-content").textContent = "در حال بارگذاری…";
+    drawer.querySelector(".avan-drawer-actions").replaceChildren();
+    if (!drawer.open) drawer.showModal();
+    try {
+      const response = await fetch(url, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
+      if (!response.ok) throw new Error("بارگذاری جزئیات انجام نشد");
+      renderDrawerResponse(drawer, await response.text());
+      for (const form of row?.querySelectorAll("form") || []) {
+        if (form.method.toLowerCase() === "get") continue;
+        const action = form.cloneNode(true);
+        action.classList.add("avan-drawer-row-action");
+        drawer.querySelector(".avan-drawer-actions").append(action);
+      }
+    } catch (error) {
+      drawer.querySelector(".avan-drawer-content").textContent = error.message || "بارگذاری جزئیات انجام نشد";
+    }
+  };
 
   if (document.addEventListener) {
     document.addEventListener("click", (event) => {
+      const actionForm = event.target.closest?.("form[data-drawer-enabled]");
+      if (actionForm) {
+        event.preventDefault();
+        openDetailDrawer(actionForm.action, actionForm.closest("tr"));
+        return;
+      }
       const trigger = event.target.closest?.("[data-user-drawer]");
       const drawer = trigger && document.getElementById(trigger.dataset.userDrawer);
       if (drawer instanceof HTMLDialogElement && !drawer.open) drawer.showModal();
@@ -462,10 +714,50 @@
 
     document.addEventListener("submit", (event) => {
       const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (form.dataset.confirmed === "true") {
+        delete form.dataset.confirmed;
+        return;
+      }
       const action = event.submitter?.formAction || form.action;
-      if (form instanceof HTMLFormElement && /\/delete\/?$/.test(new URL(action, location.href).pathname)) {
-        const name = event.submitter?.textContent.trim() || form.querySelector('button[type="submit"]')?.textContent.trim() || "this item";
-        if (!window.confirm(`Delete ${name}? This cannot be undone.`)) event.preventDefault();
+      if (!/\/delete\/?$/.test(new URL(action, location.href).pathname)) return;
+      event.preventDefault();
+      const name = event.submitter?.textContent.trim() || form.querySelector('button[type="submit"]')?.textContent.trim() || "این مورد";
+      showConfirmation("حذف مورد", `آیا از حذف «${name}» مطمئن هستید؟ این کار بازگشت‌پذیر نیست.`).then((confirmed) => {
+        if (!confirmed) return;
+        form.dataset.confirmed = "true";
+        form.requestSubmit(event.submitter || undefined);
+      });
+    });
+
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[data-confirm]");
+      if (!link) return;
+      event.preventDefault();
+      showConfirmation(link.dataset.confirmTitle || "تأیید عملیات", link.dataset.confirm || "آیا ادامه می‌دهید؟")
+        .then((confirmed) => { if (confirmed) location.assign(link.href); });
+    });
+
+    document.addEventListener("submit", async (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.closest("#avan-detail-drawer")) return;
+      if (form.method.toLowerCase() === "get" || /\/delete\/?$/.test(new URL(form.action, location.href).pathname)) return;
+      event.preventDefault();
+      const submitter = event.submitter;
+      try {
+        const response = await fetch(submitter?.formAction || form.action, {
+          method: (submitter?.formMethod || form.method).toUpperCase(),
+          body: new FormData(form, submitter || undefined),
+          credentials: "same-origin",
+          headers: { "X-Requested-With": "fetch" }
+        });
+        if (response.redirected && new URL(response.url).pathname !== location.pathname) {
+          location.reload();
+          return;
+        }
+        renderDrawerResponse(ensureDetailDrawer(), await response.text());
+      } catch (_) {
+        showToast("ذخیره تغییرات انجام نشد", true);
       }
     });
   }

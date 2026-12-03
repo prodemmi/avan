@@ -11,37 +11,54 @@ import (
 	"time"
 )
 
+const addMessageErrorPostgresql = `-- name: AddMessageErrorPostgresql :exec
+UPDATE messages
+SET error_count = error_count + 1,
+    error = $2,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+`
+
+type AddMessageErrorPostgresqlParams struct {
+	ID    int64   `db:"id" json:"id"`
+	Error *string `db:"error" json:"error"`
+}
+
+func (q *Queries) AddMessageErrorPostgresql(ctx context.Context, arg AddMessageErrorPostgresqlParams) error {
+	_, err := q.db.ExecContext(ctx, addMessageErrorPostgresql, arg.ID, arg.Error)
+	return err
+}
+
+const addMessageFallbackPostgresql = `-- name: AddMessageFallbackPostgresql :exec
+UPDATE messages
+SET fallback_provider_count = fallback_provider_count + 1,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+`
+
+func (q *Queries) AddMessageFallbackPostgresql(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, addMessageFallbackPostgresql, id)
+	return err
+}
+
 const createIdempotentMessagePostgresql = `-- name: CreateIdempotentMessagePostgresql :one
-INSERT INTO messages (workspace_id,
-                      provider_id,
-                      template_id,
-                      recipient,
-                      content,
-                      status,
-                      error,
-                      retry,
-                      schedule_at,
-                      sent_at,
-                      payload,
-                      idempotency_key,
-                      request_hash)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+INSERT INTO messages (workspace_id, provider_id, api_key_id, recipient, content, title, status, retry, quick_send, schedule_at, queued_at, payload, idempotency_key, request_hash)
+VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, CASE WHEN $9 IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END, $10, $11, $12)
 ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
-RETURNING id, workspace_id, provider_id, template_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash
+RETURNING id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count
 `
 
 type CreateIdempotentMessagePostgresqlParams struct {
 	WorkspaceID    int64          `db:"workspace_id" json:"workspace_id"`
 	ProviderID     int64          `db:"provider_id" json:"provider_id"`
-	TemplateID     *int64         `db:"template_id" json:"template_id"`
+	ApiKeyID       sql.NullInt64  `db:"api_key_id" json:"api_key_id"`
 	Recipient      string         `db:"recipient" json:"recipient"`
 	Content        string         `db:"content" json:"content"`
-	Status         int64          `db:"status" json:"status"`
-	Error          *string        `db:"error" json:"error"`
+	Title          string         `db:"title" json:"title"`
 	Retry          bool           `db:"retry" json:"retry"`
+	QuickSend      bool           `db:"quick_send" json:"quick_send"`
 	ScheduleAt     *time.Time     `db:"schedule_at" json:"schedule_at"`
-	SentAt         *time.Time     `db:"sent_at" json:"sent_at"`
-	Payload        *string        `db:"payload" json:"payload"`
+	Payload        sql.NullString `db:"payload" json:"payload"`
 	IdempotencyKey sql.NullString `db:"idempotency_key" json:"idempotency_key"`
 	RequestHash    sql.NullString `db:"request_hash" json:"request_hash"`
 }
@@ -50,14 +67,13 @@ func (q *Queries) CreateIdempotentMessagePostgresql(ctx context.Context, arg Cre
 	row := q.db.QueryRowContext(ctx, createIdempotentMessagePostgresql,
 		arg.WorkspaceID,
 		arg.ProviderID,
-		arg.TemplateID,
+		arg.ApiKeyID,
 		arg.Recipient,
 		arg.Content,
-		arg.Status,
-		arg.Error,
+		arg.Title,
 		arg.Retry,
+		arg.QuickSend,
 		arg.ScheduleAt,
-		arg.SentAt,
 		arg.Payload,
 		arg.IdempotencyKey,
 		arg.RequestHash,
@@ -67,7 +83,6 @@ func (q *Queries) CreateIdempotentMessagePostgresql(ctx context.Context, arg Cre
 		&i.ID,
 		&i.WorkspaceID,
 		&i.ProviderID,
-		&i.TemplateID,
 		&i.Recipient,
 		&i.Content,
 		&i.Status,
@@ -80,61 +95,43 @@ func (q *Queries) CreateIdempotentMessagePostgresql(ctx context.Context, arg Cre
 		&i.Retry,
 		&i.IdempotencyKey,
 		&i.RequestHash,
+		&i.Title,
+		&i.QuickSend,
+		&i.ApiKeyID,
+		&i.QueuedAt,
+		&i.DeliveredAt,
+		&i.FailedAt,
+		&i.ErrorCount,
+		&i.FallbackProviderCount,
 	)
 	return i, err
 }
 
-const createMessagePostgresql = `-- name: CreateMessagePostgresql :one
-INSERT INTO messages (workspace_id,
-                      provider_id,
-                      template_id,
-                      recipient,
-                      content,
-                      status,
-                      error,
-                      retry,
-                      schedule_at,
-                      sent_at,
-                      payload)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id::BIGINT
+const finishMessagePostgresql = `-- name: FinishMessagePostgresql :exec
+UPDATE messages
+SET status = $2,
+    error = $3,
+    sent_at = CASE WHEN $2 = 0 AND sent_at IS NULL THEN CURRENT_TIMESTAMP ELSE sent_at END,
+    delivered_at = CASE WHEN $2 = 3 AND delivered_at IS NULL THEN CURRENT_TIMESTAMP ELSE delivered_at END,
+    failed_at = CASE WHEN $2 = 2 AND failed_at IS NULL THEN CURRENT_TIMESTAMP ELSE failed_at END,
+    schedule_at = CASE WHEN $2 IN (0, 2, 3, 4) THEN NULL ELSE schedule_at END,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
 `
 
-type CreateMessagePostgresqlParams struct {
-	WorkspaceID int64      `db:"workspace_id" json:"workspace_id"`
-	ProviderID  int64      `db:"provider_id" json:"provider_id"`
-	TemplateID  *int64     `db:"template_id" json:"template_id"`
-	Recipient   string     `db:"recipient" json:"recipient"`
-	Content     string     `db:"content" json:"content"`
-	Status      int64      `db:"status" json:"status"`
-	Error       *string    `db:"error" json:"error"`
-	Retry       bool       `db:"retry" json:"retry"`
-	ScheduleAt  *time.Time `db:"schedule_at" json:"schedule_at"`
-	SentAt      *time.Time `db:"sent_at" json:"sent_at"`
-	Payload     *string    `db:"payload" json:"payload"`
+type FinishMessagePostgresqlParams struct {
+	ID     int64   `db:"id" json:"id"`
+	Status int64   `db:"status" json:"status"`
+	Error  *string `db:"error" json:"error"`
 }
 
-func (q *Queries) CreateMessagePostgresql(ctx context.Context, arg CreateMessagePostgresqlParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createMessagePostgresql,
-		arg.WorkspaceID,
-		arg.ProviderID,
-		arg.TemplateID,
-		arg.Recipient,
-		arg.Content,
-		arg.Status,
-		arg.Error,
-		arg.Retry,
-		arg.ScheduleAt,
-		arg.SentAt,
-		arg.Payload,
-	)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
+func (q *Queries) FinishMessagePostgresql(ctx context.Context, arg FinishMessagePostgresqlParams) error {
+	_, err := q.db.ExecContext(ctx, finishMessagePostgresql, arg.ID, arg.Status, arg.Error)
+	return err
 }
 
 const getMessageByIdempotencyKeyPostgresql = `-- name: GetMessageByIdempotencyKeyPostgresql :one
-SELECT id, workspace_id, provider_id, template_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash FROM messages
+SELECT id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count FROM messages
 WHERE workspace_id = $1 AND idempotency_key = $2
 LIMIT 1
 `
@@ -151,7 +148,6 @@ func (q *Queries) GetMessageByIdempotencyKeyPostgresql(ctx context.Context, arg 
 		&i.ID,
 		&i.WorkspaceID,
 		&i.ProviderID,
-		&i.TemplateID,
 		&i.Recipient,
 		&i.Content,
 		&i.Status,
@@ -164,12 +160,103 @@ func (q *Queries) GetMessageByIdempotencyKeyPostgresql(ctx context.Context, arg 
 		&i.Retry,
 		&i.IdempotencyKey,
 		&i.RequestHash,
+		&i.Title,
+		&i.QuickSend,
+		&i.ApiKeyID,
+		&i.QueuedAt,
+		&i.DeliveredAt,
+		&i.FailedAt,
+		&i.ErrorCount,
+		&i.FallbackProviderCount,
+	)
+	return i, err
+}
+
+const getMessageDetailPostgresql = `-- name: GetMessageDetailPostgresql :one
+SELECT m.id, m.workspace_id, m.provider_id, m.recipient, m.content, m.status, m.error, m.payload, m.schedule_at, m.sent_at, m.created_at, m.updated_at, m.retry, m.idempotency_key, m.request_hash, m.title, m.quick_send, m.api_key_id, m.queued_at, m.delivered_at, m.failed_at, m.error_count, m.fallback_provider_count,
+       p.name        AS provider_name,
+       p.config_type AS provider_config_type,
+       k.key_prefix  AS api_key_prefix,
+       k.key_last4   AS api_key_last4
+FROM messages m
+         JOIN providers p ON p.id = m.provider_id
+         LEFT JOIN api_keys k ON k.id = m.api_key_id
+WHERE m.id = $1 AND m.workspace_id = $2
+LIMIT 1
+`
+
+type GetMessageDetailPostgresqlParams struct {
+	ID          int64 `db:"id" json:"id"`
+	WorkspaceID int64 `db:"workspace_id" json:"workspace_id"`
+}
+
+type GetMessageDetailPostgresqlRow struct {
+	ID                    int64          `db:"id" json:"id"`
+	WorkspaceID           int64          `db:"workspace_id" json:"workspace_id"`
+	ProviderID            int64          `db:"provider_id" json:"provider_id"`
+	Recipient             string         `db:"recipient" json:"recipient"`
+	Content               string         `db:"content" json:"content"`
+	Status                int64          `db:"status" json:"status"`
+	Error                 *string        `db:"error" json:"error"`
+	Payload               sql.NullString `db:"payload" json:"payload"`
+	ScheduleAt            *time.Time     `db:"schedule_at" json:"schedule_at"`
+	SentAt                *time.Time     `db:"sent_at" json:"sent_at"`
+	CreatedAt             *time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt             *time.Time     `db:"updated_at" json:"updated_at"`
+	Retry                 bool           `db:"retry" json:"retry"`
+	IdempotencyKey        sql.NullString `db:"idempotency_key" json:"idempotency_key"`
+	RequestHash           sql.NullString `db:"request_hash" json:"request_hash"`
+	Title                 string         `db:"title" json:"title"`
+	QuickSend             bool           `db:"quick_send" json:"quick_send"`
+	ApiKeyID              sql.NullInt64  `db:"api_key_id" json:"api_key_id"`
+	QueuedAt              *time.Time     `db:"queued_at" json:"queued_at"`
+	DeliveredAt           *time.Time     `db:"delivered_at" json:"delivered_at"`
+	FailedAt              *time.Time     `db:"failed_at" json:"failed_at"`
+	ErrorCount            int64          `db:"error_count" json:"error_count"`
+	FallbackProviderCount int64          `db:"fallback_provider_count" json:"fallback_provider_count"`
+	ProviderName          string         `db:"provider_name" json:"provider_name"`
+	ProviderConfigType    int64          `db:"provider_config_type" json:"provider_config_type"`
+	ApiKeyPrefix          *string        `db:"api_key_prefix" json:"api_key_prefix"`
+	ApiKeyLast4           *string        `db:"api_key_last4" json:"api_key_last4"`
+}
+
+func (q *Queries) GetMessageDetailPostgresql(ctx context.Context, arg GetMessageDetailPostgresqlParams) (GetMessageDetailPostgresqlRow, error) {
+	row := q.db.QueryRowContext(ctx, getMessageDetailPostgresql, arg.ID, arg.WorkspaceID)
+	var i GetMessageDetailPostgresqlRow
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.ProviderID,
+		&i.Recipient,
+		&i.Content,
+		&i.Status,
+		&i.Error,
+		&i.Payload,
+		&i.ScheduleAt,
+		&i.SentAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Retry,
+		&i.IdempotencyKey,
+		&i.RequestHash,
+		&i.Title,
+		&i.QuickSend,
+		&i.ApiKeyID,
+		&i.QueuedAt,
+		&i.DeliveredAt,
+		&i.FailedAt,
+		&i.ErrorCount,
+		&i.FallbackProviderCount,
+		&i.ProviderName,
+		&i.ProviderConfigType,
+		&i.ApiKeyPrefix,
+		&i.ApiKeyLast4,
 	)
 	return i, err
 }
 
 const getMessagePostgresql = `-- name: GetMessagePostgresql :one
-SELECT id, workspace_id, provider_id, template_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash FROM messages WHERE id = $1 LIMIT 1
+SELECT id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count FROM messages WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) GetMessagePostgresql(ctx context.Context, id int64) (Message, error) {
@@ -179,7 +266,6 @@ func (q *Queries) GetMessagePostgresql(ctx context.Context, id int64) (Message, 
 		&i.ID,
 		&i.WorkspaceID,
 		&i.ProviderID,
-		&i.TemplateID,
 		&i.Recipient,
 		&i.Content,
 		&i.Status,
@@ -192,75 +278,61 @@ func (q *Queries) GetMessagePostgresql(ctx context.Context, id int64) (Message, 
 		&i.Retry,
 		&i.IdempotencyKey,
 		&i.RequestHash,
-	)
-	return i, err
-}
-
-const getMessageStatusForWorkspacePostgresql = `-- name: GetMessageStatusForWorkspacePostgresql :one
-SELECT id, provider_id, status, schedule_at, sent_at, created_at, updated_at FROM messages
-WHERE id = $1 AND workspace_id = $2
-LIMIT 1
-`
-
-type GetMessageStatusForWorkspacePostgresqlParams struct {
-	ID          int64 `db:"id" json:"id"`
-	WorkspaceID int64 `db:"workspace_id" json:"workspace_id"`
-}
-
-type GetMessageStatusForWorkspacePostgresqlRow struct {
-	ID         int64      `db:"id" json:"id"`
-	ProviderID int64      `db:"provider_id" json:"provider_id"`
-	Status     int64      `db:"status" json:"status"`
-	ScheduleAt *time.Time `db:"schedule_at" json:"schedule_at"`
-	SentAt     *time.Time `db:"sent_at" json:"sent_at"`
-	CreatedAt  *time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt  *time.Time `db:"updated_at" json:"updated_at"`
-}
-
-func (q *Queries) GetMessageStatusForWorkspacePostgresql(ctx context.Context, arg GetMessageStatusForWorkspacePostgresqlParams) (GetMessageStatusForWorkspacePostgresqlRow, error) {
-	row := q.db.QueryRowContext(ctx, getMessageStatusForWorkspacePostgresql, arg.ID, arg.WorkspaceID)
-	var i GetMessageStatusForWorkspacePostgresqlRow
-	err := row.Scan(
-		&i.ID,
-		&i.ProviderID,
-		&i.Status,
-		&i.ScheduleAt,
-		&i.SentAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Title,
+		&i.QuickSend,
+		&i.ApiKeyID,
+		&i.QueuedAt,
+		&i.DeliveredAt,
+		&i.FailedAt,
+		&i.ErrorCount,
+		&i.FallbackProviderCount,
 	)
 	return i, err
 }
 
 const listMessagesPostgresql = `-- name: ListMessagesPostgresql :many
-SELECT id, workspace_id, provider_id, template_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash
+SELECT id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count
 FROM messages
 WHERE workspace_id = $1
-  AND ($2 IS NULL OR template_id = $2)
-  AND ($3 IS NULL OR recipient = $3)
-  AND ($4 IS NULL OR content ILIKE '%' || $4 || '%')
-  AND ($5 IS NULL OR status = $5)
-  AND ($6 IS NULL OR provider_id = $6)
+  AND ($2 IS NULL OR recipient = $2)
+  AND ($3 IS NULL OR content ILIKE '%' || $3 || '%')
+  AND ($4 IS NULL OR status = $4)
+  AND ($5 IS NULL OR provider_id = $5)
+  AND ($6::boolean IS NULL OR ($6::boolean = true AND error_count > 0) OR ($6::boolean = false AND error_count = 0))
+  AND ($7::boolean IS NULL OR ($7::boolean = true AND fallback_provider_count > 0) OR ($7::boolean = false AND fallback_provider_count = 0))
+  AND ($8::timestamp IS NULL OR created_at >= $8::timestamp)
+  AND ($9::timestamp IS NULL OR created_at <= $9::timestamp)
 ORDER BY created_at DESC
+LIMIT $11 OFFSET $10
 `
 
 type ListMessagesPostgresqlParams struct {
-	WorkspaceID int64       `db:"workspace_id" json:"workspace_id"`
-	TemplateID  interface{} `db:"template_id" json:"template_id"`
-	Recipient   interface{} `db:"recipient" json:"recipient"`
-	Content     interface{} `db:"content" json:"content"`
-	Status      interface{} `db:"status" json:"status"`
-	ProviderID  interface{} `db:"provider_id" json:"provider_id"`
+	WorkspaceID  int64       `db:"workspace_id" json:"workspace_id"`
+	Recipient    interface{} `db:"recipient" json:"recipient"`
+	Content      interface{} `db:"content" json:"content"`
+	Status       interface{} `db:"status" json:"status"`
+	ProviderID   interface{} `db:"provider_id" json:"provider_id"`
+	HasErrors    *bool       `db:"has_errors" json:"has_errors"`
+	UsedFallback *bool       `db:"used_fallback" json:"used_fallback"`
+	FromTime     *time.Time  `db:"from_time" json:"from_time"`
+	ToTime       *time.Time  `db:"to_time" json:"to_time"`
+	Offset       int32       `db:"offset" json:"offset"`
+	Limit        int32       `db:"limit" json:"limit"`
 }
 
 func (q *Queries) ListMessagesPostgresql(ctx context.Context, arg ListMessagesPostgresqlParams) ([]Message, error) {
 	rows, err := q.db.QueryContext(ctx, listMessagesPostgresql,
 		arg.WorkspaceID,
-		arg.TemplateID,
 		arg.Recipient,
 		arg.Content,
 		arg.Status,
 		arg.ProviderID,
+		arg.HasErrors,
+		arg.UsedFallback,
+		arg.FromTime,
+		arg.ToTime,
+		arg.Offset,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -273,7 +345,6 @@ func (q *Queries) ListMessagesPostgresql(ctx context.Context, arg ListMessagesPo
 			&i.ID,
 			&i.WorkspaceID,
 			&i.ProviderID,
-			&i.TemplateID,
 			&i.Recipient,
 			&i.Content,
 			&i.Status,
@@ -286,6 +357,14 @@ func (q *Queries) ListMessagesPostgresql(ctx context.Context, arg ListMessagesPo
 			&i.Retry,
 			&i.IdempotencyKey,
 			&i.RequestHash,
+			&i.Title,
+			&i.QuickSend,
+			&i.ApiKeyID,
+			&i.QueuedAt,
+			&i.DeliveredAt,
+			&i.FailedAt,
+			&i.ErrorCount,
+			&i.FallbackProviderCount,
 		); err != nil {
 			return nil, err
 		}
@@ -304,28 +383,60 @@ const messageCountPostgresql = `-- name: MessageCountPostgresql :one
 SELECT COUNT(*)
 FROM messages
 WHERE workspace_id = $1
-  AND ($2 IS NULL OR template_id = $2)
-  AND ($3 IS NULL OR provider_id = $3)
+  AND ($2 IS NULL OR recipient = $2)
+  AND ($3 IS NULL OR content ILIKE '%' || $3 || '%')
   AND ($4 IS NULL OR status = $4)
+  AND ($5 IS NULL OR provider_id = $5)
+  AND ($6::boolean IS NULL OR ($6::boolean = true AND error_count > 0) OR ($6::boolean = false AND error_count = 0))
+  AND ($7::boolean IS NULL OR ($7::boolean = true AND fallback_provider_count > 0) OR ($7::boolean = false AND fallback_provider_count = 0))
+  AND ($8::timestamp IS NULL OR created_at >= $8::timestamp)
+  AND ($9::timestamp IS NULL OR created_at <= $9::timestamp)
 `
 
 type MessageCountPostgresqlParams struct {
-	WorkspaceID int64       `db:"workspace_id" json:"workspace_id"`
-	TemplateID  interface{} `db:"template_id" json:"template_id"`
-	ProviderID  interface{} `db:"provider_id" json:"provider_id"`
-	Status      interface{} `db:"status" json:"status"`
+	WorkspaceID  int64       `db:"workspace_id" json:"workspace_id"`
+	Recipient    interface{} `db:"recipient" json:"recipient"`
+	Content      interface{} `db:"content" json:"content"`
+	Status       interface{} `db:"status" json:"status"`
+	ProviderID   interface{} `db:"provider_id" json:"provider_id"`
+	HasErrors    *bool       `db:"has_errors" json:"has_errors"`
+	UsedFallback *bool       `db:"used_fallback" json:"used_fallback"`
+	FromTime     *time.Time  `db:"from_time" json:"from_time"`
+	ToTime       *time.Time  `db:"to_time" json:"to_time"`
 }
 
 func (q *Queries) MessageCountPostgresql(ctx context.Context, arg MessageCountPostgresqlParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, messageCountPostgresql,
 		arg.WorkspaceID,
-		arg.TemplateID,
-		arg.ProviderID,
+		arg.Recipient,
+		arg.Content,
 		arg.Status,
+		arg.ProviderID,
+		arg.HasErrors,
+		arg.UsedFallback,
+		arg.FromTime,
+		arg.ToTime,
 	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const updateMessageProviderPostgresql = `-- name: UpdateMessageProviderPostgresql :exec
+UPDATE messages
+SET provider_id = $2,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+`
+
+type UpdateMessageProviderPostgresqlParams struct {
+	ID         int64 `db:"id" json:"id"`
+	ProviderID int64 `db:"provider_id" json:"provider_id"`
+}
+
+func (q *Queries) UpdateMessageProviderPostgresql(ctx context.Context, arg UpdateMessageProviderPostgresqlParams) error {
+	_, err := q.db.ExecContext(ctx, updateMessageProviderPostgresql, arg.ID, arg.ProviderID)
+	return err
 }
 
 const updateMessageSentAtPostgresql = `-- name: UpdateMessageSentAtPostgresql :exec
@@ -342,43 +453,15 @@ func (q *Queries) UpdateMessageSentAtPostgresql(ctx context.Context, arg UpdateM
 	return err
 }
 
-const updateMessageStatusForWorkspacePostgresql = `-- name: UpdateMessageStatusForWorkspacePostgresql :execrows
-UPDATE messages
-SET status = $3,
-    sent_at = CASE WHEN $3 IN (0, 3, 4) AND sent_at IS NULL THEN CURRENT_TIMESTAMP ELSE sent_at END,
-    schedule_at = CASE WHEN $3 IN (0, 3, 4) THEN NULL ELSE schedule_at END,
-    error = CASE WHEN $3 IN (0, 3, 4) THEN NULL ELSE error END,
-    updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 AND workspace_id = $2
-  AND (status = $3
-       OR ($3 = 0 AND status = 1 AND schedule_at IS NULL)
-       OR ($3 = 2 AND (status = 0 OR (status = 1 AND schedule_at IS NULL)))
-       OR ($3 = 3 AND (status IN (0, 2) OR (status = 1 AND schedule_at IS NULL)))
-       OR ($3 = 4 AND status = 3))
-`
-
-type UpdateMessageStatusForWorkspacePostgresqlParams struct {
-	ID          int64 `db:"id" json:"id"`
-	WorkspaceID int64 `db:"workspace_id" json:"workspace_id"`
-	Status      int64 `db:"status" json:"status"`
-}
-
-func (q *Queries) UpdateMessageStatusForWorkspacePostgresql(ctx context.Context, arg UpdateMessageStatusForWorkspacePostgresqlParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, updateMessageStatusForWorkspacePostgresql, arg.ID, arg.WorkspaceID, arg.Status)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
 const updateMessageStatusPostgresql = `-- name: UpdateMessageStatusPostgresql :exec
 UPDATE messages
-SET status = $2
+SET status = $2,
+    sent_at = CASE WHEN $2 = 0 AND sent_at IS NULL THEN CURRENT_TIMESTAMP ELSE sent_at END,
+    delivered_at = CASE WHEN $2 = 3 AND delivered_at IS NULL THEN CURRENT_TIMESTAMP ELSE delivered_at END,
+    failed_at = CASE WHEN $2 = 2 AND failed_at IS NULL THEN CURRENT_TIMESTAMP ELSE failed_at END,
+    schedule_at = CASE WHEN $2 IN (0, 2, 3, 4) THEN NULL ELSE schedule_at END,
+    updated_at = CURRENT_TIMESTAMP
 WHERE id = $1
-  AND (status = $2
-       OR ($2 = 0 AND status = 1 AND schedule_at IS NULL)
-       OR ($2 = 1 AND status = 1)
-       OR ($2 = 2 AND status = 1 AND schedule_at IS NULL))
 `
 
 type UpdateMessageStatusPostgresqlParams struct {

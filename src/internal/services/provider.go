@@ -66,13 +66,13 @@ func (w ProviderService) UpdateProviderSecurityPolicy(workspaceID, providerID in
 	return nil
 }
 
-func (w ProviderService) UpdateProvider(providerID int64, name string, priority, weight int64) error {
+func (w ProviderService) UpdateProvider(providerID int64, name string, enabled bool) error {
 	ctx := context.Background()
 	provider, err := w.GetProvider(providerID)
 	if err != nil {
 		return err
 	}
-	err = w.Repo.UpdateProvider(ctx, providerID, name, priority, weight)
+	err = w.Repo.UpdateProvider(ctx, providerID, name, enabled)
 
 	if err == nil {
 		key := w.ProviderCache.GetStringKey("provider", providerID)
@@ -203,9 +203,9 @@ func (w ProviderService) CreateWebhookConfig(workspaceID int64, providerID int64
 	return w.Repo.CreateWebhookConfig(ctx, workspaceID, providerID, ownerID, url)
 }
 
-func (w ProviderService) CreateProvider(workspaceID int64, ownerID int64, configType int32, name string, priority, weight int64) (sqlc.Provider, error) {
+func (w ProviderService) CreateProvider(workspaceID int64, ownerID int64, configType int32, name string) (sqlc.Provider, error) {
 	ctx := context.Background()
-	provider, err := w.Repo.CreateProvider(ctx, workspaceID, ownerID, configType, name, priority, weight)
+	provider, err := w.Repo.CreateProvider(ctx, workspaceID, ownerID, configType, name)
 	if err == nil {
 		w.invalidateProviders(workspaceID)
 	}
@@ -283,7 +283,7 @@ func (w ProviderService) CreateDefaultProviders() {
 			return
 		}
 
-		provider, _ := w.CreateProvider(1, 1, typeInt, providerSettings.Name, 0, 1)
+		provider, _ := w.CreateProvider(1, 1, typeInt, providerSettings.Name)
 		switch providerSettings.Type {
 		case "sms":
 			w.CreateSmsConfig(1, provider.ID, 1, providerSettings.Url, methodInt, &providerSettings.AuthTokenKey, &providerSettings.AuthTokenValue, &providerSettings.IsAuthInHeader, nil, "json", "token", nil, nil, nil)

@@ -29,28 +29,25 @@ templ Index(data AnalysisData) {
 	<form action="/dashboard/analysis" method="GET">
 		<div class="flex flex-col gap-4 p-2 dark:bg-gray-800 dark:text-gray-200">
 			<div class="flex justify-between items-center">
-				<b class="text-2xl">Analysis</b>
+				<b class="text-2xl">تحلیل</b>
 				<!-- Filters and Timestamp Range Dropdown with Custom Range -->
 				<div class="p-4 gap-4 flex justify-between items-center">
 					<div class="flex items-baseline gap-4">
 						{{ timeRangeOptions := []components.SelectOption{
-								{Value: "last_hour", Label: "Last Hour"},
-								{Value: "last_2_hours", Label: "Last 2 Hours"},
-								{Value: "last_24_hours", Label: "Last 24 Hours"},
-								{Value: "last_7_days", Label: "Last 7 Days"},
-								{Value: "last_30_days", Label: "Last Month"},
-								{Value: "custom", Label: "Custom Range"},
+								{Value: "last_hour", Label: "ساعت گذشته"},
+								{Value: "last_2_hours", Label: "۲ ساعت گذشته"},
+								{Value: "last_24_hours", Label: "۲۴ ساعت گذشته"},
+								{Value: "last_7_days", Label: "۷ روز گذشته"},
+								{Value: "last_30_days", Label: "ماه گذشته"},
+								{Value: "custom", Label: "بازه دلخواه"},
 							}
 						}}
 						@components.Select("range", timeRangeOptions, data.Range)
 						<div id="custom_range" class="hidden flex flex-wrap gap-4">
-							<label class="filter-field" for="startDate">From <input name="start_date" type="date" id="startDate" value={ data.StartDate }/></label>
-							<label class="filter-field hidden" for="startDatePersian">From (Persian calendar) <input type="text" inputmode="numeric" id="startDatePersian" data-date-for="startDate" placeholder="1405/08/28" /></label>
-							<label class="filter-field" for="endDate">To <input name="end_date" type="date" id="endDate" value={ data.EndDate }/></label>
-							<label class="filter-field hidden" for="endDatePersian">To (Persian calendar) <input type="text" inputmode="numeric" id="endDatePersian" data-date-for="endDate" placeholder="1405/08/28" /></label>
+							@components.PersianDateRangePicker(data.StartDate, data.EndDate)
 						</div>
 					</div>
-					@components.SubmitButton("Filter")
+					@components.SubmitButton("اعمال فیلتر")
 				</div>
 			</div>
 			<!-- First Section with Title -->
@@ -182,9 +179,8 @@ templ Index(data AnalysisData) {
 			: rangeDays > 30
 				? { year: "numeric", month: "short", day: "numeric" }
 				: { year: "numeric", month: "short", day: "numeric", hour: "2-digit" };
-		const formatBuckets = (language) => {
-			const locale = language === "fa" ? "fa-IR-u-ca-persian" : "en-US-u-ca-gregory";
-			const formatter = new Intl.DateTimeFormat(locale, { ...bucketOptions, timeZone: "UTC" });
+		const formatBuckets = () => {
+			const formatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { ...bucketOptions, timeZone: "Asia/Tehran" });
 			return buckets.map(bucket => {
 				const date = new Date(`${bucket.replace(" ", "T")}Z`);
 				return Number.isNaN(date.getTime()) ? bucket : formatter.format(date);
@@ -200,7 +196,7 @@ templ Index(data AnalysisData) {
 		const timeChart = new Chart(timeCtx, {
 			type: 'bar',
 			data: {
-				labels: formatBuckets(document.documentElement.lang),
+				labels: formatBuckets(),
 				datasets: datasets
 			},
 			options: {
@@ -208,10 +204,6 @@ templ Index(data AnalysisData) {
 					y: { beginAtZero: true }
 				}
 			}
-		});
-		document.addEventListener("avan-language-changed", () => {
-			timeChart.data.labels = formatBuckets(document.documentElement.lang);
-			timeChart.update();
 		});
 
 		// Providers Pie Chart
@@ -234,30 +226,6 @@ templ Index(data AnalysisData) {
 		updateDateRange();
 		timestampRangeSelect.addEventListener('change', updateDateRange);
 
-		const toPersianDate = (value) => {
-			if (!value) return "";
-			const date = new Date(`${value}T12:00:00Z`);
-			const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" }).formatToParts(date);
-			const get = (type) => parts.find((part) => part.type === type)?.value || "";
-			return `${get("year")}/${get("month")}/${get("day")}`;
-		};
-		const updateCalendarInputs = () => {
-			const persian = document.documentElement.lang === "fa";
-			document.querySelectorAll("[data-date-for]").forEach((persianInput) => {
-				const gregorianInput = document.getElementById(persianInput.dataset.dateFor);
-				const nativeLabel = gregorianInput.closest("label");
-				const persianLabel = persianInput.closest("label");
-				if (persian && !persianInput.value) persianInput.value = toPersianDate(gregorianInput.value);
-				nativeLabel.classList.toggle("hidden", persian);
-				persianLabel.classList.toggle("hidden", !persian);
-				gregorianInput.disabled = persian;
-				persianInput.disabled = !persian;
-				gregorianInput.name = persian ? "" : gregorianInput.id === "startDate" ? "start_date" : "end_date";
-				persianInput.name = persian ? (gregorianInput.id === "startDate" ? "start_date" : "end_date") : "";
-			});
-		};
-		updateCalendarInputs();
-		document.addEventListener("avan-language-changed", updateCalendarInputs);
 	});
 </script>
 }

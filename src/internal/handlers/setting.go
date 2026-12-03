@@ -4,9 +4,11 @@ import (
 	"avan/internal/services"
 	"avan/views/layout"
 	"avan/views/settings"
+	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
-	"time"
+	"strconv"
+	"strings"
 )
 
 type SettingHandler struct {
@@ -32,8 +34,10 @@ func (w SettingHandler) Index(c *gin.Context) {
 
 func (w SettingHandler) Update(c *gin.Context) {
 	var body struct {
-		Key   string  `form:"key"`
-		Value *string `form:"value"`
+		Key             string  `form:"key"`
+		Value           *string `form:"value"`
+		IPAllowlist     string  `form:"ip_allowlist"`
+		APIKeyAllowlist string  `form:"api_key_allowlist"`
 	}
 
 	sendError := func(err error) {
@@ -48,13 +52,45 @@ func (w SettingHandler) Update(c *gin.Context) {
 		return
 	}
 	if body.Key == services.APISecurityPolicySettingKey {
-		value := "{}"
-		if body.Value != nil {
-			value = *body.Value
+		ips := splitSettingsList(body.IPAllowlist)
+		keyValues := splitSettingsList(body.APIKeyAllowlist)
+		keys := make([]int64, 0, len(keyValues))
+		for _, raw := range keyValues {
+			id, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || id <= 0 {
+				c = ContextWithError(c, "شناسه کلید API باید عددی مثبت باشد")
+				w.Index(c)
+				return
+			}
+			keys = append(keys, id)
 		}
+		encoded, err := json.Marshal(services.SecurityPolicy{IPAllowlist: ips, APIKeyAllowlist: keys})
+		if err != nil {
+			c = ContextWithError(c, "سیاست امنیتی معتبر نیست")
+			w.Index(c)
+			return
+		}
+		value := string(encoded)
 		if _, err := services.ParseSecurityPolicy(value); err != nil {
 			c = ContextWithError(c, err.Error())
 			w.Index(c)
+			return
+		}
+		body.Value = &value
+	} else {
+		switch body.Key {
+		case "theme":
+			if body.Value == nil || (*body.Value != "auto" && *body.Value != "light" && *body.Value != "dark") {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "پوسته انتخاب‌شده معتبر نیست"})
+				return
+			}
+		case "primary-color":
+			if body.Value == nil {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "رنگ اصلی لازم است"})
+				return
+			}
+		default:
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "این تنظیم پشتیبانی نمی‌شود"})
 			return
 		}
 	}
@@ -66,14 +102,23 @@ func (w SettingHandler) Update(c *gin.Context) {
 		return
 	}
 
-	time.Sleep(1 * time.Second)
-
-	message := "setting updated"
+	message := "تنظیمات ذخیره شد"
 	c = ContextWithMessage(c, message)
 
 	c.Redirect(http.StatusFound, c.Request.URL.String())
 }
 
-func NewSettingHandler(templateService services.SettingService) SettingHandler {
-	return SettingHandler{SettingService: templateService}
+func splitSettingsList(value string) []string {
+	entries := strings.FieldsFunc(value, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' })
+	result := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry = strings.TrimSpace(entry); entry != "" {
+			result = append(result, entry)
+		}
+	}
+	return result
+}
+
+func NewSettingHandler(settingService services.SettingService) SettingHandler {
+	return SettingHandler{SettingService: settingService}
 }

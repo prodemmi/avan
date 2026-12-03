@@ -1,0 +1,158 @@
+package messages
+
+import (
+	"avan/internal/db/sqlc"
+	"database/sql"
+	"encoding/json"
+	"strconv"
+	"time"
+)
+
+func prettyPayload(value sql.NullString) string {
+	if !value.Valid || value.String == "" {
+		return ""
+	}
+	var decoded any
+	if err := json.Unmarshal([]byte(value.String), &decoded); err != nil {
+		return value.String
+	}
+	pretty, err := json.MarshalIndent(decoded, "", "  ")
+	if err != nil {
+		return value.String
+	}
+	return string(pretty)
+}
+
+func nullable(value *string) string {
+	if value == nil || *value == "" {
+		return "—"
+	}
+	return *value
+}
+
+func nullableTime(date *time.Time) string {
+	if date == nil {
+		return "—"
+	}
+	return date.Format(time.RFC3339)
+}
+
+func nullableInt(value sql.NullInt64) string {
+	if !value.Valid {
+		return "—"
+	}
+	return strconv.FormatInt(value.Int64, 10)
+}
+
+func outcomeBadge(outcome string) string {
+	switch outcome {
+	case "success":
+		return `<span class="admin-badge is-success">موفق</span>`
+	case "error":
+		return `<span class="admin-badge is-danger">خطا</span>`
+	}
+	return `<span class="admin-badge is-warning">در حال انجام</span>`
+}
+
+templ Detail(message sqlc.GetMessageDetailPostgresqlRow, attempts []sqlc.ListDeliveryAttemptsPostgresqlRow) {
+	<div class="message-detail">
+		<div class="admin-detail-grid">
+			<div><span>شناسه</span><strong>{ strconv.FormatInt(message.ID, 10) }</strong></div>
+			<div><span>وضعیت</span>@templ.Raw(statusBadge(message.Status))</div>
+			<div><span>نوع</span><strong>{ providerTypeLabel(message.ProviderConfigType) }</strong></div>
+			<div><span>سرویس‌دهنده</span><strong>{ message.ProviderName }</strong></div>
+			<div><span>گیرنده</span><strong class="admin-ltr">{ message.Recipient }</strong></div>
+			<div><span>عنوان</span><strong>{ message.Title }</strong></div>
+			<div><span>کلید API</span><strong class="admin-ltr">
+				if message.ApiKeyPrefix != nil {
+					{ *message.ApiKeyPrefix }…{ last4(message.ApiKeyLast4) }
+				} else {
+					—
+				}
+			</strong></div>
+			<div><span>ارسال سریع</span><strong>{ yesNo(message.QuickSend) }</strong></div>
+			<div><span>تلاش مجدد</span><strong>{ yesNo(message.Retry) }</strong></div>
+			<div><span>تعداد خطا</span><strong>{ strconv.FormatInt(message.ErrorCount, 10) }</strong></div>
+			<div><span>سرویس‌دهنده جایگزین</span><strong>{ strconv.FormatInt(message.FallbackProviderCount, 10) }</strong></div>
+			<div><span>زمان ایجاد</span><strong>@timeCell(message.CreatedAt)</strong></div>
+			<div><span>زمان صف</span><strong>@timeCell(message.QueuedAt)</strong></div>
+			<div><span>زمان ارسال</span><strong>@timeCell(message.SentAt)</strong></div>
+			<div><span>زمان تحویل</span><strong>@timeCell(message.DeliveredAt)</strong></div>
+			<div><span>زمان شکست</span><strong>@timeCell(message.FailedAt)</strong></div>
+			<div><span>زمان‌بندی</span><strong>@timeCell(message.ScheduleAt)</strong></div>
+		</div>
+
+		if message.Error != nil && *message.Error != "" {
+			<div class="admin-alert admin-alert-error">
+				<strong>خطای نهایی</strong>
+				<p>{ *message.Error }</p>
+			</div>
+		}
+
+		<h3>متن پیام</h3>
+		<div class="admin-message-content">{ message.Content }</div>
+
+		{{ payload := prettyPayload(message.Payload) }}
+		if payload != "" {
+			<h3>درخواست کامل</h3>
+			<pre class="admin-code" dir="ltr">{ payload }</pre>
+		}
+
+		<h3>تاریخچه تلاش‌ها</h3>
+		if len(attempts) == 0 {
+			<div class="admin-muted">هنوز تلاشی ثبت نشده است.</div>
+		} else {
+			<ol class="attempt-timeline">
+				for _, attempt := range attempts {
+					<li>
+						<div class="attempt-heading">
+							<strong>تلاش { strconv.FormatInt(attempt.AttemptNumber, 10) } · { attempt.ProviderName }</strong>
+							@templ.Raw(outcomeBadge(attempt.Outcome))
+							if attempt.IsRetry {
+								<span class="admin-badge">تلاش مجدد</span>
+							}
+							if attempt.IsFallback {
+								<span class="admin-badge is-warning">جایگزین</span>
+							}
+						</div>
+						<div class="attempt-meta">
+							<span>{ providerTypeLabel(attempt.ProviderConfigType) }</span>
+							<span>{ attempt.StartedAt.Format(time.RFC3339) }</span>
+							if attempt.FinishedAt != nil {
+								<span>تا { attempt.FinishedAt.Format(time.RFC3339) }</span>
+							}
+						</div>
+						if attempt.ErrorMessage.Valid {
+							<p class="attempt-error">{ attempt.ErrorMessage.String }</p>
+						}
+						if attempt.ProviderResponse.Valid && attempt.ProviderResponse.String != "" {
+							<pre class="admin-code" dir="ltr">{ attempt.ProviderResponse.String }</pre>
+						}
+					</li>
+				}
+			</ol>
+		}
+	</div>
+}
+
+func last4(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+func yesNo(value bool) string {
+	if value {
+		return "بله"
+	}
+	return "خیر"
+}
+
+templ timeCell(date *time.Time) {
+	if date == nil {
+		<span class="admin-muted">—</span>
+	} else {
+		<time data-localized-date-time datetime={ date.Format(time.RFC3339Nano) }>{ date.Format(time.RFC3339) }</time>
+	}
+}

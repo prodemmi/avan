@@ -22,6 +22,42 @@ func providerTypeName(configType int64) string {
 	}
 }
 
+func providerExample(configType int64, providerID int64) string {
+	switch configType {
+	case 1:
+		return `{
+  "recipients": ["user@example.com"],
+  "title": "Your invoice",
+  "description": "<p>Hello</p>",
+  "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}],
+  "quick_send": true
+}`
+	case 2:
+		return `{
+  "recipient_id": "123456789",
+  "description": "Hello from Avan",
+  "quick_send": true
+}`
+	case 3:
+		return `{
+  "text": "Hello from Avan",
+  "quick_send": true
+}`
+	case 4:
+		return `{
+  "text": "Hello from Avan",
+  "payload": {"event": "welcome"},
+  "quick_send": true
+}`
+	default:
+		return `{
+  "recipient": "+989120000000",
+  "text": "Hello from Avan",
+  "quick_send": true
+}`
+	}
+}
+
 templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sqlc.Provider, selectedProvider sqlc.Provider) {
 	<div class="developer-page-heading">
 		<div>
@@ -69,43 +105,48 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">Authentication</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Use an API key created for the selected workspace in the <code>X-API-KEY</code> header. Keep keys private and rotate or delete them from API Keys.</p>
-			<a class="developer-api-keys-link" href={ templ.URL(fmt.Sprintf("/dashboard/api-keys?workspace-id=%d", selected.ID)) }>Manage API keys for { selected.Name }</a>
-			<pre>{ `curl -X POST "https://your-avan-host/api/send" \
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Use an API key created for the selected provider in the <code>X-API-KEY</code> header. A key can only send through its own provider. Keep keys private; the full value is shown once when created and only a prefix is stored afterwards.</p>
+			if selectedProvider.ID > 0 {
+				<a class="developer-api-keys-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", selectedProvider.ID)) }>Manage API keys for { selectedProvider.Name }</a>
+			} else {
+				<a class="developer-api-keys-link" href="/dashboard/providers">Create a provider first</a>
+			}
+			<pre>{ `curl -X POST "https://your-avan-host/api/messages/send" \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "Idempotency-Key: unique-key-for-this-message" \
-  -d '{"provider_id":` + fmt.Sprint(selectedProvider.ID) + `,"recipient":"+989120000000","message":"Hello","retry":true}'` }</pre>
+  -d '` + providerExample(selectedProvider.ConfigType, selectedProvider.ID) + `'` }</pre>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">Send message</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/send</code> queues a message. Provide either <code>message</code>, or <code>template_id</code> with template <code>data</code>. Set <code>retry</code> to <code>true</code> to retry provider failures up to three times; it defaults to <code>false</code>. Optional <code>schedule_at</code> is an RFC 3339 timestamp.</p>
-			<pre>{ fmt.Sprintf(`{
-  "provider_id": %d,
-  "recipient": "+989120000000",
-  "message": "Hello $first_name",
-  "data": [{"key":"first_name","value":"Sara"}],
-  "retry": true,
-  "schedule_at": "2026-12-01T09:30:00Z",
-  "payload": {"campaign":"welcome"}
-}`, selectedProvider.ID) }</pre>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/messages/send</code> validates the body for the provider type behind your API key, then sends it directly or queues it. Set <code>quick_send</code> to <code>true</code> to send synchronously inside the request and receive the final result; leave it <code>false</code> to queue. Optional <code>schedule_at</code> is an RFC 3339 timestamp.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Failed deliveries are retried and then routed to fallback providers according to the load-balancing group. Use <code>GET /api/messages/&#123;id&#125;</code> to inspect every attempt.</p>
 			<p class="mt-2 text-sm">Send requests require an <code>Idempotency-Key</code> unique to that logical message. Reuse the same key only when retrying the same request; a different request with that key returns <code>409</code>.</p>
 			<p class="mt-2 text-sm">Accepted <code>202</code></p>
 			<pre>{ `{"data":{"message_id":123,"status":"pending","duplicate":false}}` }</pre>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Errors: <code>400</code> invalid JSON, provider/template outside the selected workspace, or missing idempotency key; <code>401</code> missing, invalid, or expired API key; <code>403</code> workspace security policy denied the request; <code>409</code> idempotency key reused for a different request; <code>500</code> database or queue failure. Error body: <code>{ `{"error":"description"}` }</code>.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Errors: <code>400</code> invalid JSON, missing or invalid provider fields, or missing idempotency key; <code>401</code> missing, invalid, or expired API key; <code>403</code> provider security policy denied the request; <code>409</code> idempotency key reused for a different request; <code>502</code> synchronous send failed on every provider; <code>500</code> database or queue failure. Error body: <code>{ `{"error":"description"}` }</code>.</p>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Template variables</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Write any variable as <code>$variable_name</code> in a template. Send a matching key/value pair in <code>data</code>; for example <code>$first_name</code> is replaced by the item with key <code>first_name</code>. Variable names are your choice.</p>
-			<pre>{ `"template_id": 12,
-"data": [
-  {"key":"first_name","value":"Sara"},
-  {"key":"order_id","value":"A-1024"}
-]` }</pre>
+			<h2 class="text-lg font-semibold">Provider payloads</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">The API key's provider determines the required payload. All types accept <code>retry</code>, <code>quick_send</code>, <code>schedule_at</code>, and <code>payload</code>.</p>
+			<p class="mt-3 text-sm font-semibold">SMS — <code>recipient</code>, <code>text</code></p>
+			<pre>{ `{"recipient":"+989120000000","text":"Hello"}` }</pre>
+			<p class="mt-3 text-sm font-semibold">Email — <code>recipient</code> or <code>recipients</code>, <code>title</code>, <code>description</code></p>
+			<pre>{ `{
+  "recipients": ["user@example.com"],
+  "title": "Your invoice",
+  "description": "<p>Hello</p>",
+  "cc": [], "bcc": [], "reply_to": "support@example.com",
+  "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}]
+}` }</pre>
+			<p class="mt-3 text-sm font-semibold">Telegram — <code>recipient_id</code>, <code>description</code></p>
+			<pre>{ `{"recipient_id":"123456789","description":"Hello","keyboards":{"inline_keyboard":[]}}` }</pre>
+			<p class="mt-3 text-sm font-semibold">Slack / Webhook — <code>text</code></p>
+			<pre>{ `{"text":"Hello","payload":{"event":"welcome"}}` }</pre>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">SMS POST body variables</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Configure the JSON-object body template and choose JSON or form-urlencoded encoding on the SMS provider. Writable variables: <code>$send_to</code>, <code>$message</code>, <code>$username</code>, <code>$sender</code>, <code>$payload</code>, <code>$retry</code>, <code>$schedule_at</code>, <code>$provider_id</code>, <code>$template_id</code>, and <code>$workspace_id</code>. Provider URLs may also use <code>$account_sid</code>. <code>$payload</code> inserts a JSON object; <code>$retry</code> inserts a boolean.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Configure the JSON-object body template and choose JSON or form-urlencoded encoding on the SMS provider. Writable variables: <code>$send_to</code>, <code>$message</code>, <code>$username</code>, <code>$sender</code>, <code>$payload</code>, <code>$retry</code>, <code>$schedule_at</code>, <code>$provider_id</code>, and <code>$workspace_id</code>. Provider URLs may also use <code>$account_sid</code>. <code>$payload</code> inserts a JSON object; <code>$retry</code> inserts a boolean.</p>
 			<pre>{ `{
   "to": "$send_to",
   "message": "$message",
@@ -119,13 +160,12 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">Quick send</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/quick-send</code> attempts delivery immediately. With <code>retry: true</code>, it makes up to three immediate attempts and queues the message for background retry if those fail. With <code>retry: false</code>, it makes one attempt and reports a provider failure. Future <code>schedule_at</code> values are scheduled instead of sent immediately.</p>
-			<p class="mt-2 text-sm">It uses the same required <code>Idempotency-Key</code> header as <code>/api/send</code>. Accepted <code>202</code> responses identify the pending/scheduled message; completed sends return <code>200</code>, while a recorded failed replay returns <code>502</code>.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Set <code>"quick_send": true</code> to attempt delivery immediately with retries and fallbacks while the request waits. Completed sends return <code>200</code>; if every eligible provider fails, the message is marked failed and the response is <code>502</code>. With <code>quick_send: false</code> the message is queued and returns <code>202</code>.</p>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">Message inquiry</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/messages/&#123;id&#125;</code> returns the latest status and timestamps for a message in the API key's workspace. Statuses include <code>pending</code>, <code>scheduled</code>, <code>sent</code>, <code>delivered</code>, <code>failed</code>, and <code>read</code>. A provider integration can report delivery/read receipts using the status endpoint.</p>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Use <code>POST /api/messages/&#123;id&#125;/status</code> with <code>&#123;&quot;status&quot;:&quot;delivered&quot;&#125;</code> or <code>&#123;&quot;status&quot;:&quot;read&quot;&#125;</code> to record a receipt. Events must follow the message lifecycle; repeated events are safe.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/messages/&#123;id&#125;</code> returns everything about a message: provider and type, normalized request data (recipient, title, content, payload and attachment metadata), status and timestamps, error and fallback counters, the API key prefix/last four digits, and the full delivery-attempt history with saved provider errors.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Statuses include <code>pending</code>, <code>scheduled</code>, <code>sent</code>, <code>delivered</code>, <code>failed</code>, and <code>read</code>. Provider delivery/read receipts can be recorded with the existing provider integration; secrets are never returned.</p>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">Interactive API reference</h2>

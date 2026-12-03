@@ -10,31 +10,40 @@ type ApiKeyRepository struct {
 	Base Repository
 }
 
-func (w ApiKeyRepository) FindAllApiKeys(ctx context.Context, workspaceID int64) ([]sqlc.ApiKey, error) {
-	return w.Base.DB.Queries.GetApiKeysPostgresql(ctx, workspaceID)
+func (w ApiKeyRepository) FindAllApiKeys(ctx context.Context, providerID int64) ([]sqlc.ApiKey, error) {
+	return w.Base.DB.Queries.GetApiKeysPostgresql(ctx, providerID)
 }
 
-func (w ApiKeyRepository) CreateApiKey(ctx context.Context, workspaceID, ownerID int64, name, apiKey string, expireAt *time.Time) (bool, error) {
+func (w ApiKeyRepository) FindApiKey(ctx context.Context, id, providerID int64) (sqlc.ApiKey, error) {
+	return w.Base.DB.Queries.GetApiKeyPostgresql(ctx, sqlc.GetApiKeyPostgresqlParams{
+		ID:         id,
+		ProviderID: providerID,
+	})
+}
+
+func (w ApiKeyRepository) CreateApiKey(ctx context.Context, providerID, ownerID int64, name, keyHash, keyPrefix, keyLast4 string, expireAt *time.Time) (bool, error) {
 	if err := w.Base.DB.Queries.CreateAPIKeyPostgresql(ctx, sqlc.CreateAPIKeyPostgresqlParams{
-		WorkspaceID: workspaceID,
-		OwnerID:     ownerID,
-		Name:        name,
-		ApiKey:      apiKey,
-		ExpireAt:    expireAt,
+		ProviderID: providerID,
+		OwnerID:    ownerID,
+		Name:       name,
+		KeyHash:    keyHash,
+		KeyPrefix:  keyPrefix,
+		KeyLast4:   keyLast4,
+		ExpireAt:   expireAt,
 	}); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-func (w ApiKeyRepository) FindApiKeyByToken(ctx context.Context, apiKey string) (sqlc.ApiKey, error) {
-	return w.Base.DB.Queries.FindAPIKeyPostgresql(ctx, apiKey)
+func (w ApiKeyRepository) FindApiKeyByHash(ctx context.Context, hash string) (sqlc.ApiKey, error) {
+	return w.Base.DB.Queries.FindAPIKeyPostgresql(ctx, hash)
 }
 
-func (w ApiKeyRepository) DeleteApiKey(ctx context.Context, id, workspaceID int64) error {
+func (w ApiKeyRepository) DeleteApiKey(ctx context.Context, id, providerID int64) error {
 	return w.Base.DB.Queries.DeleteAPIKeyPostgresql(ctx, sqlc.DeleteAPIKeyPostgresqlParams{
-		ID:          id,
-		WorkspaceID: workspaceID,
+		ID:         id,
+		ProviderID: providerID,
 	})
 }
 

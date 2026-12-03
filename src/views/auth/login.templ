@@ -1,7 +1,7 @@
 package auth
 
 templ Login(loginActionUrl string) {
-	<html lang="en">
+	<html lang="fa" dir="rtl">
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -11,9 +11,6 @@ templ Login(loginActionUrl string) {
 			<script src="/public/admin.js" defer></script>
 		</head>
 		<body class="admin-auth-shell dark:bg-gray-900">
-			<button class="language-toggle login-language-toggle" id="language-toggle" type="button" aria-label="Switch language" title="Switch language">
-				<i class="ri-translate-2"></i><span>EN</span><span class="language-divider">/</span><span lang="fa">فارسی</span>
-			</button>
 			<div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
 				<div class="sm:mx-auto sm:w-full sm:max-w-sm">
 					<h2 class="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900 dark:text-white">Sign in to <b>Avan</b></h2>

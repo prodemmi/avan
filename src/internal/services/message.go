@@ -6,10 +6,9 @@ import (
 	"avan/internal/redis"
 	"avan/internal/repositories"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"strings"
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
@@ -17,25 +16,22 @@ import (
 
 type MessageService struct {
 	Repo                         repositories.MessageRepository
+	DeliveryAttemptRepo          repositories.DeliveryAttemptRepository
 	MessageCache                 redis.Cache[sqlc.Message]
 	MessageSummaryCache          redis.Cache[sqlc.MessageSummaryPostgresqlRow]
 	MessageProvidersStatsCache   redis.Cache[map[string]sqlc.GetProviderStatsPostgresqlRow]
 	MessageTimeDistributionCache redis.Cache[map[string][]sqlc.GetTimeDistributionPostgresqlRow]
-	MessageCountCache            redis.Cache[int64]
-	WorkspaceService             WorkspaceService
-	TemplateService              TemplateService
 	ProviderService              ProviderService
 }
 
 var ErrIdempotencyKeyConflict = errors.New("idempotency key was already used with a different request")
-var ErrInvalidMessageStatusTransition = errors.New("message status transition is not allowed")
 
-func (w MessageService) GetMessages(page int32, workspaceID int64, providerID *int64, templateID *int64, recipient *string, content *string, status *int16) ([]sqlc.Message, error) {
-	ctx := context.Background()
-	key := w.MessageCache.GetKey("messages", workspaceID, providerID, templateID, status)
-	return w.MessageCache.GetOrSetArray(key, time.Second*5, func() ([]sqlc.Message, error) {
-		return w.Repo.ListMessages(ctx, page, workspaceID, providerID, templateID, recipient, content, status)
-	})
+func (w MessageService) GetMessages(filters dto.MessageListFilters) ([]sqlc.Message, error) {
+	return w.Repo.ListMessages(context.Background(), filters)
+}
+
+func (w MessageService) MessageCount(filters dto.MessageListFilters) (int64, error) {
+	return w.Repo.MessageCount(context.Background(), filters)
 }
 
 func (w MessageService) GetMessage(messageID int64) (sqlc.Message, error) {
@@ -46,28 +42,14 @@ func (w MessageService) GetMessage(messageID int64) (sqlc.Message, error) {
 	})
 }
 
-func (w MessageService) GetMessageForWorkspace(messageID, workspaceID int64) (sqlc.GetMessageStatusForWorkspacePostgresqlRow, error) {
-	return w.Repo.GetMessageForWorkspace(context.Background(), messageID, workspaceID)
-}
-
-func (w MessageService) ReportMessageStatus(messageID, workspaceID, status int64) error {
-	updated, err := w.Repo.UpdateStatusForWorkspace(context.Background(), messageID, workspaceID, status)
-	if err != nil {
-		return err
-	}
-	if updated == 0 {
-		return ErrInvalidMessageStatusTransition
-	}
-	key := w.MessageCache.GetStringKey("message", messageID)
-	return w.MessageCache.Delete(key...)
-}
-
-func (w MessageService) MessageCount(workspaceID int64, providerID *int64, templateID *int64, recipient *string, content *string, status *int16) (int64, error) {
+func (w MessageService) GetMessageDetail(messageID, workspaceID int64) (sqlc.GetMessageDetailPostgresqlRow, []sqlc.ListDeliveryAttemptsPostgresqlRow, error) {
 	ctx := context.Background()
-	key := w.MessageCountCache.GetKey("messages", workspaceID, providerID, templateID, status)
-	return w.MessageCountCache.GetOrSet(key, time.Second*5, func() (int64, error) {
-		return w.Repo.MessageCount(ctx, workspaceID, providerID, templateID, recipient, content, status)
-	})
+	message, err := w.Repo.GetMessageDetail(ctx, messageID, workspaceID)
+	if err != nil {
+		return message, nil, err
+	}
+	attempts, err := w.DeliveryAttemptRepo.List(ctx, messageID)
+	return message, attempts, err
 }
 
 func (w MessageService) GetMessageSummary(workspaceID int64) (sqlc.MessageSummaryPostgresqlRow, error) {
@@ -87,7 +69,6 @@ func (w MessageService) GetProvidersStats(workspaceID, ownerID int64) (map[strin
 			return nil, err
 		}
 		data := make(map[string]sqlc.GetProviderStatsPostgresqlRow)
-
 		for _, provider := range providers {
 			result, err := w.Repo.GetProviderStats(ctx, workspaceID, provider.ID)
 			if err != nil {
@@ -108,7 +89,6 @@ func (w MessageService) GetTimeDistribution(workspaceID, ownerID int64, startDat
 			return nil, err
 		}
 		data := make(map[string][]sqlc.GetTimeDistributionPostgresqlRow)
-
 		for _, provider := range providers {
 			result, err := w.Repo.GetTimeDistribution(ctx, workspaceID, provider.ID, startDate, endDate)
 			if err != nil {
@@ -120,49 +100,50 @@ func (w MessageService) GetTimeDistribution(workspaceID, ownerID int64, startDat
 	})
 }
 
-func (w MessageService) CreateMessage(workspaceID, providerID int64, templateID *int64, recipient, content string, status int8, error *string, retry bool, scheduleAt, sentAt *time.Time, payload *string) (int64, error) {
-	ctx := context.Background()
-	key := w.MessageCache.GetKey("messages", workspaceID, providerID, templateID, status)
-	err := w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
-	if err != nil {
-		return 0, err
+func (w MessageService) CreateIdempotentMessage(input dto.CreateMessageInput) (sqlc.Message, bool, error) {
+	params := sqlc.CreateIdempotentMessagePostgresqlParams{
+		WorkspaceID:    input.WorkspaceID,
+		ProviderID:     input.ProviderID,
+		Recipient:      input.Recipient,
+		Content:        input.Content,
+		Title:          input.Title,
+		Retry:          input.Retry,
+		QuickSend:      input.QuickSend,
+		ScheduleAt:     normalizeSchedule(input.ScheduleAt),
+		IdempotencyKey: sql.NullString{String: input.IdempotencyKey, Valid: input.IdempotencyKey != ""},
+		RequestHash:    sql.NullString{String: input.RequestHash, Valid: input.RequestHash != ""},
 	}
-	return w.Repo.CreateMessage(ctx, workspaceID, providerID, templateID, recipient, content, status, error, retry, scheduleAt, sentAt, payload)
-}
+	if input.ApiKeyID != nil {
+		params.ApiKeyID = sql.NullInt64{Int64: *input.ApiKeyID, Valid: true}
+	}
+	if input.Payload != "" {
+		params.Payload = sql.NullString{String: input.Payload, Valid: true}
+	}
 
-func (w MessageService) CreateIdempotentMessage(workspaceID, providerID int64, templateID *int64, recipient, content string, retry bool, scheduleAt *time.Time, payload *string, idempotencyKey, requestHash string) (sqlc.Message, bool, error) {
-	const status = int8(1)
-	message, created, err := w.Repo.CreateIdempotentMessage(context.Background(), workspaceID, providerID, templateID, recipient, content, status, retry, scheduleAt, payload, idempotencyKey, requestHash)
+	message, created, err := w.Repo.CreateIdempotentMessage(context.Background(), params)
 	if err != nil {
 		return sqlc.Message{}, false, err
 	}
 	if !created {
-		if !message.RequestHash.Valid || message.RequestHash.String != requestHash {
+		if !message.RequestHash.Valid || message.RequestHash.String != input.RequestHash {
 			return message, false, ErrIdempotencyKeyConflict
 		}
 		return message, false, nil
 	}
-	key := w.MessageCache.GetKey("messages", workspaceID, providerID, templateID, status)
-	_ = w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
 	return message, true, nil
 }
 
-func (w MessageService) ProduceMessage(workspaceID, providerID int64, templateID *int64, recipient, content string, retry bool, scheduleAt *time.Time, payload *string, idempotencyKey, requestHash string) (sqlc.Message, bool, error) {
-	now := time.Now()
-	if scheduleAt != nil && !scheduleAt.After(now) {
-		scheduleAt = nil
-	}
-	message, created, err := w.CreateIdempotentMessage(workspaceID, providerID, templateID, recipient, content, retry, scheduleAt, payload, idempotencyKey, requestHash)
+// ProduceMessage creates the message and enqueues it, unless it is scheduled
+// for the future. Quick sends bypass the queue from the HTTP handler.
+func (w MessageService) ProduceMessage(input dto.CreateMessageInput) (sqlc.Message, bool, error) {
+	message, created, err := w.CreateIdempotentMessage(input)
 	if err != nil {
 		return message, false, err
 	}
-	if !created {
-		return message, false, nil
+	if !created || message.ScheduleAt != nil {
+		return message, created, nil
 	}
-	if message.ScheduleAt != nil {
-		return message, true, nil
-	}
-	if err := w.enqueueMessage(message); err != nil {
+	if err := w.EnqueueMessage(message); err != nil {
 		_ = w.MarkMessageAsError(message.ID)
 		return message, true, err
 	}
@@ -176,8 +157,9 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 	}
 	defer tx.Rollback()
 	rows, err := tx.QueryContext(ctx, `
-		SELECT id, workspace_id, provider_id, template_id, recipient, content, status, error, payload,
-		       schedule_at, sent_at, created_at, updated_at, retry
+		SELECT id, workspace_id, provider_id, recipient, content, status, error, payload,
+		       schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash,
+		       title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count
 		FROM messages
 		WHERE status = 1 AND schedule_at IS NOT NULL AND schedule_at <= CURRENT_TIMESTAMP
 		ORDER BY schedule_at
@@ -189,7 +171,13 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 	var due []sqlc.Message
 	for rows.Next() {
 		var message sqlc.Message
-		if err := rows.Scan(&message.ID, &message.WorkspaceID, &message.ProviderID, &message.TemplateID, &message.Recipient, &message.Content, &message.Status, &message.Error, &message.Payload, &message.ScheduleAt, &message.SentAt, &message.CreatedAt, &message.UpdatedAt, &message.Retry); err != nil {
+		if err := rows.Scan(
+			&message.ID, &message.WorkspaceID, &message.ProviderID, &message.Recipient, &message.Content,
+			&message.Status, &message.Error, &message.Payload, &message.ScheduleAt, &message.SentAt,
+			&message.CreatedAt, &message.UpdatedAt, &message.Retry, &message.IdempotencyKey, &message.RequestHash,
+			&message.Title, &message.QuickSend, &message.ApiKeyID, &message.QueuedAt, &message.DeliveredAt,
+			&message.FailedAt, &message.ErrorCount, &message.FallbackProviderCount,
+		); err != nil {
 			rows.Close()
 			return err
 		}
@@ -204,26 +192,25 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 	}
 	for _, message := range due {
 		// ponytail: Postgres and Redis cannot commit atomically; a crash after XAdd can duplicate this send. Use an outbox if exactly-once delivery is required.
-		if err := w.enqueueMessage(message); err != nil {
+		if err := w.EnqueueMessage(message); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE messages SET schedule_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1`, message.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE messages SET schedule_at = NULL, queued_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1`, message.ID); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-func (w MessageService) ProduceMessageDirectly(providerID, messageID int64) error {
+func (w MessageService) ProduceMessageDirectly(messageID int64) error {
 	message, err := w.GetMessage(messageID)
 	if err != nil {
 		return err
 	}
-
-	return w.enqueueMessage(message)
+	return w.EnqueueMessage(message)
 }
 
-func (w MessageService) enqueueMessage(message sqlc.Message) error {
+func (w MessageService) EnqueueMessage(message sqlc.Message) error {
 	payload, err := json.Marshal(message)
 	if err != nil {
 		return err
@@ -234,92 +221,69 @@ func (w MessageService) enqueueMessage(message sqlc.Message) error {
 	}).Err()
 }
 
-type TemplateData struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
+func (w MessageService) UpdateMessageProvider(messageID, providerID int64) error {
+	return w.Repo.UpdateMessageProvider(context.Background(), messageID, providerID)
 }
 
-func (w MessageService) BindMessageData(templateID int64, data *[]dto.TemplateData) (string, error) {
-	template, err := w.TemplateService.GetTemplate(templateID)
-	if err != nil {
-		return "", err
+func (w MessageService) AddMessageError(messageID int64, message string) error {
+	var value *string
+	if message != "" {
+		value = &message
 	}
-	content := template.Content
-
-	if data == nil {
-		return content, nil
-	}
-
-	for _, d := range *data {
-		if strings.HasPrefix(d.Key, "$") {
-			content = strings.ReplaceAll(content, d.Key, d.Value)
-		} else {
-			content = strings.ReplaceAll(content, fmt.Sprintf("$%s", d.Key), d.Value)
-		}
-	}
-	return content, nil
+	return w.Repo.Base.DB.Queries.AddMessageErrorPostgresql(context.Background(), sqlc.AddMessageErrorPostgresqlParams{
+		ID:    messageID,
+		Error: value,
+	})
 }
 
-func (w MessageService) UpdateMessageSentAt(messageID int64, sentAt *time.Time) error {
-	ctx := context.Background()
-	key := w.MessageCache.GetKey("message", messageID)
-	err := w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
-	if err != nil {
-		return err
-	}
-	return w.Repo.UpdateMessageSentAt(ctx, messageID, sentAt)
+func (w MessageService) AddMessageFallback(messageID int64) error {
+	return w.Repo.Base.DB.Queries.AddMessageFallbackPostgresql(context.Background(), messageID)
 }
 
 func (w MessageService) MarkMessageAsSuccess(messageID int64) error {
 	ctx := context.Background()
-	key := w.MessageCache.GetKey("message", messageID)
-	err := w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
-	if err != nil {
-		return err
-	}
-	err = w.Repo.UpdateMessageStatus(ctx, messageID, 0)
-	if err != nil {
-		return err
-	}
-	now := time.Now()
-	return w.UpdateMessageSentAt(messageID, &now)
+	w.invalidate(messageID)
+	return w.Repo.FinishMessage(ctx, messageID, 0, nil)
 }
 
 func (w MessageService) MarkMessageAsPending(messageID int64) error {
 	ctx := context.Background()
-	key := w.MessageCache.GetKey("message", messageID)
-	err := w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
-	if err != nil {
-		return err
-	}
+	w.invalidate(messageID)
 	return w.Repo.UpdateMessageStatus(ctx, messageID, 1)
 }
 
 func (w MessageService) MarkMessageAsError(messageID int64) error {
 	ctx := context.Background()
-	key := w.MessageCache.GetKey("message", messageID)
-	err := w.MessageCache.Delete(w.MessageCache.GetStringKey(key)...)
-	if err != nil {
-		return err
-	}
+	w.invalidate(messageID)
 	return w.Repo.UpdateMessageStatus(ctx, messageID, 2)
 }
 
-func NewMessageService(repo repositories.MessageRepository, templateService TemplateService, providerService ProviderService) MessageService {
-	messageCache := redis.NewCache[sqlc.Message](repo.Base.Redis)
-	messageCountCache := redis.NewCache[int64](repo.Base.Redis)
-	messageSummaryCache := redis.NewCache[sqlc.MessageSummaryPostgresqlRow](repo.Base.Redis)
-	messageProvidersStatsCache := redis.NewCache[map[string]sqlc.GetProviderStatsPostgresqlRow](repo.Base.Redis)
-	messageTimeDistributionCache := redis.NewCache[map[string][]sqlc.GetTimeDistributionPostgresqlRow](repo.Base.Redis)
+func (w MessageService) MarkMessageAsFailed(messageID int64, reason string) error {
+	ctx := context.Background()
+	w.invalidate(messageID)
+	return w.Repo.FinishMessage(ctx, messageID, 2, &reason)
+}
 
+func (w MessageService) invalidate(messageID int64) {
+	key := w.MessageCache.GetStringKey("message", messageID)
+	_ = w.MessageCache.Delete(key...)
+}
+
+func normalizeSchedule(scheduleAt *time.Time) *time.Time {
+	if scheduleAt == nil || !scheduleAt.After(time.Now()) {
+		return nil
+	}
+	return scheduleAt
+}
+
+func NewMessageService(repo repositories.MessageRepository, deliveryAttemptRepo repositories.DeliveryAttemptRepository, providerService ProviderService) MessageService {
 	return MessageService{
 		Repo:                         repo,
-		MessageCache:                 messageCache,
-		MessageCountCache:            messageCountCache,
-		MessageSummaryCache:          messageSummaryCache,
-		TemplateService:              templateService,
+		DeliveryAttemptRepo:          deliveryAttemptRepo,
+		MessageCache:                 redis.NewCache[sqlc.Message](repo.Base.Redis),
+		MessageSummaryCache:          redis.NewCache[sqlc.MessageSummaryPostgresqlRow](repo.Base.Redis),
+		MessageProvidersStatsCache:   redis.NewCache[map[string]sqlc.GetProviderStatsPostgresqlRow](repo.Base.Redis),
+		MessageTimeDistributionCache: redis.NewCache[map[string][]sqlc.GetTimeDistributionPostgresqlRow](repo.Base.Redis),
 		ProviderService:              providerService,
-		MessageProvidersStatsCache:   messageProvidersStatsCache,
-		MessageTimeDistributionCache: messageTimeDistributionCache,
 	}
 }

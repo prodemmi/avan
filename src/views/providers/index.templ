@@ -2,41 +2,86 @@ package providers
 
 import (
 	"avan/internal/db/sqlc"
-	"avan/internal/table"
 	"avan/views/components"
 	"fmt"
+	"strconv"
 )
 
+func typeLabel(configType int64) string {
+	switch configType {
+	case 0:
+		return "پیامک"
+	case 1:
+		return "ایمیل"
+	case 2:
+		return "تلگرام"
+	case 3:
+		return "اسلک"
+	case 4:
+		return "وب‌هوک"
+	}
+	return "نامشخص"
+}
+
+templ Tabs(active string) {
+	<nav class="admin-tabs" aria-label="بخش سرویس‌دهنده‌ها">
+		<a class={ "admin-tab", templ.KV("is-active", active == "providers") } href="/dashboard/providers">سرویس‌دهنده‌ها</a>
+		<a class={ "admin-tab", templ.KV("is-active", active == "load-balancing") } href="/dashboard/providers/load-balancing">توزیع بار</a>
+	</nav>
+}
+
 templ Index(providerList []sqlc.Provider, page components.PageData) {
-	<div class="flex justify-between">
-		<b>Providers</b>
-		if len(providerList) > 0 {
-			@components.Button("Create", "/dashboard/providers/create/sms")
+	<section class="admin-page">
+		<header class="page-heading">
+			<div><span class="dashboard-kicker">اتصال‌ها</span><h1>سرویس‌دهنده‌ها</h1></div>
+			@components.Button("افزودن سرویس‌دهنده", "/dashboard/providers/create/sms")
+		</header>
+		@Tabs("providers")
+		if len(providerList) == 0 {
+			<div class="admin-empty">هنوز سرویس‌دهنده‌ای ساخته نشده است.</div>
 		} else {
-			<div></div>
+			<div class="admin-table-wrap">
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>شناسه</th>
+							<th>نام</th>
+							<th>نوع</th>
+							<th>وضعیت</th>
+							<th>کلیدها</th>
+							<th>عملیات</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, provider := range providerList {
+							<tr>
+								<td>{ strconv.FormatInt(provider.ID, 10) }</td>
+								<td>{ provider.Name }</td>
+								<td>{ typeLabel(provider.ConfigType) }</td>
+								<td>
+									if provider.Enabled {
+										<span class="admin-badge is-success">فعال</span>
+									} else {
+										<span class="admin-badge is-danger">غیرفعال</span>
+									}
+								</td>
+								<td><a class="admin-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", provider.ID)) }>مدیریت کلیدها</a></td>
+								<td class="admin-actions">
+									<form action={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/edit", provider.ID)) } method="GET" data-drawer-enabled>
+										<button type="submit" class="admin-link">ویرایش</button>
+									</form>
+									<form action={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/delete", provider.ID)) } method="POST">
+										<button type="submit" class="admin-link is-danger">حذف</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			if page.MaxResults > page.Bucket {
+				@components.Pagination(page)
+			}
 		}
-	</div>
-	if len(providerList) == 0 || providerList == nil {
-		{{ btn := components.Button("Create", "/dashboard/providers/create/sms") }}
-		@components.EmptyState("No provider has created", "Get started by creating a new provider.", btn)
-	} else {
-		{{ providers := table.ToTableMapList(providerList) }}
-		{{deleteAction := func(row map[string]any) (string, string, string) {
-	return "Delete", fmt.Sprintf("/dashboard/providers/%d/delete", row["ID"]), "POST"
-}
-		}}
-		{{editAction := func(row map[string]any) (string, string, string) {
-	return "Edit", fmt.Sprintf("/dashboard/providers/%d/edit", row["ID"]), "GET"
-}
-		}}
-		{{ actions := []components.TableAction{editAction, deleteAction} }}
-		{{resolver := func(row map[string]any, header string) any {
-	if header == "ConfigType" {
-		return table.GetProviderConfigType(row["ConfigType"].(int64))
-	}
-	return row[header]
-}
-		}}
-		@components.Table(providers, []string{"ID", "Name", "ConfigType", "Priority", "Weight"}, actions, resolver, page)
-	}
+	</section>
 }

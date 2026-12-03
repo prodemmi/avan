@@ -5,7 +5,6 @@ import (
 	"avan/internal/redis"
 	"avan/internal/repositories"
 	"context"
-	"fmt"
 )
 
 type SettingService struct {
@@ -42,9 +41,7 @@ func (s SettingService) CreateDefaultSettings(workspaceID int64) {
 
 	theme := "auto"
 	primaryColor := "#780C28"
-	timezone := "UTC"
 	adminEmail := admin.Email
-	logDir := s.Repo.Base.Config.LogsDirectory
 	apiSecurityPolicy := "{}"
 
 	settings := []sqlc.Setting{
@@ -57,24 +54,14 @@ func (s SettingService) CreateDefaultSettings(workspaceID int64) {
 			Value: &primaryColor,
 		},
 		sqlc.Setting{
-			Key:   "timezone",
-			Value: &timezone,
-		},
-		sqlc.Setting{
 			Key:   "admin-email",
 			Value: &adminEmail,
-		},
-		sqlc.Setting{
-			Key:   "log-dir",
-			Value: &logDir,
 		},
 		sqlc.Setting{
 			Key:   APISecurityPolicySettingKey,
 			Value: &apiSecurityPolicy,
 		},
 	}
-	fmt.Println("settings", settings)
-
 	for _, setting := range settings {
 		if _, err := s.GetSetting(workspaceID, setting.Key); err == nil {
 			continue

@@ -1,0 +1,317 @@
+package providers
+
+import (
+	"avan/internal/db/sqlc"
+	"avan/internal/repositories"
+	"avan/internal/services"
+	"avan/views/components"
+	"fmt"
+	"strconv"
+)
+
+func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[int64]sqlc.ProviderHealthPostgresqlRow) map[string]any {
+	nodes := make([]map[string]any, 0)
+	edges := make([]map[string]any, 0)
+	for groupIndex, group := range groups {
+		nodeIndex := len(nodes)
+		nodes = append(nodes, map[string]any{
+			"x": float64(groupIndex) * 5, "y": 0, "label": group.Group.Name, "kind": "group",
+			"groupID": group.Group.ID, "enabled": group.Group.Enabled,
+			"type": services.ProviderTypeName(int32(group.Group.ConfigType)),
+		})
+		memberCount := len(group.Members)
+		for memberIndex, member := range group.Members {
+			providerHealth := health[member.ProviderID]
+			nodes = append(nodes, map[string]any{
+				"x":            float64(groupIndex)*5 + (float64(memberIndex)-float64(memberCount-1)/2)*1.5,
+				"y":            -2.6,
+				"label":        member.ProviderName,
+				"kind":         "provider",
+				"groupID":      group.Group.ID,
+				"providerID":   member.ProviderID,
+				"enabled":      member.Enabled && member.ProviderEnabled,
+				"weight":       member.Weight,
+				"order":        member.FallbackOrder,
+				"errors":       providerHealth.Errors,
+				"total":        providerHealth.Total,
+				"type":         services.ProviderTypeName(int32(member.ProviderConfigType)),
+			})
+			edges = append(edges, map[string]any{
+				"from": nodeIndex, "to": len(nodes) - 1, "weight": member.Weight, "order": member.FallbackOrder,
+			})
+		}
+	}
+	return map[string]any{"nodes": nodes, "edges": edges}
+}
+
+func groupMembersLabel(group repositories.LoadBalancingGroupWithMembers) string {
+	return strconv.Itoa(len(group.Members)) + " سرویس‌دهنده"
+}
+
+templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, health map[int64]sqlc.ProviderHealthPostgresqlRow, page components.PageData) {
+	<section class="admin-page">
+		<header class="page-heading">
+			<div><span class="dashboard-kicker">مسیریابی</span><h1>توزیع بار و جایگزین</h1></div>
+			<form action="/dashboard/providers/load-balancing/create" method="GET" data-drawer-enabled>
+				<button type="submit" class="admin-button">گروه جدید</button>
+			</form>
+		</header>
+		@Tabs("load-balancing")
+		<p class="admin-muted">هر گروه، سرویس‌دهنده‌های یک نوع را با وزن و ترتیب جایگزین به هم وصل می‌کند. روی هر گره در نمودار بزنید تا جزئیات آن باز شود.</p>
+		if len(groups) == 0 {
+			<div class="admin-empty">هنوز گروه توزیع باری ساخته نشده است. یک گروه جدید بسازید تا مسیریابی چند سرویس‌دهنده فعال شود.</div>
+		} else {
+			<div class="lb-layout">
+				<div class="admin-table-wrap lb-groups">
+					<table class="admin-table">
+						<thead>
+							<tr><th>نام</th><th>نوع</th><th>اعضا</th><th>تلاش مجدد</th><th>وضعیت</th><th>عملیات</th></tr>
+						</thead>
+						<tbody>
+							for _, group := range groups {
+								<tr>
+									<td>{ group.Group.Name }</td>
+									<td>{ typeLabel(group.Group.ConfigType) }</td>
+									<td>{ groupMembersLabel(group) }</td>
+									<td>{ strconv.FormatInt(group.Group.MaxRetries, 10) } بار / { strconv.FormatInt(group.Group.RetryDelayMs, 10) } میلی‌ثانیه</td>
+									<td>
+										if group.Group.Enabled {
+											<span class="admin-badge is-success">فعال</span>
+										} else {
+											<span class="admin-badge is-danger">غیرفعال</span>
+										}
+									</td>
+									<td class="admin-actions">
+										<form id={ "lb-edit-" + strconv.FormatInt(group.Group.ID, 10) } action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) } method="GET" data-drawer-enabled>
+											<button type="submit" class="admin-link">ویرایش</button>
+										</form>
+										<form action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/delete", group.Group.ID)) } method="POST">
+											<button type="submit" class="admin-link is-danger">حذف</button>
+										</form>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+				<div class="lb-graph-card">
+					<h2>نمودار توپولوژی</h2>
+					<div class="lb-graph"><canvas id="lb-topology" role="img" aria-label="نمودار گروه‌های توزیع بار"></canvas></div>
+					<ul class="lb-legend">
+						<li><span class="lb-dot is-group"></span>گروه</li>
+						<li><span class="lb-dot is-healthy"></span>سالم</li>
+						<li><span class="lb-dot is-unhealthy"></span>دارای خطا</li>
+						<li><span class="lb-dot is-disabled"></span>غیرفعال</li>
+					</ul>
+				</div>
+			</div>
+		}
+		<div class="lb-hidden-forms" aria-hidden="true">
+			for _, provider := range providers {
+				<form id={ "lb-provider-" + strconv.FormatInt(provider.ID, 10) } action={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/edit", provider.ID)) } method="GET" data-drawer-enabled>
+					<button type="submit" tabindex="-1"></button>
+				</form>
+			}
+		</div>
+	</section>
+	@templ.JSONScript("lb-topology-data", graphData(groups, health))
+	<script>
+		(() => {
+			const init = () => {
+				const canvas = document.getElementById("lb-topology");
+				const source = document.getElementById("lb-topology-data");
+				if (!canvas || !source || !window.Chart || canvas.dataset.ready === "1") return;
+				canvas.dataset.ready = "1";
+				const graph = JSON.parse(source.textContent);
+				const nodes = graph.nodes;
+				if (!nodes.length) return;
+				const style = getComputedStyle(document.documentElement);
+				const primary = style.getPropertyValue("--avan-primary").trim() || "#780C28";
+				const dark = document.documentElement.classList.contains("dark");
+				const muted = dark ? "#c0b8c5" : "#716a74";
+				const healthy = "#1f9d55";
+				const unhealthy = "#d64545";
+				const disabled = dark ? "#5b5560" : "#b9b1bd";
+				const nodeColor = (node) => {
+					if (!node.enabled) return disabled;
+					if (node.kind === "group") return primary;
+					return node.errors > 0 && node.errors * 2 >= node.total ? unhealthy : healthy;
+				};
+				const edgePlugin = {
+					id: "lbEdges",
+					beforeDatasetsDraw(chart) {
+						const meta = chart.getDatasetMeta(0);
+						const context = chart.ctx;
+						context.save();
+						context.strokeStyle = dark ? "rgba(255,255,255,.22)" : "rgba(36,31,38,.18)";
+						context.fillStyle = muted;
+						context.font = "600 11px IRANSans, Tahoma, sans-serif";
+						context.textAlign = "center";
+						for (const edge of graph.edges) {
+							const from = meta.data[edge.from];
+							const to = meta.data[edge.to];
+							if (!from || !to) continue;
+							context.beginPath();
+							context.moveTo(from.x, from.y);
+							context.lineTo(to.x, to.y);
+							context.stroke();
+							context.fillText(String(edge.weight), (from.x + to.x) / 2, (from.y + to.y) / 2 - 4);
+						}
+						context.restore();
+					}
+				};
+				const chart = new window.Chart(canvas, {
+					type: "scatter",
+					data: {
+						datasets: [{
+							data: nodes,
+							pointRadius: nodes.map((node) => node.kind === "group" ? 26 : 19),
+							pointHoverRadius: nodes.map((node) => node.kind === "group" ? 30 : 23),
+							pointStyle: nodes.map((node) => node.kind === "group" ? "rectRounded" : "circle"),
+							pointBackgroundColor: nodes.map(nodeColor),
+							pointBorderColor: nodes.map((node) => node.enabled ? "#fff" : muted),
+							pointBorderWidth: nodes.map((node) => node.kind === "group" ? 3 : 2),
+						}],
+					},
+					options: {
+						responsive: true,
+						maintainAspectRatio: false,
+						layout: { padding: 30 },
+						scales: { x: { display: false }, y: { display: false } },
+						plugins: {
+							legend: { display: false },
+							tooltip: {
+								rtl: true,
+								callbacks: {
+									title: (items) => nodes[items[0].dataIndex].label,
+									label: (item) => {
+										const node = nodes[item.dataIndex];
+										if (node.kind === "group") {
+											return ["گروه توزیع بار", "نوع: " + node.type, "وضعیت: " + (node.enabled ? "فعال" : "غیرفعال")];
+										}
+										return ["سرویس‌دهنده", "نوع: " + node.type, "وزن: " + node.weight, "ترتیب جایگزین: " + node.order, "خطا ۲۴ ساعت: " + node.errors + " از " + node.total, "وضعیت: " + (node.enabled ? "فعال" : "غیرفعال")];
+									},
+								},
+							},
+						},
+					},
+					plugins: [edgePlugin],
+				});
+				canvas.addEventListener("click", (event) => {
+					const points = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
+					if (!points.length) return;
+					const node = nodes[points[0].index];
+					const form = document.getElementById(node.kind === "group" ? "lb-edit-" + node.groupID : "lb-provider-" + node.providerID);
+					form?.querySelector("button")?.click();
+				});
+			};
+			if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+			else init();
+		})();
+	</script>
+}
+
+func memberInput(members []services.LoadBalancingMemberInput, providerID int64) (services.LoadBalancingMemberInput, bool) {
+	for _, member := range members {
+		if member.ProviderID == providerID {
+			return member, true
+		}
+	}
+	return services.LoadBalancingMemberInput{}, false
+}
+
+templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input services.LoadBalancingGroupInput, providers []sqlc.Provider) {
+	<section class="admin-page">
+		<header class="page-heading">
+			<div>
+				<span class="dashboard-kicker">توزیع بار</span>
+				<h1>
+					if group == nil {
+						گروه جدید
+					} else {
+						ویرایش گروه
+					}
+				</h1>
+			</div>
+		</header>
+		if group == nil {
+			<form class="admin-form" action="/dashboard/providers/load-balancing" method="POST">
+				@loadBalancingFields(input, providers)
+			</form>
+		} else {
+			<form class="admin-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) } method="POST">
+				@loadBalancingFields(input, providers)
+			</form>
+		}
+	</section>
+}
+
+templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider) {
+	<div class="admin-form-grid">
+		<label>نام گروه
+			<input type="text" name="name" value={ input.Name } placeholder="مثلاً پیامک اصلی"/>
+		</label>
+		<label>نوع سرویس‌دهنده
+			{{ typeOptions := []components.SelectOption{
+				{Value: "0", Label: "پیامک"},
+				{Value: "1", Label: "ایمیل"},
+				{Value: "2", Label: "تلگرام"},
+				{Value: "3", Label: "اسلک"},
+				{Value: "4", Label: "وب‌هوک"},
+			} }}
+			@components.Select("config_type", typeOptions, strconv.FormatInt(int64(input.ConfigType), 10))
+		</label>
+		<label class="admin-check"><input type="checkbox" name="enabled" checked?={ input.Enabled }/> گروه فعال است</label>
+		<label>حداکثر تلاش مجدد برای هر سرویس‌دهنده
+			<input type="number" min="0" max="10" name="max_retries" value={ strconv.FormatInt(input.MaxRetries, 10) }/>
+		</label>
+		<label>تأخیر بین تلاش‌ها (میلی‌ثانیه)
+			<input type="number" min="0" max="60000" name="retry_delay_ms" value={ strconv.FormatInt(input.RetryDelayMs, 10) }/>
+		</label>
+		<label>ضریب افزایش تأخیر (backoff)
+			<input type="text" name="backoff_multiplier" value={ input.BackoffMultiplier } placeholder="2"/>
+		</label>
+		<label>حداکثر تعداد جایگزین‌ها
+			<input type="number" min="0" max="50" name="max_fallbacks" value={ strconv.FormatInt(input.MaxFallbacks, 10) }/>
+		</label>
+		<label>مهلت کل (ثانیه)
+			<input type="number" min="1" max="600" name="overall_timeout_seconds" value={ strconv.FormatInt(input.OverallTimeoutSeconds, 10) }/>
+		</label>
+	</div>
+	<h2 class="admin-form-heading">اعضای گروه</h2>
+	<p class="admin-muted">وزن، سهم ترافیک و ترتیب، زنجیره جایگزین را مشخص می‌کند. فقط سرویس‌دهنده‌های هم‌نوع با گروه ذخیره می‌شوند.</p>
+	<div class="lb-member-list">
+		for index, provider := range providers {
+			{{ member, selected := memberInput(input.Members, provider.ID) }}
+			{{ weight := int64(1) }}
+			{{ order := int64(index + 1) }}
+			{{ enabled := true }}
+			if selected {
+				{{ weight = member.Weight }}
+				{{ order = member.FallbackOrder }}
+				{{ enabled = member.Enabled }}
+			}
+			<div class="lb-member">
+				<label class="lb-member-name">
+					<input type="checkbox" name={ fmt.Sprintf("member_%d", provider.ID) } checked?={ selected }/>
+					<span>{ provider.Name }</span>
+					<span class="admin-badge">{ typeLabel(provider.ConfigType) }</span>
+					if !provider.Enabled {
+						<span class="admin-badge is-danger">غیرفعال</span>
+					}
+				</label>
+				<label>وزن
+					<input type="number" min="1" max="1000" name={ fmt.Sprintf("weight_%d", provider.ID) } value={ strconv.FormatInt(weight, 10) }/>
+				</label>
+				<label>ترتیب جایگزین
+					<input type="number" min="0" max="1000" name={ fmt.Sprintf("order_%d", provider.ID) } value={ strconv.FormatInt(order, 10) }/>
+				</label>
+				<label class="admin-check"><input type="checkbox" name={ fmt.Sprintf("enabled_%d", provider.ID) } checked?={ enabled }/> عضو فعال</label>
+			</div>
+		}
+	</div>
+	<div class="admin-form-actions">
+		<a class="admin-link" href="/dashboard/providers/load-balancing">انصراف</a>
+		<button type="submit" class="admin-button">ذخیره</button>
+	</div>
+}

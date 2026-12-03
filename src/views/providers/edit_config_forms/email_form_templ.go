@@ -51,11 +51,7 @@ func EmailForm(config sqlc.EmailConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		username := ""
-		if config.Username != nil {
-			username = *config.Username
-		}
-		templ_7745c5c3_Err = components.OptionalInput("username", "SMTP username", username).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.OptionalInput("username", "برای حفظ نام کاربری ذخیره‌شده خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

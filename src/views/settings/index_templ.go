@@ -17,10 +17,7 @@ import (
 
 func GetSettingValue(settings []sqlc.Setting, key string) string {
 	for _, setting := range settings {
-		if setting.Key == key {
-			if setting.Value == nil {
-				return ""
-			}
+		if setting.Key == key && setting.Value != nil {
 			return *setting.Value
 		}
 	}
@@ -44,82 +41,61 @@ func Index(settings []sqlc.Setting) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex justify-between\"><b class=\"text-gray-900 dark:text-gray-200\">Application Settings</b><div></div></div><!-- Admin Settings --><div class=\"mb-6\"><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"admin_email\">Admin Email</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"settings-page\"><header class=\"page-heading\"><div><span class=\"dashboard-kicker\">فضای کاری</span><h1>تنظیمات</h1></div></header><section class=\"settings-card\"><h2>حساب مدیر</h2><label for=\"admin_email\">ایمیل مدیر</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		adminEmail := GetSettingValue(settings, "admin-email")
-		templ_7745c5c3_Err = components.ReadonlyInput("admin_email", "Enter admin email", adminEmail).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.ReadonlyInput("admin_email", "ایمیل مدیر", adminEmail).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form action=\"/dashboard/settings/change-password\" method=\"POST\"><div class=\"flex flex-col w-full items-end\"><div class=\"w-full\"><div class=\"mt-4\"><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"admin_password\">Admin Password</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form action=\"/dashboard/settings/change-password\" method=\"POST\" class=\"settings-inline-form\"><label for=\"admin_password\">گذرواژه جدید</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.OptionalInput("admin_password", "Enter new password", "").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.OptionalInput("admin_password", "برای حفظ مقدار فعلی خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><div class=\"mt-4\"><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"admin_password\">Admin Config Password</label>")
+		templ_7745c5c3_Err = components.SubmitButton("تغییر گذرواژه").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.OptionalInput("admin_password", "Enter new password", "").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</form></section><section class=\"settings-card\"><h2>امنیت API</h2><p>هر نشانی IP و شناسه کلید را در یک خط وارد کنید. فهرست خالی محدودیت اضافه نمی\u200cکند.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div><div class=\"mt-4\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.SubmitButton("Change Password").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div></form></div><!-- Logs Settings --><div class=\"mb-6\"><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"logs_directory\">Logs Directory</label>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		logDir := GetSettingValue(settings, "log-dir")
-		templ_7745c5c3_Err = components.ReadonlyInput("logs_directory", "Enter logs directory", logDir).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><!-- API Security --><div class=\"mb-6\"><h3 class=\"text-lg font-bold mb-2 text-gray-900 dark:text-gray-200\">API Security Policy (JSON)</h3><p class=\"mb-2 text-sm text-gray-600 dark:text-gray-400\">Use ip_allowlist and api_key_allowlist; empty lists preserve existing access.</p>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		apiSecurityPolicy := GetSettingValue(settings, "api-security-policy")
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<form action=\"/dashboard/settings\" method=\"POST\"><input type=\"hidden\" name=\"key\" value=\"api-security-policy\"> <label class=\"sr-only\" for=\"api-security-policy\">API Security Policy JSON</label> <textarea id=\"api-security-policy\" name=\"value\" rows=\"4\" class=\"w-full rounded border p-2 font-mono text-sm\">")
+		policy := GetSettingValue(settings, "api-security-policy")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<form action=\"/dashboard/settings\" method=\"POST\" id=\"api-security-policy-form\" data-policy-value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(apiSecurityPolicy)
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(policy).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 71, Col: 131}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 38, Col: 108}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</textarea><div class=\"mt-2\">")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.SubmitButton("Save API Security Policy").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"><input type=\"hidden\" name=\"key\" value=\"api-security-policy\"> <input type=\"hidden\" name=\"value\" id=\"api-security-policy-value\"> <label for=\"ip-allowlist\">نشانی\u200cهای IP مجاز</label> <textarea id=\"ip-allowlist\" name=\"ip_allowlist\" rows=\"3\" placeholder=\"192.0.2.10&#10;2001:db8::/32\" dir=\"ltr\"></textarea> <label for=\"api-key-allowlist\">شناسه کلیدهای API مجاز</label> <textarea id=\"api-key-allowlist\" name=\"api_key_allowlist\" rows=\"3\" placeholder=\"شناسه کلید، هر مورد در یک خط\" dir=\"ltr\"></textarea><p class=\"form-error hidden\" id=\"api-security-policy-error\" role=\"alert\"></p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div></form></div><!-- Appearance Settings --><div class=\"mb-6\"><h3 class=\"text-lg font-bold mb-2 text-gray-900 dark:text-gray-200\">Appearance Settings</h3><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"theme\">Theme</label>")
+		templ_7745c5c3_Err = components.SubmitButton("ذخیره سیاست امنیتی").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</form></section><section class=\"settings-card\"><h2>نمایش</h2><label for=\"theme\">پوسته</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		options := []components.SelectOption{
-			{Value: "light", Label: "Light"},
-			{Value: "dark", Label: "Dark"},
-			{Value: "", Label: "System Default"},
+			{Value: "light", Label: "روشن"},
+			{Value: "dark", Label: "تیره"},
+			{Value: "auto", Label: "بر اساس دستگاه"},
 		}
 		theme := GetSettingValue(settings, "theme")
 		templ_7745c5c3_Err = components.Select("theme", options, theme).Render(ctx, templ_7745c5c3_Buffer)
@@ -127,25 +103,25 @@ func Index(settings []sqlc.Setting) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		primaryColor := GetSettingValue(settings, "primary-color")
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"mt-4\"><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"primary_color\">Primary Color</label><div class=\"flex items-center gap-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<label class=\"settings-label\">رنگ اصلی</label><div class=\"settings-color-options\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for _, color := range []string{"#780C28", "#210F37", "#522546", "#183B4E", "#5F8B4C", "#EF9651"} {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<form action=\"/dashboard/settings\" method=\"POST\" class=\"relative\"><input type=\"hidden\" name=\"key\" value=\"primary-color\"> <input type=\"hidden\" name=\"value\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<form action=\"/dashboard/settings\" method=\"POST\"><input type=\"hidden\" name=\"key\" value=\"primary-color\"> <input type=\"hidden\" name=\"value\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 102, Col: 52}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 65, Col: 53}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\"> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -153,7 +129,7 @@ func Index(settings []sqlc.Setting) templ.Component {
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 				templ_7745c5c3_Buffer := templ.GetBuffer()
 				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<button type=\"submit\" class=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button type=\"submit\" class=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -171,46 +147,46 @@ func Index(settings []sqlc.Setting) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" style=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" style=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("background-color: %s", color))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 103, Col: 149}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 151}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\" aria-label=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" aria-label=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var7 string
-				templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("Select primary color %s", color)).Resolve(ctx)
+				templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("انتخاب رنگ %s", color)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 103, Col: 210}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 211}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" title=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" title=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 103, Col: 226}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 227}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -224,27 +200,12 @@ func Index(settings []sqlc.Setting) templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "></button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "></button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div></div><!-- Time and Date Settings --><div class=\"mb-6\"><h3 class=\"text-lg font-bold mb-2 text-gray-900 dark:text-gray-200\">Time & Date</h3><label class=\"block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2\" for=\"timezone\">Timezone</label>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		options = []components.SelectOption{
-			{Value: "UTC", Label: "UTC"},
-			{Value: "America/New_York", Label: "New York (EST)"},
-			{Value: "Europe/London", Label: "London (GMT)"},
-			{Value: "Asia/Tehran", Label: "Tehran (IRST)"},
-		}
-		timezone := GetSettingValue(settings, "timezone")
-		templ_7745c5c3_Err = components.Select("timezone", options, timezone).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div><script>\n\t\tdocument.addEventListener(\"DOMContentLoaded\", function () {\n\t\t\tconst themeSelect = document.getElementById(\"theme\");\n\n\t\t\tif (themeSelect) {\n\t\t\t\tthemeSelect.addEventListener(\"change\", function () {\n\t\t\t\t\t// Create a form element\n\t\t\t\t\tconst form = document.createElement(\"form\");\n\t\t\t\t\tform.method = \"POST\";\n\t\t\t\t\tform.action = \"/dashboard/settings\"; // Change to your desired endpoint\n\n\t\t\t\t\t// Create hidden input for key\n\t\t\t\t\tconst keyInput = document.createElement(\"input\");\n\t\t\t\t\tkeyInput.type = \"hidden\";\n\t\t\t\t\tkeyInput.name = \"key\";\n\t\t\t\t\tkeyInput.value = \"theme\";\n\t\t\t\t\tform.appendChild(keyInput);\n\n\t\t\t\t\t// Create hidden input for value\n\t\t\t\t\tconst valueInput = document.createElement(\"input\");\n\t\t\t\t\tvalueInput.type = \"hidden\";\n\t\t\t\t\tvalueInput.name = \"value\";\n\t\t\t\t\tvalueInput.value = themeSelect.value; // New selected value\n\t\t\t\t\tform.appendChild(valueInput);\n\n\t\t\t\t\t// Append the form to body and submit it\n\t\t\t\t\tdocument.body.appendChild(form);\n\t\t\t\t\tform.submit();\n\t\t\t\t});\n\t\t\t}\n\n\t\t\tconst timezoneSelect = document.getElementById(\"timezone\");\n\n\t\t\tif (timezoneSelect) {\n\t\t\t\ttimezoneSelect.addEventListener(\"change\", function () {\n\t\t\t\t\t// Create a form element\n\t\t\t\t\tconst form = document.createElement(\"form\");\n\t\t\t\t\tform.method = \"POST\";\n\t\t\t\t\tform.action = \"/dashboard/settings\"; // Change to your desired endpoint\n\n\t\t\t\t\t// Create hidden input for key\n\t\t\t\t\tconst keyInput = document.createElement(\"input\");\n\t\t\t\t\tkeyInput.type = \"hidden\";\n\t\t\t\t\tkeyInput.name = \"key\";\n\t\t\t\t\tkeyInput.value = \"timezone\";\n\t\t\t\t\tform.appendChild(keyInput);\n\n\t\t\t\t\t// Create hidden input for value\n\t\t\t\t\tconst valueInput = document.createElement(\"input\");\n\t\t\t\t\tvalueInput.type = \"hidden\";\n\t\t\t\t\tvalueInput.name = \"value\";\n\t\t\t\t\tvalueInput.value = timezoneSelect.value; // New selected value\n\t\t\t\t\tform.appendChild(valueInput);\n\n\t\t\t\t\t// Append the form to body and submit it\n\t\t\t\t\tdocument.body.appendChild(form);\n\t\t\t\t\tform.submit();\n\t\t\t\t});\n\t\t\t}\n\t\t});\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></section></section><script>\n\tdocument.addEventListener(\"DOMContentLoaded\", () => {\n\t\tconst theme = document.getElementById(\"theme\");\n\t\tif (theme) theme.addEventListener(\"change\", () => {\n\t\t\tconst form = document.createElement(\"form\");\n\t\t\tform.method = \"POST\";\n\t\t\tform.action = \"/dashboard/settings\";\n\t\t\tform.innerHTML = `<input name=\"key\" value=\"theme\"><input name=\"value\">`;\n\t\t\tform.elements.value.value = theme.value;\n\t\t\tdocument.body.append(form);\n\t\t\tform.submit();\n\t\t});\n\n\t\tconst form = document.getElementById(\"api-security-policy-form\");\n\t\tif (!form) return;\n\t\tconst ipField = document.getElementById(\"ip-allowlist\");\n\t\tconst keyField = document.getElementById(\"api-key-allowlist\");\n\t\tconst error = document.getElementById(\"api-security-policy-error\");\n\t\tconst valueField = document.getElementById(\"api-security-policy-value\");\n\t\ttry {\n\t\t\tconst policy = JSON.parse(form.dataset.policyValue || \"{}\");\n\t\t\tipField.value = (policy.ip_allowlist || []).join(\"\\n\");\n\t\t\tkeyField.value = (policy.api_key_allowlist || []).join(\"\\n\");\n\t\t} catch (_) {\n\t\t\terror.textContent = \"سیاست ذخیره\u200cشده قابل خواندن نیست؛ برای اصلاح آن فهرست\u200cها را وارد و ذخیره کنید.\";\n\t\t\terror.classList.remove(\"hidden\");\n\t\t}\n\t\tform.addEventListener(\"submit\", (event) => {\n\t\t\tconst splitList = (value) => value.split(String.fromCharCode(10)).flatMap((line) => line.split(\",\")).map((entry) => entry.trim()).filter(Boolean);\n\t\t\tconst ips = splitList(ipField.value);\n\t\t\tconst keys = splitList(keyField.value);\n\t\t\tconst isIP = (value) => {\n\t\t\t\tconst parts = value.split(\"/\");\n\t\t\t\tif (parts.length > 2) return false;\n\t\t\t\tconst address = parts[0];\n\t\t\t\tconst ipv4 = address.split(\".\");\n\t\t\t\tconst isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);\n\t\t\t\tconst isV6 = address.includes(\":\") && /^[0-9a-fA-F:]+$/.test(address);\n\t\t\t\tconst maxMask = isV4 ? 32 : 128;\n\t\t\t\treturn (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));\n\t\t\t};\n\t\t\tconst invalidIP = ips.find((value) => !isIP(value));\n\t\t\tif (invalidIP) {\n\t\t\t\tevent.preventDefault();\n\t\t\t\terror.textContent = `نشانی IP معتبر نیست: ${invalidIP}`;\n\t\t\t\terror.classList.remove(\"hidden\");\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tvalueField.value = JSON.stringify({ ip_allowlist: ips, api_key_allowlist: keys });\n\t\t});\n\t});\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -8,6 +8,8 @@ sql:
       - "internal/db/migrations/postgresql/005_sms_request_modes.sql"
       - "internal/db/migrations/postgresql/006_phase3_reliability.sql"
       - "internal/db/migrations/postgresql/007_provider_security_policy.sql"
+      - "internal/db/migrations/postgresql/008_dashboard_messaging_overhaul.sql"
+      - "internal/db/migrations/postgresql/009_hashed_provider_keys.sql"
     queries: "internal/db/queries/postgresql/"
     engine: "postgresql"
     gen:
@@ -47,10 +49,6 @@ sql:
             nullable: true
             go_type:
               type: "bool"
-              pointer: true
-          - column: "messages.template_id"
-            go_type:
-              type: "int64"
               pointer: true
           - column: "messages.error"
             go_type:

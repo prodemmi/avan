@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"avan/internal/db/sqlc"
+	"avan/internal/dto"
 	"context"
 	"database/sql"
 	"errors"
@@ -12,56 +13,50 @@ type MessageRepository struct {
 	Base Repository
 }
 
-func (w MessageRepository) ListMessages(ctx context.Context, page int32, workspaceID int64, providerID *int64, templateID *int64, recipient *string, content *string, status *int16) ([]sqlc.Message, error) {
-	return w.Base.DB.Queries.ListMessagesPostgresql(ctx, sqlc.ListMessagesPostgresqlParams{
-		WorkspaceID: workspaceID,
-		TemplateID:  templateID,
-		ProviderID:  providerID,
-		Recipient:   recipient,
-		Content:     content,
-		Status:      status,
-	})
+func listParams(f dto.MessageListFilters) sqlc.ListMessagesPostgresqlParams {
+	bucket := f.Bucket
+	if bucket <= 0 {
+		bucket = 25
+	}
+	return sqlc.ListMessagesPostgresqlParams{
+		WorkspaceID:  f.WorkspaceID,
+		Recipient:    f.Recipient,
+		Content:      f.Content,
+		Status:       f.Status,
+		ProviderID:   f.ProviderID,
+		HasErrors:    f.HasErrors,
+		UsedFallback: f.UsedFallback,
+		FromTime:     f.From,
+		ToTime:       f.To,
+		Limit:        int32(bucket),
+		Offset:       int32(f.Page * bucket),
+	}
 }
 
-func (w MessageRepository) MessageCount(ctx context.Context, workspaceID int64, providerID *int64, templateID *int64, recipient *string, content *string, status *int16) (int64, error) {
-	return w.Base.DB.Queries.MessageCountPostgresql(ctx, sqlc.MessageCountPostgresqlParams{
-		WorkspaceID: workspaceID,
-		TemplateID:  templateID,
-		ProviderID:  providerID,
-		Status:      status,
-	})
+func countParams(f dto.MessageListFilters) sqlc.MessageCountPostgresqlParams {
+	return sqlc.MessageCountPostgresqlParams{
+		WorkspaceID:  f.WorkspaceID,
+		Recipient:    f.Recipient,
+		Content:      f.Content,
+		Status:       f.Status,
+		ProviderID:   f.ProviderID,
+		HasErrors:    f.HasErrors,
+		UsedFallback: f.UsedFallback,
+		FromTime:     f.From,
+		ToTime:       f.To,
+	}
 }
 
-func (w MessageRepository) CreateMessage(ctx context.Context, workspaceID, providerID int64, templateID *int64, recipient, content string, status int8, error *string, retry bool, scheduleAt, sentAt *time.Time, payload *string) (int64, error) {
-	return w.Base.DB.Queries.CreateMessagePostgresql(ctx, sqlc.CreateMessagePostgresqlParams{
-		WorkspaceID: workspaceID,
-		ProviderID:  providerID,
-		TemplateID:  templateID,
-		Recipient:   recipient,
-		Content:     content,
-		Status:      int64(status),
-		Error:       error,
-		Retry:       retry,
-		ScheduleAt:  scheduleAt,
-		SentAt:      sentAt,
-		Payload:     payload,
-	})
+func (w MessageRepository) ListMessages(ctx context.Context, filters dto.MessageListFilters) ([]sqlc.Message, error) {
+	return w.Base.DB.Queries.ListMessagesPostgresql(ctx, listParams(filters))
 }
 
-func (w MessageRepository) CreateIdempotentMessage(ctx context.Context, workspaceID, providerID int64, templateID *int64, recipient, content string, status int8, retry bool, scheduleAt *time.Time, payload *string, idempotencyKey, requestHash string) (sqlc.Message, bool, error) {
-	message, err := w.Base.DB.Queries.CreateIdempotentMessagePostgresql(ctx, sqlc.CreateIdempotentMessagePostgresqlParams{
-		WorkspaceID:    workspaceID,
-		ProviderID:     providerID,
-		TemplateID:     templateID,
-		Recipient:      recipient,
-		Content:        content,
-		Status:         int64(status),
-		Retry:          retry,
-		ScheduleAt:     scheduleAt,
-		Payload:        payload,
-		IdempotencyKey: sql.NullString{String: idempotencyKey, Valid: true},
-		RequestHash:    sql.NullString{String: requestHash, Valid: true},
-	})
+func (w MessageRepository) MessageCount(ctx context.Context, filters dto.MessageListFilters) (int64, error) {
+	return w.Base.DB.Queries.MessageCountPostgresql(ctx, countParams(filters))
+}
+
+func (w MessageRepository) CreateIdempotentMessage(ctx context.Context, params sqlc.CreateIdempotentMessagePostgresqlParams) (sqlc.Message, bool, error) {
+	message, err := w.Base.DB.Queries.CreateIdempotentMessagePostgresql(ctx, params)
 	if err == nil {
 		return message, true, nil
 	}
@@ -69,10 +64,25 @@ func (w MessageRepository) CreateIdempotentMessage(ctx context.Context, workspac
 		return sqlc.Message{}, false, err
 	}
 	message, err = w.Base.DB.Queries.GetMessageByIdempotencyKeyPostgresql(ctx, sqlc.GetMessageByIdempotencyKeyPostgresqlParams{
-		WorkspaceID:    workspaceID,
-		IdempotencyKey: sql.NullString{String: idempotencyKey, Valid: true},
+		WorkspaceID:    params.WorkspaceID,
+		IdempotencyKey: params.IdempotencyKey,
 	})
 	return message, false, err
+}
+
+func (w MessageRepository) FinishMessage(ctx context.Context, messageID int64, status int32, reason *string) error {
+	return w.Base.DB.Queries.FinishMessagePostgresql(ctx, sqlc.FinishMessagePostgresqlParams{
+		ID:     messageID,
+		Status: int64(status),
+		Error:  reason,
+	})
+}
+
+func (w MessageRepository) UpdateMessageProvider(ctx context.Context, messageID, providerID int64) error {
+	return w.Base.DB.Queries.UpdateMessageProviderPostgresql(ctx, sqlc.UpdateMessageProviderPostgresqlParams{
+		ID:         messageID,
+		ProviderID: providerID,
+	})
 }
 
 func (w MessageRepository) UpdateMessageStatus(ctx context.Context, messageID int64, status int32) error {
@@ -104,18 +114,10 @@ func (w MessageRepository) GetMessage(ctx context.Context, messageID int64) (sql
 	return w.Base.DB.Queries.GetMessagePostgresql(ctx, messageID)
 }
 
-func (w MessageRepository) GetMessageForWorkspace(ctx context.Context, messageID, workspaceID int64) (sqlc.GetMessageStatusForWorkspacePostgresqlRow, error) {
-	return w.Base.DB.Queries.GetMessageStatusForWorkspacePostgresql(ctx, sqlc.GetMessageStatusForWorkspacePostgresqlParams{
+func (w MessageRepository) GetMessageDetail(ctx context.Context, messageID, workspaceID int64) (sqlc.GetMessageDetailPostgresqlRow, error) {
+	return w.Base.DB.Queries.GetMessageDetailPostgresql(ctx, sqlc.GetMessageDetailPostgresqlParams{
 		ID:          messageID,
 		WorkspaceID: workspaceID,
-	})
-}
-
-func (w MessageRepository) UpdateStatusForWorkspace(ctx context.Context, messageID, workspaceID, status int64) (int64, error) {
-	return w.Base.DB.Queries.UpdateMessageStatusForWorkspacePostgresql(ctx, sqlc.UpdateMessageStatusForWorkspacePostgresqlParams{
-		ID:          messageID,
-		WorkspaceID: workspaceID,
-		Status:      status,
 	})
 }
 

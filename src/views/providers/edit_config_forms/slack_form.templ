@@ -7,6 +7,6 @@ import (
 
 templ SlackForm(config sqlc.SlackConfig) {
 	<div class="provider-fields">
-		<div class="provider-field provider-field-wide"><label for="slack_webhook_url">Slack webhook URL</label>@components.UrlInput("slack_webhook_url", "https://hooks.slack.com/services/...", config.WebhookUrl)</div>
+		<div class="provider-field provider-field-wide"><label for="slack_webhook_url">Slack webhook URL</label>@components.UrlInput("slack_webhook_url", "برای حفظ نشانی ذخیره‌شده خالی بگذارید", "")<p>نشانی ذخیره‌شده نمایش داده نمی‌شود.</p></div>
 	</div>
 }

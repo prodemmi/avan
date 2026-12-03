@@ -8,7 +8,7 @@ import (
 )
 
 // ApiKeyMiddleware is the middleware to check api key validity
-func ApiKeyMiddleware(apiKeyService services.ApiKeyService, workspaceService services.WorkspaceService) gin.HandlerFunc {
+func ApiKeyMiddleware(apiKeyService services.ApiKeyService, providerService services.ProviderService, workspaceService services.WorkspaceService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tokenString := c.GetHeader("X-API-KEY")
 		if tokenString == "" {
@@ -22,7 +22,16 @@ func ApiKeyMiddleware(apiKeyService services.ApiKeyService, workspaceService ser
 			return
 		}
 
-		workspace, err := workspaceService.GetWorkspace(apiKey.WorkspaceID)
+		provider, err := providerService.GetProvider(apiKey.ProviderID)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
+			return
+		}
+		if !provider.Enabled {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "provider is disabled"})
+			return
+		}
+		workspace, err := workspaceService.GetWorkspace(provider.WorkspaceID)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 			return

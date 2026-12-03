@@ -192,20 +192,7 @@ func (w WorkspaceService) GetTheme(ownerID int64) (string, error) {
 }
 
 func (w WorkspaceService) GetTimezone(ownerID int64) (string, error) {
-	workspace, err := w.GetDefaultWorkspace(ownerID)
-	if err != nil {
-		return "", err
-	}
-
-	setting, err := w.SettingService.GetSetting(workspace.ID, "timezone")
-	if err != nil {
-		return "", err
-	}
-
-	if setting.Value != nil {
-		return *setting.Value, nil
-	}
-	return "", nil
+	return "Asia/Tehran", nil
 }
 
 func NewWorkspaceService(repo repositories.WorkspaceRepository, settingService SettingService) WorkspaceService {

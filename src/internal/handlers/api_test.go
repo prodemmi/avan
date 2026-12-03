@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"avan/internal/db/sqlc"
+	"avan/internal/dto"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -35,25 +36,6 @@ func TestMessageStatusName(t *testing.T) {
 	}
 }
 
-func TestReportedMessageStatus(t *testing.T) {
-	for _, test := range []struct {
-		value string
-		want  int64
-		valid bool
-	}{
-		{value: " SENT ", want: 0, valid: true},
-		{value: "delivered", want: 3, valid: true},
-		{value: "failed", want: 2, valid: true},
-		{value: "read", want: 4, valid: true},
-		{value: "pending", valid: false},
-	} {
-		got, valid := reportedMessageStatus(test.value)
-		if got != test.want || valid != test.valid {
-			t.Errorf("reportedMessageStatus(%q) = (%d, %t), want (%d, %t)", test.value, got, valid, test.want, test.valid)
-		}
-	}
-}
-
 func TestDuplicateFailedSendReturnsItsCurrentState(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	response := httptest.NewRecorder()
@@ -78,7 +60,7 @@ func TestDuplicateFailedSendReturnsItsCurrentState(t *testing.T) {
 func TestIdempotencyKeyAndRequestFingerprint(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	context, _ := gin.CreateTestContext(httptest.NewRecorder())
-	context.Request = httptest.NewRequest(http.MethodPost, "/api/send", nil)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/messages/send", nil)
 	if _, ok := requestIdempotencyKey(context); ok {
 		t.Fatal("missing idempotency key was accepted")
 	}
@@ -87,10 +69,22 @@ func TestIdempotencyKeyAndRequestFingerprint(t *testing.T) {
 		t.Fatalf("normalized key = %q, valid = %t", key, ok)
 	}
 
-	body := SendBody{ProviderID: 2, Recipient: "+15555550100", Message: "one"}
-	first := sendRequestHash(body, body.Message, nil)
-	body.Message = "two"
-	if first == sendRequestHash(body, body.Message, nil) {
+	body := dto.SendRequest{Recipient: "+15555550100", Text: "one"}
+	normalized, err := normalizeForHash(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := sendRequestHash(2, body, normalized)
+	body.Text = "two"
+	normalized, err = normalizeForHash(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == sendRequestHash(2, body, normalized) {
 		t.Fatal("different send bodies produced the same request fingerprint")
 	}
+}
+
+func normalizeForHash(body dto.SendRequest) (dto.NormalizedSend, error) {
+	return dto.NormalizedSend{Recipient: body.Recipient, Content: body.Text}, nil
 }

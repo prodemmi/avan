@@ -33,8 +33,6 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		priority := int64(0)
-		weight := int64(1)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"provider-form-page\"><a class=\"provider-back-link\" href=\"/dashboard/providers/\">← Back to providers</a><div class=\"provider-form-heading\"><span class=\"provider-form-icon\"><i class=\"ri-plug-2-line\" aria-hidden=\"true\"></i></span><div><span class=\"admin-eyebrow\">NEW INTEGRATION</span><h1>Create provider</h1><p>Connect a service to deliver messages from this workspace.</p></div></div><form class=\"provider-config-form\" action=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -42,7 +40,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/create/%s", configType))).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 18, Col: 114}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 17, Col: 114}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -55,7 +53,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mode).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 19, Col: 48}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 18, Col: 48}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
@@ -68,7 +66,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(template.ID).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 20, Col: 59}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 19, Col: 59}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 		if templ_7745c5c3_Err != nil {
@@ -106,7 +104,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(option.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 42, Col: 34}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 41, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 				if templ_7745c5c3_Err != nil {
@@ -119,7 +117,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(option.ConfigType).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 42, Col: 66}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 41, Col: 66}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 				if templ_7745c5c3_Err != nil {
@@ -142,7 +140,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				var templ_7745c5c3_Var7 string
 				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(option.Region)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 42, Col: 123}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 41, Col: 123}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 				if templ_7745c5c3_Err != nil {
@@ -155,7 +153,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(option.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 42, Col: 142}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 41, Col: 142}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 				if templ_7745c5c3_Err != nil {
@@ -179,7 +177,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(template.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 49, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 48, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {
@@ -192,7 +190,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(template.Description)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 50, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 49, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
@@ -205,7 +203,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(template.RequiredFields, ", "))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 51, Col: 65}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 50, Col: 65}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -223,7 +221,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				var templ_7745c5c3_Var12 string
 				templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(template.Documentation).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 53, Col: 40}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 52, Col: 40}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 				if templ_7745c5c3_Err != nil {
@@ -239,7 +237,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></section><section class=\"provider-form-card\" data-wizard-step=\"2\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>Provider details</h2><p>Name this connection, choose its channel, and set its failover order.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">Provider name</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></section><section class=\"provider-form-card\" data-wizard-step=\"2\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>Provider details</h2><p>Name this connection and choose its channel.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">Provider name</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -256,23 +254,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div><div class=\"provider-field\"><label for=\"priority\">Failover priority</label>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.NumberInput("priority", "0", &priority).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<p>Lower values are tried first after the selected provider fails.</p></div><div class=\"provider-field\"><label for=\"weight\">Failover weight</label>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.NumberInput("weight", "1", &weight).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p>Higher weight is more likely to be tried first among equal-priority backups.</p></div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>Connection settings</h2><p>Enter required credentials and endpoints. Secret values are never prefilled.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div><div class=\"provider-field provider-field-wide\"><p>Load balancing weights and fallback order are configured in the Load Balancing tab after the provider is created.</p></div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>Connection settings</h2><p>Enter required credentials and endpoints. Secret values are never prefilled.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -303,7 +285,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">Cancel</a> <button class=\"provider-cancel-button\" type=\"button\" id=\"wizard-back\">Back</button> <button class=\"provider-save-button\" type=\"button\" id=\"wizard-next\">Continue</button> <button class=\"provider-save-button\" type=\"submit\" id=\"wizard-submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>Create provider</button></div></form></div><script>\n\t\tconst modeSelect = document.getElementById(\"provider-mode\");\n\t\tconst templateSelect = document.getElementById(\"provider-template\");\n\t\tconst typeSelect = document.querySelector(\"[name=type]\");\n\t\tconst panels = [...document.querySelectorAll(\"[data-wizard-step]\")];\n\t\tconst back = document.getElementById(\"wizard-back\");\n\t\tconst next = document.getElementById(\"wizard-next\");\n\t\tconst submit = document.getElementById(\"wizard-submit\");\n\t\tlet step = 1;\n\t\tconst showStep = () => {\n\t\t\tpanels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);\n\t\t\tback.hidden = step === 1;\n\t\t\tnext.hidden = step === panels.length;\n\t\t\tsubmit.hidden = step !== panels.length;\n\t\t};\n\t\tconst openSelection = (type, mode, template) => {\n\t\t\tconst query = new URLSearchParams({ mode });\n\t\t\tif (template) query.set(\"template\", template);\n\t\t\tlocation.href = \"/dashboard/providers/create/\" + type + \"?\" + query.toString();\n\t\t};\n\t\tmodeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\ttemplateSelect?.addEventListener(\"change\", () => {\n\t\t\tconst option = templateSelect.options[templateSelect.selectedIndex];\n\t\t\tif (option?.value) openSelection(option.dataset.type, \"template\", option.value);\n\t\t});\n\t\ttypeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\tnext?.addEventListener(\"click\", () => {\n\t\t\tif (step === 1 && modeSelect.value === \"template\" && !templateSelect?.value) {\n\t\t\t\ttemplateSelect?.focus();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tstep = Math.min(step + 1, panels.length);\n\t\t\tshowStep();\n\t\t});\n\t\tback?.addEventListener(\"click\", () => { step = Math.max(step - 1, 1); showStep(); });\n\t\tshowStep();\n    </script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">Cancel</a> <button class=\"provider-cancel-button\" type=\"button\" id=\"wizard-back\">Back</button> <button class=\"provider-save-button\" type=\"button\" id=\"wizard-next\">Continue</button> <button class=\"provider-save-button\" type=\"submit\" id=\"wizard-submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>Create provider</button></div></form></div><script>\n\t\tconst modeSelect = document.getElementById(\"provider-mode\");\n\t\tconst templateSelect = document.getElementById(\"provider-template\");\n\t\tconst typeSelect = document.querySelector(\"[name=type]\");\n\t\tconst panels = [...document.querySelectorAll(\"[data-wizard-step]\")];\n\t\tconst back = document.getElementById(\"wizard-back\");\n\t\tconst next = document.getElementById(\"wizard-next\");\n\t\tconst submit = document.getElementById(\"wizard-submit\");\n\t\tlet step = 1;\n\t\tconst showStep = () => {\n\t\t\tpanels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);\n\t\t\tback.hidden = step === 1;\n\t\t\tnext.hidden = step === panels.length;\n\t\t\tsubmit.hidden = step !== panels.length;\n\t\t};\n\t\tconst openSelection = (type, mode, template) => {\n\t\t\tconst query = new URLSearchParams({ mode });\n\t\t\tif (template) query.set(\"template\", template);\n\t\t\tlocation.href = \"/dashboard/providers/create/\" + type + \"?\" + query.toString();\n\t\t};\n\t\tmodeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\ttemplateSelect?.addEventListener(\"change\", () => {\n\t\t\tconst option = templateSelect.options[templateSelect.selectedIndex];\n\t\t\tif (option?.value) openSelection(option.dataset.type, \"template\", option.value);\n\t\t});\n\t\ttypeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\tnext?.addEventListener(\"click\", () => {\n\t\t\tif (step === 1 && modeSelect.value === \"template\" && !templateSelect?.value) {\n\t\t\t\ttemplateSelect?.focus();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tstep = Math.min(step + 1, panels.length);\n\t\t\tshowStep();\n\t\t});\n\t\tback?.addEventListener(\"click\", () => { step = Math.max(step - 1, 1); showStep(); });\n\t\tshowStep();\n    </script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

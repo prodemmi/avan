@@ -8,7 +8,6 @@ import (
 )
 
 templ Create(configType string, mode string, template ProviderTemplate) {
-	{{ priority := int64(0); weight := int64(1) }}
 	<div class="provider-form-page">
 		<a class="provider-back-link" href="/dashboard/providers/">← Back to providers</a>
 		<div class="provider-form-heading">
@@ -57,7 +56,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 				</div>
 			</section>
 			<section class="provider-form-card" data-wizard-step="2">
-				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>Provider details</h2><p>Name this connection, choose its channel, and set its failover order.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>Provider details</h2><p>Name this connection and choose its channel.</p></div></div>
 				<div class="provider-fields">
 					<div class="provider-field">
 						<label for="name">Provider name</label>
@@ -69,15 +68,8 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 						{{ options := []components.SelectOption{{Value: "sms", Label: "SMS"}, {Value: "email", Label: "Email"}, {Value: "telegram", Label: "Telegram"}, {Value: "slack", Label: "Slack"}, {Value: "webhook", Label: "Webhook"}} }}
 						@components.Select("type", options, configType)
 					</div>
-					<div class="provider-field">
-						<label for="priority">Failover priority</label>
-						@components.NumberInput("priority", "0", &priority)
-						<p>Lower values are tried first after the selected provider fails.</p>
-					</div>
-					<div class="provider-field">
-						<label for="weight">Failover weight</label>
-						@components.NumberInput("weight", "1", &weight)
-						<p>Higher weight is more likely to be tried first among equal-priority backups.</p>
+					<div class="provider-field provider-field-wide">
+						<p>Load balancing weights and fallback order are configured in the Load Balancing tab after the provider is created.</p>
 					</div>
 				</div>
 			</section>

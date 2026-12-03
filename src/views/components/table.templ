@@ -87,7 +87,7 @@ templ Table(rows []map[string]any, headers []string, actions []TableAction, reso
 								for _, action := range actions {
 									{{ name, url, method := action(row) }}
 									if len(name) > 0 && len(url) > 0 && len(method) > 0 {
-										<form action={ templ.URL(url) } method={ method } style="margin: 0">
+										<form action={ templ.URL(url) } method={ method } style="margin: 0" data-drawer-enabled?={ method == "GET" }>
 											<button type="submit" class="cursor-pointer text-blue-500 underline dark:text-blue-400">
 												{ name }
 											</button>

@@ -6,7 +6,7 @@ import (
 )
 
 func (r Router) GenerateApiKeyRoutes(engine *gin.RouterGroup) {
-	apiKeys := engine.Group("/api-keys", middlewares.PermissionMiddleware(r.UserHandler.UserService, "api_keys.manage"))
+	apiKeys := engine.Group("/providers/:providerID/api-keys", middlewares.PermissionMiddleware(r.UserHandler.UserService, "api_keys.manage"))
 	{
 		apiKeys.GET("/", r.ApiKeyHandler.Index)
 		apiKeys.GET("/create", r.ApiKeyHandler.Create)

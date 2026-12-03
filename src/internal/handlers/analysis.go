@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata"
 )
 
 type AnalysisHandler struct {
@@ -45,6 +46,7 @@ func (w AnalysisHandler) Index(c *gin.Context) {
 		return
 	}
 
+	tehran, _ := time.LoadLocation("Asia/Tehran")
 	data := analysis.AnalysisData{
 		TotalMessages:   messageSummary.TotalMessages,
 		SuccessMessages: messageSummary.SuccessMessages,
@@ -57,8 +59,8 @@ func (w AnalysisHandler) Index(c *gin.Context) {
 		ProvidersStats:   providersStats,
 		TimeDistribution: timeDistribution,
 		Range:            rangeName,
-		StartDate:        start.Format(time.DateOnly),
-		EndDate:          end.Format(time.DateOnly),
+		StartDate:        start.In(tehran).Format(time.DateOnly),
+		EndDate:          end.In(tehran).Format(time.DateOnly),
 		NodesCount:       nodes,
 		HealthyNodes:     healthy,
 		UnhealthyNodes:   unhealthy,
@@ -96,7 +98,9 @@ func analysisDateRange(rangeName, startDate, endDate string, now time.Time) (tim
 		if err != nil {
 			return time.Time{}, time.Time{}, errors.New("invalid end date")
 		}
-		end = end.AddDate(0, 0, 1).Add(-time.Nanosecond)
+		if !strings.Contains(endDate, "T") {
+			end = end.AddDate(0, 0, 1).Add(-time.Nanosecond)
+		}
 	default:
 		return time.Time{}, time.Time{}, errors.New("invalid date range")
 	}
@@ -108,7 +112,14 @@ func analysisDateRange(rangeName, startDate, endDate string, now time.Time) (tim
 
 func parseFilterDate(value string) (time.Time, error) {
 	value = strings.NewReplacer("۰", "0", "۱", "1", "۲", "2", "۳", "3", "۴", "4", "۵", "5", "۶", "6", "۷", "7", "۸", "8", "۹", "9", "٠", "0", "١", "1", "٢", "2", "٣", "3", "٤", "4", "٥", "5", "٦", "6", "٧", "7", "٨", "8", "٩", "9").Replace(strings.TrimSpace(value))
-	if date, err := time.ParseInLocation(time.DateOnly, value, time.Local); err == nil {
+	if instant, err := time.Parse(time.RFC3339Nano, value); err == nil {
+		return instant.UTC(), nil
+	}
+	tehran, err := time.LoadLocation("Asia/Tehran")
+	if err != nil {
+		return time.Time{}, err
+	}
+	if date, err := time.ParseInLocation(time.DateOnly, value, tehran); err == nil {
 		return date, nil
 	}
 	parts := strings.FieldsFunc(value, func(r rune) bool { return r == '/' || r == '-' || r == '.' })
@@ -134,7 +145,7 @@ func parseFilterDate(value string) (time.Time, error) {
 			return time.Time{}, errors.New("invalid Jalali leap day")
 		}
 	}
-	return time.Date(gy, time.Month(gm), gd, 0, 0, 0, 0, time.Local), nil
+	return time.Date(gy, time.Month(gm), gd, 0, 0, 0, 0, tehran), nil
 }
 
 func jalaliToGregorian(jy, jm, jd int) (gy, gm, gd int) {

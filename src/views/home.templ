@@ -13,35 +13,34 @@ templ Home(status HomeStatus) {
 	<div class="dashboard-home">
 		<section class="dashboard-hero">
 			<div class="dashboard-hero-copy">
-				<span class="dashboard-kicker">YOUR MESSAGING WORKSPACE</span>
-				<h1>Welcome to Avan</h1>
-				<p>Send messages seamlessly through multiple providers (SMS, Email, Telegram, Slack, Webhook).</p>
-				<a class="dashboard-primary-link" href="/dashboard/messages?page=0"><i class="ri-chat-new-line"></i> View messages <i class="ri-arrow-right-line"></i></a>
+			<span class="dashboard-kicker">فضای پیام‌رسانی شما</span>
+			<h1>به آوان خوش آمدید</h1>
+			<p>پیام‌ها را از طریق سرویس‌دهنده‌های پیامک، ایمیل و پیام‌رسان ارسال کنید.</p>
+			<a class="dashboard-primary-link" href="/dashboard/messages?page=0"><i class="ri-chat-new-line"></i> مشاهده پیام‌ها <i class="ri-arrow-left-line"></i></a>
 			</div>
 			<div class="dashboard-hero-art" aria-hidden="true"><i class="ri-send-plane-2-line"></i></div>
 		</section>
 		<section class="dashboard-section">
 			<div class="dashboard-section-heading">
-				<div><span class="dashboard-kicker">A FEW QUICK STEPS</span><h2>Get started</h2></div>
-				<p>Set up your workspace and start sending.</p>
+				<div><span class="dashboard-kicker">چند قدم ساده</span><h2>شروع کنید</h2></div>
+				<p>فضای کاری را راه‌اندازی و ارسال پیام را آغاز کنید.</p>
 			</div>
 			<div class="dashboard-grid">
-				@QuickActionCard("ri-router-line", "Manage providers", "Connect SMS, email, and chat providers.", "/dashboard/providers")
-				@QuickActionCard("ri-file-list-3-line", "Create templates", "Prepare reusable message templates.", "/dashboard/templates")
-				@QuickActionCard("ri-key-2-line", "API keys", "Create credentials for your integrations.", "/dashboard/api-keys")
-				@QuickActionCard("ri-settings-3-line", "Settings", "Manage preferences for your application.", "/dashboard/settings")
-				@QuickActionCard("ri-code-s-slash-line", "Developer", "API guide, API keys, and interactive Swagger.", "/dashboard/developer")
+				@QuickActionCard("ri-router-line", "مدیریت سرویس‌دهنده‌ها", "اتصال سرویس‌های پیامک، ایمیل و گفت‌وگو.", "/dashboard/providers")
+				@QuickActionCard("ri-key-2-line", "کلیدهای API", "ساخت اعتبارنامه برای یکپارچه‌سازی‌ها.", "/dashboard/api-keys")
+				@QuickActionCard("ri-settings-3-line", "تنظیمات", "مدیریت تنظیمات برنامه.", "/dashboard/settings")
+				@QuickActionCard("ri-code-s-slash-line", "توسعه‌دهندگان", "راهنمای API و مستندات تعاملی.", "/dashboard/developer")
 			</div>
 		</section>
 		<section class="dashboard-section">
 			<div class="dashboard-section-heading">
-				<div><span class="dashboard-kicker">LIVE OVERVIEW</span><h2>System Status &amp; Service Health</h2></div>
-				<a class="dashboard-health-link" href="/dashboard/analysis">View detailed health</a>
+				<div><span class="dashboard-kicker">نمای کلی زنده</span><h2>وضعیت سیستم و سلامت سرویس‌ها</h2></div>
+				<a class="dashboard-health-link" href="/dashboard/analysis">مشاهده جزئیات سلامت</a>
 			</div>
 			<div class="dashboard-health-grid">
-				<div class="dashboard-health-card"><strong>Database (PostgreSQL)</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> Connected</span></div>
-				<div class="dashboard-health-card"><strong>Redis queue</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> Connected · { fmt.Sprint(status.Consumers) } consumers configured</span></div>
-				<div class="dashboard-health-card"><strong>Cluster nodes</strong><span>{ fmt.Sprintf("%d healthy · %d unhealthy of %d", status.Healthy, status.Unhealthy, status.Nodes) }</span></div>
+				<div class="dashboard-health-card"><strong>پایگاه داده (PostgreSQL)</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل</span></div>
+				<div class="dashboard-health-card"><strong>صف Redis</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل · { fmt.Sprint(status.Consumers) } مصرف‌کننده</span></div>
+				<div class="dashboard-health-card"><strong>گره‌های خوشه</strong><span>{ fmt.Sprintf("%d سالم · %d ناسالم از %d", status.Healthy, status.Unhealthy, status.Nodes) }</span></div>
 			</div>
 		</section>
 	</div>

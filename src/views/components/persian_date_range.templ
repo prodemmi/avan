@@ -1,0 +1,34 @@
+package components
+
+templ PersianDateRangePicker(startDate string, endDate string) {
+	<div class="jalali-range-picker" data-jalali-range data-start-date={ startDate } data-end-date={ endDate }>
+		<input type="hidden" name="start_date" value={ startDate } data-range-start/>
+		<input type="hidden" name="end_date" value={ endDate } data-range-end/>
+		<button type="button" class="jalali-range-trigger" data-range-toggle aria-expanded="false">
+			<i class="ri-calendar-2-line" aria-hidden="true"></i>
+			<span data-range-label>انتخاب بازه تاریخ</span>
+			<i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+		</button>
+		<div class="jalali-range-popover" data-range-popover hidden>
+			<div class="jalali-calendar-heading">
+				<button type="button" data-month-prev aria-label="ماه قبل">‹</button>
+				<strong data-month-label></strong>
+				<button type="button" data-month-next aria-label="ماه بعد">›</button>
+			</div>
+			<div class="jalali-calendar-weekdays" aria-hidden="true">
+				<span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+			</div>
+			<div class="jalali-calendar-grid" data-calendar-grid role="grid" aria-label="تقویم شمسی"></div>
+			<div class="jalali-range-times">
+				<label>زمان شروع<input type="time" value="00:00" data-start-time/></label>
+				<label>زمان پایان<input type="time" value="23:59" data-end-time/></label>
+			</div>
+			<div class="jalali-range-presets" aria-label="بازه‌های آماده">
+				<button type="button" data-range-preset="today">امروز</button>
+				<button type="button" data-range-preset="last7">۷ روز گذشته</button>
+				<button type="button" data-range-preset="month">این ماه</button>
+			</div>
+			<p class="jalali-range-hint" data-range-hint>روز شروع و سپس روز پایان را انتخاب کنید.</p>
+		</div>
+	</div>
+}

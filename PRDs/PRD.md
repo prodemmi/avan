@@ -220,7 +220,7 @@ Example: 3 SMS providers (A, B, C). A message goes to A. If A errors, retry on A
 - Providers page has two tabs:
   1. **Providers** — list/CRUD of providers (existing functionality, redesigned per R-UI-2).
   2. **Load Balancing** — shows a **graph** of the load-balancing topology (e.g. nodes for groups and providers, edges labeled with weight; fallback chain order visualized; health/status colors), and allows **creating and editing** groups, weights, fallback order and retry policy right there (inline or via the drawer, drag-to-reorder fallback order is a plus).
-- The graph should be interactive (hover details, click a node to open its drawer) and support RTL/Persian labels and dark mode.
+- The graph should be interactive (hover details, click a node to open its drawer) and support RTL/Persian labels and dark mode. use https://www.chartjs.org/ graph
 - **Acceptance:** A user can fully configure and understand the load balancing from the Load Balancing tab alone.
 
 #### R-LB-6 (nice to have): Provider health

@@ -2,61 +2,61 @@ package api_keys
 
 import (
 	"avan/internal/db/sqlc"
-	"avan/internal/table"
 	"avan/views/components"
 	"fmt"
+	"strconv"
 	"time"
 )
 
-templ Index(apiKeyList []sqlc.ApiKey, page components.PageData, workspaceID int64) {
-	<div class="flex justify-between">
-		<b>Api Keys</b>
-		if len(apiKeyList) > 0 {
-			@components.Button("Create", fmt.Sprintf("/dashboard/api-keys/create?workspace-id=%d", workspaceID))
+func expireLabel(value *time.Time) string {
+	if value == nil {
+		return "بدون انقضا"
+	}
+	return value.Format(time.RFC3339)
+}
+
+templ Index(keyList []sqlc.ApiKey, providerID int64, providerName string, page components.PageData) {
+	<section class="admin-page">
+		<header class="page-heading">
+			<div><span class="dashboard-kicker">کلیدهای API</span><h1>{ providerName }</h1></div>
+			@components.Button("ساخت کلید جدید", fmt.Sprintf("/dashboard/providers/%d/api-keys/create", providerID))
+		</header>
+		<p class="admin-muted">هر کلید فقط به همین سرویس‌دهنده دسترسی دارد. مقدار کامل کلید تنها یک بار پس از ساخت نمایش داده می‌شود.</p>
+		if len(keyList) == 0 {
+			<div class="admin-empty">هنوز کلیدی ساخته نشده است.</div>
 		} else {
-			<div></div>
+			<div class="admin-table-wrap">
+				<table class="admin-table">
+					<thead>
+						<tr><th>شناسه</th><th>نام</th><th>پیشوند</th><th>چهار رقم آخر</th><th>انقضا</th><th>ساخت</th><th>عملیات</th></tr>
+					</thead>
+					<tbody>
+						for _, key := range keyList {
+							<tr>
+								<td>{ strconv.FormatInt(key.ID, 10) }</td>
+								<td>{ key.Name }</td>
+								<td class="admin-ltr">{ key.KeyPrefix }…</td>
+								<td class="admin-ltr">{ key.KeyLast4 }</td>
+								<td>@expiryCell(key.ExpireAt)</td>
+								<td>@expiryCell(key.CreatedAt)</td>
+								<td class="admin-actions">
+									<form action={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys/%d/delete", providerID, key.ID)) } method="POST">
+										<button type="submit" class="admin-link is-danger">حذف</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
 		}
-	</div>
-	if len(apiKeyList) == 0 || apiKeyList == nil {
-		{{ btn := components.Button("Create", fmt.Sprintf("/dashboard/api-keys/create?workspace-id=%d", workspaceID)) }}
-		@components.EmptyState("No API Key has created", "Get started by creating a new API Key.", btn)
+	</section>
+}
+
+templ expiryCell(value *time.Time) {
+	if value == nil {
+		<span class="admin-muted">—</span>
 	} else {
-		{{ apiKey := table.ToTableMapList(apiKeyList) }}
-		{{deleteAction := func(row map[string]any) (string, string, string) {
-	return "Delete", fmt.Sprintf("/dashboard/api-keys/%d/delete?workspace-id=%d", row["ID"], workspaceID), "POST"
-}
-		}}
-		{{ actions := []components.TableAction{deleteAction} }}
-		{{resolver := func(row map[string]any, header string) any {
-	if header == "" {
-		return fmt.Sprintf("<div class='copy cursor-pointer text-blue-500 underline' data-copy='%s'>Copy</div>", row["ApiKey"])
+		<time data-localized-date-time datetime={ value.Format(time.RFC3339Nano) }>{ value.Format(time.RFC3339) }</time>
 	}
-	if header == "ExpireAt" {
-		expireAt := row["ExpireAt"].(*time.Time)
-		if expireAt != nil {
-			return fmt.Sprintf(`Until <time data-localized-date-time datetime="%s">%s</time>`, expireAt.Format(time.RFC3339), expireAt.Format(time.RFC822))
-		} else {
-			return "No Expire"
-		}
-	}
-	return row[header]
-}
-		}}
-		@components.Table(apiKey, []string{"ID", "Name", "ExpireAt", ""}, actions, resolver, page)
-	}
-	<script>
-        const copies = document.getElementsByClassName("copy");
-        if (copies && copies.length) {
-            for (const copy of copies) {
-                copy.onclick = function (e) {
-                    const text = e.target.getAttribute('data-copy');
-                    navigator.clipboard.writeText(text).then(() => {
-                        alert('Api Key copied to clipboard!');
-                    }).catch(err => {
-                        console.error('Failed to copy: ', err);
-                    });
-                }
-            }
-        }
-    </script>
 }

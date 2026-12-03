@@ -10,18 +10,18 @@ import (
 )
 
 type Router struct {
-	Server           server.Server
-	Logger           zap.Logger
-	AuthHandler      handlers.AuthHandler
-	ApiHandler       handlers.ApiHandler
-	ApiKeyHandler    handlers.ApiKeyHandler
-	UserHandler      handlers.UserHandler
-	ProviderHandler  handlers.ProviderHandler
-	WorkspaceHandler handlers.WorkspaceHandler
-	TemplateHandler  handlers.TemplateHandler
-	MessageHandler   handlers.MessageHandler
-	AnalysisHandler  handlers.AnalysisHandler
-	SettingHandler   handlers.SettingHandler
+	Server               server.Server
+	Logger               zap.Logger
+	AuthHandler          handlers.AuthHandler
+	ApiHandler           handlers.ApiHandler
+	ApiKeyHandler        handlers.ApiKeyHandler
+	UserHandler          handlers.UserHandler
+	ProviderHandler      handlers.ProviderHandler
+	WorkspaceHandler     handlers.WorkspaceHandler
+	LoadBalancingHandler handlers.LoadBalancingHandler
+	MessageHandler       handlers.MessageHandler
+	AnalysisHandler      handlers.AnalysisHandler
+	SettingHandler       handlers.SettingHandler
 }
 
 func (r Router) GenerateRoutes() {
@@ -40,6 +40,6 @@ func (r Router) GenerateRoutes() {
 	r.Server.Engine.Static("/public", "./public")
 }
 
-func NewRouter(server server.Server, logger zap.Logger, authHandler handlers.AuthHandler, apiHandler handlers.ApiHandler, apiKeyHandler handlers.ApiKeyHandler, userHandler handlers.UserHandler, providerHandler handlers.ProviderHandler, workspaceHandler handlers.WorkspaceHandler, templateHandler handlers.TemplateHandler, messageHandler handlers.MessageHandler, analysisHandler handlers.AnalysisHandler, settingHandler handlers.SettingHandler) Router {
-	return Router{Server: server, Logger: logger, AuthHandler: authHandler, ApiHandler: apiHandler, ApiKeyHandler: apiKeyHandler, UserHandler: userHandler, ProviderHandler: providerHandler, WorkspaceHandler: workspaceHandler, TemplateHandler: templateHandler, MessageHandler: messageHandler, AnalysisHandler: analysisHandler, SettingHandler: settingHandler}
+func NewRouter(server server.Server, logger zap.Logger, authHandler handlers.AuthHandler, apiHandler handlers.ApiHandler, apiKeyHandler handlers.ApiKeyHandler, userHandler handlers.UserHandler, providerHandler handlers.ProviderHandler, workspaceHandler handlers.WorkspaceHandler, loadBalancingHandler handlers.LoadBalancingHandler, messageHandler handlers.MessageHandler, analysisHandler handlers.AnalysisHandler, settingHandler handlers.SettingHandler) Router {
+	return Router{Server: server, Logger: logger, AuthHandler: authHandler, ApiHandler: apiHandler, ApiKeyHandler: apiKeyHandler, UserHandler: userHandler, ProviderHandler: providerHandler, WorkspaceHandler: workspaceHandler, LoadBalancingHandler: loadBalancingHandler, MessageHandler: messageHandler, AnalysisHandler: analysisHandler, SettingHandler: settingHandler}
 }

@@ -7,6 +7,7 @@ package sqlc
 
 import (
 	"context"
+	"database/sql"
 )
 
 const createEmailConfigPostgresql = `-- name: CreateEmailConfigPostgresql :exec
@@ -15,14 +16,14 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type CreateEmailConfigPostgresqlParams struct {
-	WorkspaceID int64   `db:"workspace_id" json:"workspace_id"`
-	ProviderID  int64   `db:"provider_id" json:"provider_id"`
-	OwnerID     int64   `db:"owner_id" json:"owner_id"`
-	SmtpHost    string  `db:"smtp_host" json:"smtp_host"`
-	SmtpPort    int64   `db:"smtp_port" json:"smtp_port"`
-	Username    *string `db:"username" json:"username"`
-	Password    *string `db:"password" json:"password"`
-	FromEmail   string  `db:"from_email" json:"from_email"`
+	WorkspaceID int64          `db:"workspace_id" json:"workspace_id"`
+	ProviderID  int64          `db:"provider_id" json:"provider_id"`
+	OwnerID     int64          `db:"owner_id" json:"owner_id"`
+	SmtpHost    string         `db:"smtp_host" json:"smtp_host"`
+	SmtpPort    int64          `db:"smtp_port" json:"smtp_port"`
+	Username    sql.NullString `db:"username" json:"username"`
+	Password    sql.NullString `db:"password" json:"password"`
+	FromEmail   string         `db:"from_email" json:"from_email"`
 }
 
 func (q *Queries) CreateEmailConfigPostgresql(ctx context.Context, arg CreateEmailConfigPostgresqlParams) error {
@@ -40,11 +41,11 @@ func (q *Queries) CreateEmailConfigPostgresql(ctx context.Context, arg CreateEma
 }
 
 const createProviderPostgresql = `-- name: CreateProviderPostgresql :one
-INSERT INTO providers (workspace_id, app_id, owner_id, config_type, name, priority, weight)
-SELECT $1, apps.id, $2, $3, $4, $5, $6
+INSERT INTO providers (workspace_id, app_id, owner_id, config_type, name)
+SELECT $1, apps.id, $2, $3, $4
 FROM apps
 WHERE apps.workspace_id = $1 AND apps.name = 'Default'
-RETURNING id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, priority, weight, security_policy
+RETURNING id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, security_policy, enabled
 `
 
 type CreateProviderPostgresqlParams struct {
@@ -52,8 +53,6 @@ type CreateProviderPostgresqlParams struct {
 	OwnerID     int64  `db:"owner_id" json:"owner_id"`
 	ConfigType  int64  `db:"config_type" json:"config_type"`
 	Name        string `db:"name" json:"name"`
-	Priority    int64  `db:"priority" json:"priority"`
-	Weight      int64  `db:"weight" json:"weight"`
 }
 
 func (q *Queries) CreateProviderPostgresql(ctx context.Context, arg CreateProviderPostgresqlParams) (Provider, error) {
@@ -62,8 +61,6 @@ func (q *Queries) CreateProviderPostgresql(ctx context.Context, arg CreateProvid
 		arg.OwnerID,
 		arg.ConfigType,
 		arg.Name,
-		arg.Priority,
-		arg.Weight,
 	)
 	var i Provider
 	err := row.Scan(
@@ -75,9 +72,8 @@ func (q *Queries) CreateProviderPostgresql(ctx context.Context, arg CreateProvid
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AppID,
-		&i.Priority,
-		&i.Weight,
 		&i.SecurityPolicy,
+		&i.Enabled,
 	)
 	return i, err
 }
@@ -110,20 +106,20 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 `
 
 type CreateSmsConfigPostgresqlParams struct {
-	WorkspaceID    int64   `db:"workspace_id" json:"workspace_id"`
-	ProviderID     int64   `db:"provider_id" json:"provider_id"`
-	OwnerID        int64   `db:"owner_id" json:"owner_id"`
-	Url            string  `db:"url" json:"url"`
-	Method         int64   `db:"method" json:"method"`
-	AuthTokenKey   *string `db:"auth_token_key" json:"auth_token_key"`
-	AuthTokenValue *string `db:"auth_token_value" json:"auth_token_value"`
-	IsAuthInHeader *bool   `db:"is_auth_in_header" json:"is_auth_in_header"`
-	BodySchema     *string `db:"body_schema" json:"body_schema"`
-	BodyEncoding   string  `db:"body_encoding" json:"body_encoding"`
-	AuthType       string  `db:"auth_type" json:"auth_type"`
-	AuthUsername   *string `db:"auth_username" json:"auth_username"`
-	AccountSid     *string `db:"account_sid" json:"account_sid"`
-	Sender         *string `db:"sender" json:"sender"`
+	WorkspaceID    int64          `db:"workspace_id" json:"workspace_id"`
+	ProviderID     int64          `db:"provider_id" json:"provider_id"`
+	OwnerID        int64          `db:"owner_id" json:"owner_id"`
+	Url            string         `db:"url" json:"url"`
+	Method         int64          `db:"method" json:"method"`
+	AuthTokenKey   *string        `db:"auth_token_key" json:"auth_token_key"`
+	AuthTokenValue *string        `db:"auth_token_value" json:"auth_token_value"`
+	IsAuthInHeader *bool          `db:"is_auth_in_header" json:"is_auth_in_header"`
+	BodySchema     *string        `db:"body_schema" json:"body_schema"`
+	BodyEncoding   string         `db:"body_encoding" json:"body_encoding"`
+	AuthType       string         `db:"auth_type" json:"auth_type"`
+	AuthUsername   sql.NullString `db:"auth_username" json:"auth_username"`
+	AccountSid     sql.NullString `db:"account_sid" json:"account_sid"`
+	Sender         *string        `db:"sender" json:"sender"`
 }
 
 func (q *Queries) CreateSmsConfigPostgresql(ctx context.Context, arg CreateSmsConfigPostgresqlParams) error {
@@ -235,7 +231,7 @@ func (q *Queries) GetEmailConfigPostgresql(ctx context.Context, providerID int64
 }
 
 const getProviderByNamePostgresql = `-- name: GetProviderByNamePostgresql :one
-SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, priority, weight, security_policy FROM providers
+SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, security_policy, enabled FROM providers
 WHERE name = $1
 `
 
@@ -251,15 +247,14 @@ func (q *Queries) GetProviderByNamePostgresql(ctx context.Context, name string) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AppID,
-		&i.Priority,
-		&i.Weight,
 		&i.SecurityPolicy,
+		&i.Enabled,
 	)
 	return i, err
 }
 
 const getProviderPostgresql = `-- name: GetProviderPostgresql :one
-SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, priority, weight, security_policy FROM providers
+SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, security_policy, enabled FROM providers
 WHERE id = $1
 `
 
@@ -275,9 +270,8 @@ func (q *Queries) GetProviderPostgresql(ctx context.Context, id int64) (Provider
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AppID,
-		&i.Priority,
-		&i.Weight,
 		&i.SecurityPolicy,
+		&i.Enabled,
 	)
 	return i, err
 }
@@ -373,7 +367,7 @@ func (q *Queries) GetWebhookConfigPostgresql(ctx context.Context, providerID int
 }
 
 const listProvidersPostgresql = `-- name: ListProvidersPostgresql :many
-SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, priority, weight, security_policy FROM providers
+SELECT id, workspace_id, owner_id, config_type, name, created_at, updated_at, app_id, security_policy, enabled FROM providers
 WHERE workspace_id = $1
 ORDER BY created_at DESC
 `
@@ -396,9 +390,8 @@ func (q *Queries) ListProvidersPostgresql(ctx context.Context, workspaceID int64
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.AppID,
-			&i.Priority,
-			&i.Weight,
 			&i.SecurityPolicy,
+			&i.Enabled,
 		); err != nil {
 			return nil, err
 		}
@@ -415,14 +408,14 @@ func (q *Queries) ListProvidersPostgresql(ctx context.Context, workspaceID int64
 
 const updateEmailConfigPostgresql = `-- name: UpdateEmailConfigPostgresql :exec
 UPDATE email_configs
-SET smtp_host = $1, smtp_port = $2, username = $3, password = COALESCE(NULLIF($4, ''), password), from_email = $5
+SET smtp_host = $1, smtp_port = $2, username = COALESCE(NULLIF($3, ''), username), password = COALESCE(NULLIF($4, ''), password), from_email = $5
 WHERE provider_id = $6
 `
 
 type UpdateEmailConfigPostgresqlParams struct {
 	SmtpHost   string      `db:"smtp_host" json:"smtp_host"`
 	SmtpPort   int64       `db:"smtp_port" json:"smtp_port"`
-	Username   *string     `db:"username" json:"username"`
+	Column3    interface{} `db:"column_3" json:"column_3"`
 	Column4    interface{} `db:"column_4" json:"column_4"`
 	FromEmail  string      `db:"from_email" json:"from_email"`
 	ProviderID int64       `db:"provider_id" json:"provider_id"`
@@ -432,7 +425,7 @@ func (q *Queries) UpdateEmailConfigPostgresql(ctx context.Context, arg UpdateEma
 	_, err := q.db.ExecContext(ctx, updateEmailConfigPostgresql,
 		arg.SmtpHost,
 		arg.SmtpPort,
-		arg.Username,
+		arg.Column3,
 		arg.Column4,
 		arg.FromEmail,
 		arg.ProviderID,
@@ -442,46 +435,40 @@ func (q *Queries) UpdateEmailConfigPostgresql(ctx context.Context, arg UpdateEma
 
 const updateProviderPostgresql = `-- name: UpdateProviderPostgresql :exec
 UPDATE providers
-SET name = $2, priority = $3, weight = $4
+SET name = $2, enabled = $3, updated_at = CURRENT_TIMESTAMP
 WHERE id = $1
 `
 
 type UpdateProviderPostgresqlParams struct {
-	ID       int64  `db:"id" json:"id"`
-	Name     string `db:"name" json:"name"`
-	Priority int64  `db:"priority" json:"priority"`
-	Weight   int64  `db:"weight" json:"weight"`
+	ID      int64  `db:"id" json:"id"`
+	Name    string `db:"name" json:"name"`
+	Enabled bool   `db:"enabled" json:"enabled"`
 }
 
 func (q *Queries) UpdateProviderPostgresql(ctx context.Context, arg UpdateProviderPostgresqlParams) error {
-	_, err := q.db.ExecContext(ctx, updateProviderPostgresql,
-		arg.ID,
-		arg.Name,
-		arg.Priority,
-		arg.Weight,
-	)
+	_, err := q.db.ExecContext(ctx, updateProviderPostgresql, arg.ID, arg.Name, arg.Enabled)
 	return err
 }
 
 const updateSlackConfigPostgresql = `-- name: UpdateSlackConfigPostgresql :exec
 UPDATE slack_configs
-SET webhook_url = $1
+SET webhook_url = COALESCE(NULLIF($1, ''), webhook_url)
 WHERE provider_id = $2
 `
 
 type UpdateSlackConfigPostgresqlParams struct {
-	WebhookUrl string `db:"webhook_url" json:"webhook_url"`
-	ProviderID int64  `db:"provider_id" json:"provider_id"`
+	Column1    interface{} `db:"column_1" json:"column_1"`
+	ProviderID int64       `db:"provider_id" json:"provider_id"`
 }
 
 func (q *Queries) UpdateSlackConfigPostgresql(ctx context.Context, arg UpdateSlackConfigPostgresqlParams) error {
-	_, err := q.db.ExecContext(ctx, updateSlackConfigPostgresql, arg.WebhookUrl, arg.ProviderID)
+	_, err := q.db.ExecContext(ctx, updateSlackConfigPostgresql, arg.Column1, arg.ProviderID)
 	return err
 }
 
 const updateSmsConfigPostgresql = `-- name: UpdateSmsConfigPostgresql :exec
 UPDATE sms_configs
-SET url = $2,
+SET url = COALESCE(NULLIF($2, ''), url),
     method = $3,
     auth_token_key = $4,
     auth_token_value = COALESCE(NULLIF($5, ''), auth_token_value),
@@ -489,15 +476,15 @@ SET url = $2,
     body_schema = $7,
     body_encoding = $8,
     auth_type = $9,
-    auth_username = $10,
-    account_sid = $11,
+    auth_username = COALESCE(NULLIF($10, ''), auth_username),
+    account_sid = COALESCE(NULLIF($11, ''), account_sid),
     sender = $12
 WHERE provider_id = $1
 `
 
 type UpdateSmsConfigPostgresqlParams struct {
 	ProviderID     int64       `db:"provider_id" json:"provider_id"`
-	Url            string      `db:"url" json:"url"`
+	Column2        interface{} `db:"column_2" json:"column_2"`
 	Method         int64       `db:"method" json:"method"`
 	AuthTokenKey   *string     `db:"auth_token_key" json:"auth_token_key"`
 	Column5        interface{} `db:"column_5" json:"column_5"`
@@ -505,15 +492,15 @@ type UpdateSmsConfigPostgresqlParams struct {
 	BodySchema     *string     `db:"body_schema" json:"body_schema"`
 	BodyEncoding   string      `db:"body_encoding" json:"body_encoding"`
 	AuthType       string      `db:"auth_type" json:"auth_type"`
-	AuthUsername   *string     `db:"auth_username" json:"auth_username"`
-	AccountSid     *string     `db:"account_sid" json:"account_sid"`
+	Column10       interface{} `db:"column_10" json:"column_10"`
+	Column11       interface{} `db:"column_11" json:"column_11"`
 	Sender         *string     `db:"sender" json:"sender"`
 }
 
 func (q *Queries) UpdateSmsConfigPostgresql(ctx context.Context, arg UpdateSmsConfigPostgresqlParams) error {
 	_, err := q.db.ExecContext(ctx, updateSmsConfigPostgresql,
 		arg.ProviderID,
-		arg.Url,
+		arg.Column2,
 		arg.Method,
 		arg.AuthTokenKey,
 		arg.Column5,
@@ -521,8 +508,8 @@ func (q *Queries) UpdateSmsConfigPostgresql(ctx context.Context, arg UpdateSmsCo
 		arg.BodySchema,
 		arg.BodyEncoding,
 		arg.AuthType,
-		arg.AuthUsername,
-		arg.AccountSid,
+		arg.Column10,
+		arg.Column11,
 		arg.Sender,
 	)
 	return err
@@ -546,16 +533,16 @@ func (q *Queries) UpdateTelegramConfigPostgresql(ctx context.Context, arg Update
 
 const updateWebhookConfigPostgresql = `-- name: UpdateWebhookConfigPostgresql :exec
 UPDATE webhook_configs
-SET url = $1
+SET url = COALESCE(NULLIF($1, ''), url)
 WHERE provider_id = $2
 `
 
 type UpdateWebhookConfigPostgresqlParams struct {
-	Url        string `db:"url" json:"url"`
-	ProviderID int64  `db:"provider_id" json:"provider_id"`
+	Column1    interface{} `db:"column_1" json:"column_1"`
+	ProviderID int64       `db:"provider_id" json:"provider_id"`
 }
 
 func (q *Queries) UpdateWebhookConfigPostgresql(ctx context.Context, arg UpdateWebhookConfigPostgresqlParams) error {
-	_, err := q.db.ExecContext(ctx, updateWebhookConfigPostgresql, arg.Url, arg.ProviderID)
+	_, err := q.db.ExecContext(ctx, updateWebhookConfigPostgresql, arg.Column1, arg.ProviderID)
 	return err
 }

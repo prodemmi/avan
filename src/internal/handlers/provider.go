@@ -140,8 +140,6 @@ func (w ProviderHandler) Store(c *gin.Context) {
 		Name     string `form:"name"`
 		Mode     string `form:"mode"`
 		Template string `form:"template"`
-		Priority int64  `form:"priority"`
-		Weight   int64  `form:"weight"`
 		// Sms Input
 		SmsURL            *string `form:"sms_url"`
 		SmsMethod         *int    `form:"sms_method"`
@@ -207,10 +205,6 @@ func (w ProviderHandler) Store(c *gin.Context) {
 	}
 	if strings.TrimSpace(body.Name) == "" {
 		sendError(fmt.Errorf("provider name is required"))
-		return
-	}
-	if body.Priority < 0 || body.Priority > 2147483647 || body.Weight < 1 || body.Weight > 1000 {
-		sendError(fmt.Errorf("failover priority must be non-negative and weight must be between 1 and 1000"))
 		return
 	}
 	if body.Mode == "template" {
@@ -282,7 +276,7 @@ func (w ProviderHandler) Store(c *gin.Context) {
 		configType = 4
 	}
 
-	provider, err := w.ProviderService.CreateProvider(workspaceID, ownerID, configType, strings.TrimSpace(body.Name), body.Priority, body.Weight)
+	provider, err := w.ProviderService.CreateProvider(workspaceID, ownerID, configType, strings.TrimSpace(body.Name))
 	if err != nil {
 		sendError(err)
 		return
@@ -378,8 +372,7 @@ func (w ProviderHandler) Edit(c *gin.Context) {
 func (w ProviderHandler) Update(c *gin.Context) {
 	var body struct {
 		Name           string `form:"name"`
-		Priority       int64  `form:"priority"`
-		Weight         int64  `form:"weight"`
+		Enabled        bool   `form:"enabled"`
 		SecurityPolicy string `form:"security_policy"`
 		// Sms Input
 		SmsURL            *string `form:"sms_url"`
@@ -454,8 +447,8 @@ func (w ProviderHandler) Update(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	if strings.TrimSpace(body.Name) == "" || body.Priority < 0 || body.Priority > 2147483647 || body.Weight < 1 || body.Weight > 1000 {
-		c = ContextWithError(c, "Provider name is required; priority must be non-negative and weight must be between 1 and 1000")
+	if strings.TrimSpace(body.Name) == "" {
+		c = ContextWithError(c, "Provider name is required")
 		w.Edit(c)
 		return
 	}
@@ -467,14 +460,26 @@ func (w ProviderHandler) Update(c *gin.Context) {
 	validationError := ""
 	switch provider.ConfigType {
 	case 0:
+		currentSMS, configErr := w.ProviderService.GetSmsConfig(provider.ID)
+		if configErr != nil {
+			sendError(configErr)
+			return
+		}
+		if body.SmsURL == nil || strings.TrimSpace(*body.SmsURL) == "" {
+			body.SmsURL = &currentSMS.Url
+		}
+		if body.SmsAuthUsername == nil && currentSMS.AuthUsername.Valid {
+			body.SmsAuthUsername = &currentSMS.AuthUsername.String
+		}
+		if body.SmsAccountSID == nil && currentSMS.AccountSid.Valid {
+			body.SmsAccountSID = &currentSMS.AccountSid.String
+		}
+		if body.SmsSender == nil {
+			body.SmsSender = currentSMS.Sender
+		}
 		if err := validateSMSForm(body.SmsURL, body.SmsMethod, body.SmsBodySchema, body.SmsBodyEncoding, body.SmsAuthType, body.SmsAuthUsername, body.SmsAccountSID, body.SmsSender); err != nil {
 			validationError = err.Error()
 		} else {
-			currentSMS, configErr := w.ProviderService.GetSmsConfig(provider.ID)
-			if configErr != nil {
-				sendError(configErr)
-				return
-			}
 			if currentSMS.AuthType != body.SmsAuthType && (body.SmsAuthTokenValue == nil || strings.TrimSpace(*body.SmsAuthTokenValue) == "") {
 				validationError = "enter a new credential when changing the SMS authentication type"
 			}
@@ -484,17 +489,8 @@ func (w ProviderHandler) Update(c *gin.Context) {
 			validationError = "SMTP host, a valid port, and sender email are required"
 		}
 	case 2:
-		if body.BotToken == nil || strings.TrimSpace(*body.BotToken) == "" {
-			validationError = "Telegram bot token is required"
-		}
 	case 3:
-		if body.SlackWebhookUrl == nil || strings.TrimSpace(*body.SlackWebhookUrl) == "" {
-			validationError = "Slack webhook URL is required"
-		}
 	case 4:
-		if body.WebhookURL == nil || strings.TrimSpace(*body.WebhookURL) == "" {
-			validationError = "webhook URL is required"
-		}
 	}
 	if validationError != "" {
 		c = ContextWithError(c, validationError)
@@ -502,7 +498,7 @@ func (w ProviderHandler) Update(c *gin.Context) {
 		return
 	}
 
-	err = w.ProviderService.UpdateProvider(providerID, strings.TrimSpace(body.Name), body.Priority, body.Weight)
+	err = w.ProviderService.UpdateProvider(providerID, strings.TrimSpace(body.Name), body.Enabled)
 	sendError(err)
 	if err != nil {
 		return
@@ -533,13 +529,21 @@ func (w ProviderHandler) Update(c *gin.Context) {
 			return
 		}
 	case 3:
-		err = w.ProviderService.UpdateSlackConfig(provider.ID, *body.SlackWebhookUrl)
+		value := ""
+		if body.SlackWebhookUrl != nil {
+			value = *body.SlackWebhookUrl
+		}
+		err = w.ProviderService.UpdateSlackConfig(provider.ID, value)
 		sendError(err)
 		if err != nil {
 			return
 		}
 	case 4:
-		err = w.ProviderService.UpdateWebhookConfig(provider.ID, *body.WebhookURL)
+		value := ""
+		if body.WebhookURL != nil {
+			value = *body.WebhookURL
+		}
+		err = w.ProviderService.UpdateWebhookConfig(provider.ID, value)
 		sendError(err)
 		if err != nil {
 			return

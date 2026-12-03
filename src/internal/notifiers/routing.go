@@ -2,81 +2,235 @@ package notifiers
 
 import (
 	"avan/internal/db/sqlc"
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math/rand"
 	"sort"
+	"time"
 
 	"go.uber.org/zap"
 )
 
-func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, retry bool) error {
-	providers, err := n.ProviderService.GetProviders(primary.WorkspaceID, primary.OwnerID)
-	if err != nil {
-		n.Logger.Warn("failed to load provider failover candidates", zap.Error(err))
-	}
-	return sendWithFailover(primary, providers, message, retry, rand.Int63n, func(provider sqlc.Provider, message sqlc.Message) error {
-		return n.SendMessage(provider, message)
-	})
+type retryPolicy struct {
+	maxRetries    int
+	retryDelay    time.Duration
+	backoff       float64
+	maxFallbacks  int
+	overallTimout time.Duration
 }
 
-func sendWithFailover(primary sqlc.Provider, candidates []sqlc.Provider, message sqlc.Message, retry bool, draw func(int64) int64, send func(sqlc.Provider, sqlc.Message) error) error {
-	// ponytail: a timeout can hide a successful delivery; duplicate suppression needs Phase 3 idempotency.
-	if err := SendWithRetry(func() error {
-		message.ProviderID = primary.ID
-		return send(primary, message)
-	}, retry); err == nil {
-		return nil
-	} else {
-		lastErr := err
-		ordered := weightedFailoverOrder(primary, candidates, draw)
-		for _, provider := range ordered {
-			err := SendWithRetry(func() error {
-				message.ProviderID = provider.ID
-				return send(provider, message)
-			}, retry)
-			if err == nil {
+type routeTarget struct {
+	provider      sqlc.Provider
+	weight        int64
+	fallbackOrder int64
+}
+
+var defaultRetryPolicy = retryPolicy{
+	maxRetries:    3,
+	retryDelay:    500 * time.Millisecond,
+	backoff:       2,
+	maxFallbacks:  10,
+	overallTimout: 60 * time.Second,
+}
+
+// SendWithFailover routes a message through the provider's load-balancing
+// group: retries the primary, then falls back in weighted order. Every attempt
+// is persisted for the message timeline.
+func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, retry bool) error {
+	ctx := context.Background()
+	targets, policy := n.routeFor(ctx, primary)
+	if !retry {
+		policy.maxRetries = 0
+	}
+	started := time.Now()
+	attemptNumber := int64(0)
+	var lastErr error
+	fallbacks := 0
+
+	for index, target := range targets {
+		if index > 0 {
+			if fallbacks >= policy.maxFallbacks {
+				break
+			}
+			fallbacks++
+			if err := n.MessageService.AddMessageFallback(message.ID); err != nil {
+				n.Logger.Warn("failed to record fallback counter", zap.Int64("message_id", message.ID), zap.Error(err))
+			}
+			if err := n.MessageService.UpdateMessageProvider(message.ID, target.provider.ID); err != nil {
+				n.Logger.Warn("failed to record fallback provider", zap.Int64("message_id", message.ID), zap.Error(err))
+			}
+		}
+
+		attempts := policy.maxRetries + 1
+		for attempt := 0; attempt < attempts; attempt++ {
+			if time.Since(started) > policy.overallTimout {
+				lastErr = errors.New("overall delivery timeout exceeded")
+				return n.fail(message, targets, lastErr)
+			}
+			isRetry := attempt > 0
+			isFallback := index > 0
+			attemptNumber++
+			attemptID, err := n.DeliveryAttemptRepo.Start(ctx, message.ID, target.provider.ID, attemptNumber, isRetry, isFallback)
+			if err != nil {
+				n.Logger.Warn("failed to record delivery attempt", zap.Int64("message_id", message.ID), zap.Error(err))
+			}
+
+			message.ProviderID = target.provider.ID
+			sendErr := n.SendMessage(target.provider, message)
+			if sendErr == nil {
+				n.finishAttempt(attemptID, "success", nil, "", "")
 				return nil
 			}
-			lastErr = err
+			lastErr = sendErr
+			errorCode := sendErr.Error()
+			n.finishAttempt(attemptID, "error", &errorCode, sendErr.Error(), "")
+			if err := n.MessageService.AddMessageError(message.ID, sendErr.Error()); err != nil {
+				n.Logger.Warn("failed to record message error", zap.Int64("message_id", message.ID), zap.Error(err))
+			}
+			if attempt+1 < attempts {
+				time.Sleep(policy.delay(attempt))
+			}
 		}
-		if len(ordered) == 0 {
-			return fmt.Errorf("provider %q failed with no eligible failover provider: %w", primary.Name, err)
-		}
-		return fmt.Errorf("provider %q and %d failover provider(s) failed: %w", primary.Name, len(ordered), lastErr)
+	}
+	return n.fail(message, targets, lastErr)
+}
+
+func (n Notifier) fail(message sqlc.Message, targets []routeTarget, err error) error {
+	if err == nil {
+		err = errors.New("no eligible provider was available")
+	}
+	if len(targets) == 0 {
+		return fmt.Errorf("message %d has no eligible provider: %w", message.ID, err)
+	}
+	return fmt.Errorf("all %d provider(s) failed for message %d: %w", len(targets), message.ID, err)
+}
+
+func (n Notifier) finishAttempt(attemptID int64, outcome string, errCode *string, errMessage, response string) {
+	if attemptID == 0 {
+		return
+	}
+	var message, payload sql.NullString
+	if errMessage != "" {
+		message = sql.NullString{String: errMessage, Valid: true}
+	}
+	if response != "" {
+		payload = sql.NullString{String: response, Valid: true}
+	}
+	if err := n.DeliveryAttemptRepo.Finish(context.Background(), attemptID, outcome, errCode, &message.String, &payload.String); err != nil {
+		n.Logger.Warn("failed to finish delivery attempt", zap.Int64("attempt_id", attemptID), zap.Error(err))
 	}
 }
 
-func weightedFailoverOrder(primary sqlc.Provider, candidates []sqlc.Provider, draw func(int64) int64) []sqlc.Provider {
-	groups := make(map[int64][]sqlc.Provider)
-	for _, provider := range candidates {
-		if provider.ID == primary.ID || provider.WorkspaceID != primary.WorkspaceID || provider.AppID != primary.AppID || provider.ConfigType != primary.ConfigType {
+func label(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func (p retryPolicy) delay(attempt int) time.Duration {
+	delay := float64(p.retryDelay)
+	for i := 0; i < attempt; i++ {
+		delay *= p.backoff
+	}
+	return time.Duration(delay)
+}
+
+func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeTarget, retryPolicy) {
+	policy := defaultRetryPolicy
+	group, err := n.LoadBalancingRepo.GetByType(ctx, primary.WorkspaceID, primary.AppID, int32(primary.ConfigType))
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			n.Logger.Warn("failed to load load-balancing group", zap.Int64("provider_id", primary.ID), zap.Error(err))
+		}
+		return []routeTarget{{provider: primary}}, policy
+	}
+	policy.maxRetries = int(group.Group.MaxRetries)
+	policy.retryDelay = time.Duration(group.Group.RetryDelayMs) * time.Millisecond
+	if multiplier, parseErr := parseFloat(group.Group.BackoffMultiplier); parseErr == nil && multiplier >= 1 {
+		policy.backoff = multiplier
+	}
+	policy.maxFallbacks = int(group.Group.MaxFallbacks)
+	policy.overallTimout = time.Duration(group.Group.OverallTimeoutSeconds) * time.Second
+
+	health, err := n.DeliveryAttemptRepo.ProviderHealth(ctx, time.Now().Add(-5*time.Minute))
+	if err != nil {
+		n.Logger.Warn("failed to load provider health", zap.Error(err))
+	}
+
+	var members []routeTarget
+	for _, member := range group.Members {
+		if !member.Enabled || !member.ProviderEnabled {
 			continue
 		}
-		groups[provider.Priority] = append(groups[provider.Priority], provider)
+		if member.ProviderConfigType != primary.ConfigType {
+			continue
+		}
+		if unhealthy(health[member.ProviderID]) {
+			continue
+		}
+		members = append(members, routeTarget{
+			provider: sqlc.Provider{
+				ID:          member.ProviderID,
+				WorkspaceID: group.Group.WorkspaceID,
+				AppID:       group.Group.AppID,
+				ConfigType:  member.ProviderConfigType,
+				Name:        member.ProviderName,
+				Enabled:     member.ProviderEnabled,
+			},
+			weight:        member.Weight,
+			fallbackOrder: member.FallbackOrder,
+		})
+	}
+	if len(members) == 0 {
+		return []routeTarget{{provider: primary}}, policy
 	}
 
-	priorities := make([]int64, 0, len(groups))
-	for priority := range groups {
-		priorities = append(priorities, priority)
+	targets := orderTargets(members, rand.Int63n)
+	// The API key belongs to this provider, so it is always tried first; the
+	// group controls retries and fallbacks around it.
+	for index, target := range targets {
+		if target.provider.ID == primary.ID {
+			targets = append([]routeTarget{targets[index]}, append(targets[:index], targets[index+1:]...)...)
+			break
+		}
 	}
-	sort.Slice(priorities, func(i, j int) bool { return priorities[i] < priorities[j] })
+	return targets, policy
+}
 
-	var ordered []sqlc.Provider
-	for _, priority := range priorities {
-		group := groups[priority]
+func unhealthy(row sqlc.ProviderHealthPostgresqlRow) bool {
+	return row.Total >= 5 && float64(row.Errors)/float64(row.Total) >= 0.5
+}
+
+func orderTargets(members []routeTarget, draw func(int64) int64) []routeTarget {
+	byOrder := make(map[int64][]routeTarget)
+	for _, member := range members {
+		byOrder[member.fallbackOrder] = append(byOrder[member.fallbackOrder], member)
+	}
+	orders := make([]int64, 0, len(byOrder))
+	for order := range byOrder {
+		orders = append(orders, order)
+	}
+	sort.Slice(orders, func(i, j int) bool { return orders[i] < orders[j] })
+
+	var ordered []routeTarget
+	for _, order := range orders {
+		group := byOrder[order]
 		for len(group) > 0 {
-			totalWeight := int64(0)
-			for _, provider := range group {
-				weight := provider.Weight
+			total := int64(0)
+			for _, member := range group {
+				weight := member.weight
 				if weight < 1 {
 					weight = 1
 				}
-				totalWeight += weight
+				total += weight
 			}
-			choice := draw(totalWeight)
+			choice := draw(total)
 			selected := 0
-			for index, provider := range group {
-				weight := provider.Weight
+			for index, member := range group {
+				weight := member.weight
 				if weight < 1 {
 					weight = 1
 				}
@@ -91,4 +245,10 @@ func weightedFailoverOrder(primary sqlc.Provider, candidates []sqlc.Provider, dr
 		}
 	}
 	return ordered
+}
+
+func parseFloat(value string) (float64, error) {
+	var result float64
+	_, err := fmt.Sscanf(value, "%f", &result)
+	return result, err
 }

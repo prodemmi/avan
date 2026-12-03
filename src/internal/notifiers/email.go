@@ -13,15 +13,8 @@ func (n Notifier) HandleEmailNotifier(provider sqlc.Provider, message sqlc.Messa
 		return fmt.Errorf("failed to get email config: %w", err)
 	}
 
-	// بررسی مقدار Username و Password
-	username := ""
-	password := ""
-	if emailConfig.Username != nil {
-		username = *emailConfig.Username
-	}
-	if emailConfig.Password != nil {
-		password = *emailConfig.Password
-	}
+	username := emailConfig.Username.String
+	password := emailConfig.Password.String
 
 	// احراز هویت SMTP (در صورت نیاز)
 	var auth smtp.Auth

@@ -1749,3 +1749,414 @@ html[lang="fa"] .admin-workspace strong {
     animation: none !important;
     transition: none !important;
 }
+
+:root {
+    --ui-space-1: 0.25rem;
+    --ui-space-2: 0.5rem;
+    --ui-space-3: 0.75rem;
+    --ui-space-4: 1rem;
+    --ui-radius-sm: 0.5rem;
+    --ui-radius-md: 0.75rem;
+    --ui-radius-lg: 1rem;
+    --ui-shadow-card: 0 8px 24px rgb(31 28 35 / 0.08);
+    --ui-surface: #fff;
+    --ui-border: #e7e2e7;
+    --ui-text: #241f26;
+    --ui-muted: #716a74;
+}
+
+.dark {
+    --ui-surface: #252129;
+    --ui-border: #3a3440;
+    --ui-text: #f5f1f6;
+    --ui-muted: #c0b8c5;
+    --ui-shadow-card: 0 10px 30px rgb(0 0 0 / 0.2);
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+    font-family: IRANSans, Tahoma, Arial, sans-serif;
+}
+
+.admin-content {
+    padding: 22px 26px 32px;
+    color: var(--ui-text);
+}
+
+.admin-content input:not([type="checkbox"]):not([type="color"]):not([type="submit"]):not(#swagger-ui *),
+.admin-content select:not(#swagger-ui *),
+.admin-content textarea:not(#swagger-ui *) {
+    min-height: 2.45rem;
+    border-radius: var(--ui-radius-sm);
+    padding: 0.45rem 0.7rem;
+    border-color: var(--ui-border);
+}
+
+.admin-content textarea:not(#swagger-ui *) {
+    padding-block: 0.6rem;
+}
+
+.admin-content button:not(.color-swatch):not(#swagger-ui *),
+.admin-content input[type="submit"]:not(#swagger-ui *) {
+    min-height: 2.4rem;
+    border-radius: var(--ui-radius-sm);
+    padding: 0.45rem 0.85rem;
+}
+
+.admin-content table th:not(#swagger-ui *) {
+    padding: 0.65rem 0.8rem;
+}
+
+.admin-content table td:not(.table-actions):not(#swagger-ui *) {
+    padding: 0.6rem 0.8rem;
+}
+
+.admin-content .shadow-md,
+.admin-content form.bg-white,
+.admin-content > .bg-white {
+    border-radius: var(--ui-radius-md);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.dashboard-hero {
+    min-height: 180px;
+    padding: 24px 30px;
+    border-radius: var(--ui-radius-lg);
+}
+
+.dashboard-hero h1 {
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+    margin-block: 0.35rem 0.45rem;
+}
+
+.dashboard-hero p {
+    margin-block: 0.35rem 0.8rem;
+    max-width: 42rem;
+}
+
+.settings-page {
+    display: grid;
+    gap: 1rem;
+    max-width: 60rem;
+}
+
+.settings-page .page-heading h1 {
+    margin: 0.2rem 0 0;
+    font-size: 1.6rem;
+}
+
+.settings-card {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.1rem;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.settings-card h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+}
+
+.settings-card p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+}
+
+.settings-inline-form {
+    display: grid;
+    gap: 0.55rem;
+    max-width: 30rem;
+    margin-top: 0.5rem;
+}
+
+.settings-color-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.avan-dialog,
+.avan-drawer {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.avan-dialog {
+    width: min(30rem, calc(100vw - 2rem));
+    padding: 0;
+    border-radius: var(--ui-radius-lg);
+}
+
+.avan-dialog::backdrop,
+.avan-drawer::backdrop {
+    background: rgb(19 16 22 / 0.52);
+    backdrop-filter: blur(2px);
+}
+
+.avan-dialog-card {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.25rem;
+}
+
+.avan-dialog-card h2,
+.avan-dialog-card p {
+    margin: 0;
+}
+
+.avan-dialog-description {
+    color: var(--ui-muted);
+}
+
+.avan-dialog-actions {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.avan-dialog-confirm,
+.avan-dialog-row-action button {
+    background: #b42336;
+    color: #fff;
+}
+
+.avan-dialog-cancel {
+    background: transparent;
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border) !important;
+}
+
+.avan-drawer {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    right: auto;
+    margin: 0;
+    width: min(46rem, 96vw);
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border-block: 0;
+    border-inline-start: 0;
+    border-radius: 0 var(--ui-radius-lg) var(--ui-radius-lg) 0;
+}
+
+.avan-drawer-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem 1rem;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.avan-drawer-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.avan-drawer-close {
+    min-width: 2.2rem;
+    padding: 0 !important;
+    font-size: 1.45rem;
+    background: transparent;
+    color: var(--ui-text);
+}
+
+.avan-drawer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem 0;
+}
+
+.avan-drawer-content {
+    height: calc(100dvh - 4rem);
+    overflow: auto;
+    padding: 1rem;
+}
+
+.avan-drawer-content .admin-content {
+    height: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+}
+
+.avan-drawer-row-action {
+    margin: 0;
+}
+
+.avan-toast {
+    position: fixed;
+    z-index: 1000;
+    left: 1rem;
+    bottom: 1rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+    padding: 0.75rem 1rem;
+    color: #fff;
+    background: #276749;
+    border-radius: var(--ui-radius-sm);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.avan-toast.is-error {
+    background: #a61b2b;
+}
+
+.jalali-range-picker {
+    position: relative;
+    min-width: min(19rem, 100%);
+}
+
+.jalali-range-trigger {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.6rem;
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    padding: 0.45rem 0.7rem;
+    text-align: right;
+}
+
+.jalali-range-popover {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    width: min(22rem, calc(100vw - 2rem));
+    padding: 0.8rem;
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.jalali-calendar-heading,
+.jalali-calendar-weekdays,
+.jalali-calendar-grid,
+.jalali-range-times,
+.jalali-range-presets {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.jalali-calendar-heading {
+    grid-template-columns: 2.25rem 1fr 2.25rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.jalali-calendar-heading button,
+.jalali-day,
+.jalali-range-presets button {
+    min-height: 2rem;
+    color: var(--ui-text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+}
+
+.jalali-calendar-weekdays {
+    margin-bottom: 0.25rem;
+    color: var(--ui-muted);
+    text-align: center;
+    font-size: 0.75rem;
+}
+
+.jalali-day {
+    width: 100%;
+    cursor: pointer;
+}
+
+.jalali-day:hover,
+.jalali-calendar-heading button:hover,
+.jalali-range-presets button:hover {
+    background: color-mix(in srgb, var(--avan-primary) 10%, var(--ui-surface));
+}
+
+.jalali-day.is-outside {
+    color: var(--ui-muted);
+    opacity: 0.48;
+}
+
+.jalali-day.is-in-range {
+    background: color-mix(in srgb, var(--avan-primary) 12%, var(--ui-surface));
+}
+
+.jalali-day.is-selected {
+    color: #fff;
+    background: var(--avan-primary);
+}
+
+.jalali-range-times {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+.jalali-range-times label {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+}
+
+.jalali-range-times input {
+    min-height: 2.2rem;
+    direction: ltr;
+}
+
+.jalali-range-presets {
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 0.6rem;
+}
+
+.jalali-range-presets button {
+    border-color: var(--ui-border);
+    font-size: 0.75rem;
+}
+
+.jalali-range-hint {
+    margin: 0.5rem 0 0;
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 640px) {
+    .admin-content {
+        padding: 16px 12px 24px;
+    }
+
+    .dashboard-hero {
+        min-height: 0;
+        padding: 18px 16px;
+    }
+
+    .avan-drawer {
+        width: 100vw;
+        border-radius: 0;
+    }
+}

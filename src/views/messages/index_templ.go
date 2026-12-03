@@ -11,60 +11,86 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"avan/internal/db/sqlc"
-	"avan/internal/table"
 	"avan/views/components"
 	"fmt"
-	"slices"
+	"strconv"
+	"time"
 )
 
-func TemplateFilter(templates []sqlc.Template) templ.Component {
-	options := []components.SelectOption{
-		{Value: "", Label: "None"},
-	}
-
-	for _, template := range templates {
-		options = append(options, components.SelectOption{
-			Value: fmt.Sprint(template.ID),
-			Label: template.Name,
-		})
-	}
-
-	return components.Select("template", options, "")
+type FilterData struct {
+	Provider     *int64
+	Recipient    *string
+	Content      *string
+	Status       *int16
+	HasErrors    bool
+	UsedFallback bool
+	StartDate    string
+	EndDate      string
 }
 
-func StatusFilter() templ.Component {
-	options := []components.SelectOption{
-		{Value: "", Label: "None"},
-		{Value: "0", Label: "Success"},
-		{Value: "1", Label: "Failed"},
+func value(value *string) string {
+	if value == nil {
+		return ""
 	}
-	return components.Select("status", options, "")
+	return *value
 }
 
-func ProvidersFilter(providers []sqlc.Provider) templ.Component {
-	options := []components.SelectOption{
-		{Value: "", Label: "All"},
+func selectedID(value *int64) string {
+	if value == nil {
+		return ""
 	}
+	return strconv.FormatInt(*value, 10)
+}
 
+func selectedStatus(value *int16) string {
+	if value == nil {
+		return ""
+	}
+	return strconv.FormatInt(int64(*value), 10)
+}
+
+func statusBadge(status int64) string {
+	switch status {
+	case 0:
+		return `<span class="admin-badge is-success">ارسال شد</span>`
+	case 1:
+		return `<span class="admin-badge is-warning">در صف</span>`
+	case 2:
+		return `<span class="admin-badge is-danger">ناموفق</span>`
+	case 3:
+		return `<span class="admin-badge is-success">تحویل شد</span>`
+	case 4:
+		return `<span class="admin-badge is-success">خوانده شد</span>`
+	}
+	return `<span class="admin-badge">نامشخص</span>`
+}
+
+func providerTypeOf(providerID int64, providers []sqlc.Provider) string {
 	for _, provider := range providers {
-		options = append(options, components.SelectOption{
-			Value: fmt.Sprint(provider.ID),
-			Label: provider.Name,
-		})
+		if provider.ID == providerID {
+			return providerTypeLabel(provider.ConfigType)
+		}
 	}
-
-	return components.Select("provider", options, "")
+	return "نامشخص"
 }
 
-func RecipientFilter() templ.Component {
-	return components.OptionalInput("recipient", "", "")
+func providerTypeLabel(configType int64) string {
+	switch configType {
+	case 0:
+		return "پیامک"
+	case 1:
+		return "ایمیل"
+	case 2:
+		return "تلگرام"
+	case 3:
+		return "اسلک"
+	case 4:
+		return "وب‌هوک"
+	}
+	return "نامشخص"
 }
 
-func ContentFilter() templ.Component {
-	return components.OptionalInput("content", "", "")
-}
-
-func FilterIcon() templ.Component {
+func Index(messageList []sqlc.Message, providerList []sqlc.Provider, filters FilterData, page components.PageData) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -81,7 +107,281 @@ func FilterIcon() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<i class=\"ri-filter-fill\"></i>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"admin-page\"><header class=\"page-heading\"><div><span class=\"dashboard-kicker\">پیام\u200cها</span><h1>پیام\u200cهای ارسال\u200cشده</h1></div></header><form class=\"admin-filter-bar\" action=\"/dashboard/messages\" method=\"GET\"><input type=\"hidden\" name=\"page\" value=\"0\"> <label>سرویس\u200cدهنده")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		providerOptions := []components.SelectOption{{Value: "", Label: "همه"}}
+		for _, provider := range providerList {
+			providerOptions = append(providerOptions, components.SelectOption{Value: strconv.FormatInt(provider.ID, 10), Label: provider.Name})
+		}
+		templ_7745c5c3_Err = components.Select("provider", providerOptions, selectedID(filters.Provider)).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</label> <label>وضعیت")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		statusOptions := []components.SelectOption{
+			{Value: "", Label: "همه"},
+			{Value: "1", Label: "در صف"},
+			{Value: "0", Label: "ارسال شد"},
+			{Value: "3", Label: "تحویل شد"},
+			{Value: "4", Label: "خوانده شد"},
+			{Value: "2", Label: "ناموفق"},
+		}
+		templ_7745c5c3_Err = components.Select("status", statusOptions, selectedStatus(filters.Status)).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</label> <label>گیرنده")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = components.OptionalInput("recipient", "گیرنده", value(filters.Recipient)).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</label> <label>متن")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = components.OptionalInput("content", "بخشی از متن", value(filters.Content)).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</label>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = components.PersianDateRangePicker(filters.StartDate, filters.EndDate).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<label class=\"admin-check\"><input type=\"checkbox\" name=\"has_errors\" value=\"1\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if filters.HasErrors {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " checked")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "> دارای خطا</label> <label class=\"admin-check\"><input type=\"checkbox\" name=\"used_fallback\" value=\"1\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if filters.UsedFallback {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " checked")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "> استفاده از جایگزین</label>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = components.SubmitButton("اعمال فیلتر").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<a class=\"admin-link\" href=\"/dashboard/messages\">پاک\u200cکردن</a></form>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if len(messageList) == 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"admin-empty\">پیامی با این فیلترها پیدا نشد.</div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>شناسه</th><th>گیرنده</th><th>عنوان / متن</th><th>نوع</th><th>وضعیت</th><th>خطا</th><th>جایگزین</th><th>زمان</th><th>جزئیات</th></tr></thead> <tbody>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for _, message := range messageList {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<tr><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var2 string
+				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.FormatInt(message.ID, 10))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 143, Col: 47}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</td><td class=\"admin-ltr\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var3 string
+				templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(message.Recipient)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 144, Col: 49}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</td><td class=\"admin-truncate\"><strong>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var4 string
+				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(message.Title)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 145, Col: 58}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</strong><span>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var5 string
+				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(message.Content)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 145, Col: 92}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</span></td><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var6 string
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(providerTypeOf(message.ProviderID, providerList))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 146, Col: 62}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</td><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templ.Raw(statusBadge(message.Status)).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</td><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if message.ErrorCount > 0 {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"admin-badge is-danger\" title=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var7 string
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(errorTooltip(message.Error)).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 150, Col: 81}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var8 string
+					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.FormatInt(message.ErrorCount, 10))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 150, Col: 127}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " خطا</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<span class=\"admin-muted\">—</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</td><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if message.FallbackProviderCount > 0 {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<span class=\"admin-badge is-warning\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var9 string
+					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.FormatInt(message.FallbackProviderCount, 10))
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 157, Col: 101}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " جایگزین</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"admin-muted\">—</span>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</td><td>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = dateCell(message.CreatedAt).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</td><td><form action=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var10 string
+				templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/messages/%d", message.ID))).ResolveURL(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 164, Col: 84}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" method=\"GET\" data-drawer-enabled><button type=\"submit\" class=\"admin-link\">مشاهده</button></form></td></tr>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</tbody></table></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if page.MaxResults > page.Bucket {
+				templ_7745c5c3_Err = components.Pagination(page).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -89,7 +389,14 @@ func FilterIcon() templ.Component {
 	})
 }
 
-func Index(messageList []sqlc.Message, templateList []sqlc.Template, providerList []sqlc.Provider, page components.PageData) templ.Component {
+func errorTooltip(message *string) string {
+	if message == nil {
+		return ""
+	}
+	return *message
+}
+
+func dateCell(date *time.Time) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -106,114 +413,42 @@ func Index(messageList []sqlc.Message, templateList []sqlc.Template, providerLis
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"flex justify-between\"><b>Messages</b><div class=\"flex gap-4\" style=\"width: 18vw;min-width: 180px;\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = ProvidersFilter(providerList).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.IconButton("filter", FilterIcon()).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div><div id=\"filter-popover\" class=\"flex gap-4\" aria-label=\"Message filters\"><form action=\"/dashboard/messages\" method=\"GET\"><input id=\"hprovider\" name=\"provider\" type=\"hidden\" value=\"\"> <input id=\"page\" name=\"page\" type=\"hidden\" value=\"0\"> <label for=\"template\"><div>By Template</div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = TemplateFilter(templateList).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</label> <label for=\"status\"><div>By Status</div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = StatusFilter().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</label> <label for=\"recipient\"><div>By Recipient</div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = RecipientFilter().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</label> <label for=\"content\"><div>By Content</div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = ContentFilter().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</label>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.SubmitButton("Filter").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</form></div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if len(messageList) == 0 || messageList == nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"text-center mt-32\">No message has sent</div>")
+		if date == nil {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<span class=\"admin-muted\">—</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			messages := table.ToTableMapList(messageList)
-			templateAction := func(row map[string]any) (string, string, string) {
-				if row["TemplateID"] != nil {
-					if templateID, ok := row["TemplateID"].(*int64); ok {
-						if templateID != nil {
-							return "Show Template", fmt.Sprintf("/dashboard/templates/%d/edit", *templateID), "GET"
-						}
-					}
-				}
-				return "", "", ""
-			}
-			providerAction := func(row map[string]any) (string, string, string) {
-				if providerID, ok := row["ProviderID"].(int64); ok {
-					return "Show Provider", fmt.Sprintf("/dashboard/providers/%d/edit", providerID), "GET"
-				}
-				return "", "", ""
-			}
-			actions := []components.TableAction{templateAction, providerAction}
-			resolver := func(row map[string]any, header string) any {
-				if header == "ID" {
-					return row[header]
-				}
-				if header == "Provider Type" {
-					idx := slices.IndexFunc(providerList, func(c sqlc.Provider) bool { return c.ID == row["ProviderID"].(int64) })
-					return table.GetProviderConfigType(providerList[idx].ConfigType)
-				}
-				if header == "Status" {
-					val := row[header].(int64)
-					if val == 0 {
-						return `<div class="text-green-500">Success</div>`
-					} else if val == 1 {
-						return `<div class="text-yellow-500">Pending</div>`
-					} else if val == 2 {
-						return `<div class="text-red-500">Error</div>`
-					}
-				}
-				return fmt.Sprintf(`<div class="truncate" style="width: 140px">%s</div>`, row[header])
-			}
-			templ_7745c5c3_Err = components.Table(messages, []string{"ID", "Content", "Recipient", "Provider Type", "Status"}, actions, resolver, page).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<time data-localized-date-time datetime=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<script>\n        document.addEventListener(\"DOMContentLoaded\", function () {\n            const provider = document.getElementById(\"provider\");\n            const filterButton = document.getElementById(\"filter\");\n            const popover = document.getElementById(\"filter-popover\");\n            const hprovider = document.getElementById(\"hprovider\");\n            const template = document.getElementById(\"template\");\n            const status = document.getElementById(\"status\");\n            const recipient = document.getElementById(\"recipient\");\n            const content = document.getElementById(\"content\");\n            const page = document.getElementById(\"page\");\n\n\t\t\tconst url = new URL(window.location);\n\n\t\t\tpopover.classList.remove(\"is-open\");\n\n\t\t\tprovider.value = url.searchParams.get(\"provider\") ?? \"\";\n\t\t\ttemplate.value = url.searchParams.get(\"template\");\n\t\t\tstatus.value = url.searchParams.get(\"status\");\n\t\t\trecipient.value = url.searchParams.get(\"recipient\");\n\t\t\tcontent.value = url.searchParams.get(\"content\");\n\t\t\tpage.value = url.searchParams.get(\"page\");\n\n\t\t\tfilterButton.addEventListener(\"click\", function (event) {\n\t\t\t\tevent.stopPropagation();\n\t\t\t\tconst open = popover.classList.toggle(\"is-open\");\n\t\t\t\tfilterButton.setAttribute(\"aria-expanded\", String(open));\n\t\t\t});\n\n            document.addEventListener(\"click\", function (event) {\n\t\t\t\tif (!popover.contains(event.target) && event.target !== filterButton) {\n\t\t\t\t\tpopover.classList.remove(\"is-open\");\n\t\t\t\t\tfilterButton.setAttribute(\"aria-expanded\", \"false\");\n                }\n            });\n\n            provider.addEventListener(\"change\", function (event) {\n\t\t\t\tconst value = event.target.value;\n\t\t\t\tif (value) {\n\t\t\t\t\turl.searchParams.set(\"provider\", event.target.value)\n\t\t\t\t} else {\n\t\t\t\t\turl.searchParams.delete(\"provider\")\n\t\t\t\t}\n\n\t\t\t\thprovider.value = value;\n\t\t\t\t\n\t\t\t\tlocation.href = url;\n            });\n        });\n    </script>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(date.Format(time.RFC3339Nano)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 191, Col: 73}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var13 string
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(date.Format(time.RFC3339))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/messages/index.templ`, Line: 191, Col: 103}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</time>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		return nil
 	})

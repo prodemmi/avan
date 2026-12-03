@@ -31,8 +31,8 @@ func replacePlaceholders(template string, replacements map[string]string) string
 
 func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authValue *string, includeAuth bool, replacements map[string]string) (map[string]any, error) {
 	var payload any
-	if message.Payload != nil {
-		if err := json.Unmarshal([]byte(*message.Payload), &payload); err != nil {
+	if message.Payload.Valid && message.Payload.String != "" {
+		if err := json.Unmarshal([]byte(message.Payload.String), &payload); err != nil {
 			return nil, fmt.Errorf("failed to unmarshal payload: %w", err)
 		}
 	}
@@ -72,9 +72,6 @@ func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authVa
 				if value == "$workspace_id" {
 					return message.WorkspaceID
 				}
-				if value == "$template_id" {
-					return message.TemplateID
-				}
 				if value == "$schedule_at" {
 					if message.ScheduleAt == nil {
 						return nil
@@ -86,9 +83,6 @@ func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authVa
 				value = strings.ReplaceAll(value, "$retry", strconv.FormatBool(message.Retry))
 				value = strings.ReplaceAll(value, "$provider_id", strconv.FormatInt(message.ProviderID, 10))
 				value = strings.ReplaceAll(value, "$workspace_id", strconv.FormatInt(message.WorkspaceID, 10))
-				if message.TemplateID != nil {
-					value = strings.ReplaceAll(value, "$template_id", strconv.FormatInt(*message.TemplateID, 10))
-				}
 				if message.ScheduleAt != nil {
 					value = strings.ReplaceAll(value, "$schedule_at", message.ScheduleAt.Format(time.RFC3339))
 				}
@@ -156,11 +150,11 @@ func buildSmsRequestBody(bodySchema string, message sqlc.Message, authKey, authV
 
 func buildSmsRequest(config sqlc.SmsConfig, message sqlc.Message) (*http.Request, error) {
 	replacements := map[string]string{"message": message.Content, "send_to": message.Recipient}
-	if config.AuthUsername != nil {
-		replacements["username"] = *config.AuthUsername
+	if config.AuthUsername.Valid {
+		replacements["username"] = config.AuthUsername.String
 	}
-	if config.AccountSid != nil {
-		replacements["account_sid"] = url.PathEscape(*config.AccountSid)
+	if config.AccountSid.Valid {
+		replacements["account_sid"] = url.PathEscape(config.AccountSid.String)
 	}
 	if config.Sender != nil {
 		replacements["sender"] = *config.Sender
@@ -220,10 +214,10 @@ func buildSmsRequest(config sqlc.SmsConfig, message sqlc.Message) (*http.Request
 		return nil, fmt.Errorf("failed to build SMS request: %w", err)
 	}
 	if authType == "basic" {
-		if config.AuthUsername == nil || config.AuthTokenValue == nil || *config.AuthUsername == "" || *config.AuthTokenValue == "" {
+		if !config.AuthUsername.Valid || config.AuthTokenValue == nil || config.AuthUsername.String == "" || *config.AuthTokenValue == "" {
 			return nil, errors.New("HTTP Basic username and password are required")
 		}
-		req.SetBasicAuth(*config.AuthUsername, *config.AuthTokenValue)
+		req.SetBasicAuth(config.AuthUsername.String, *config.AuthTokenValue)
 	} else if inHeader && config.AuthTokenKey != nil && config.AuthTokenValue != nil {
 		req.Header.Set(*config.AuthTokenKey, *config.AuthTokenValue)
 	}

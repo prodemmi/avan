@@ -3,16 +3,19 @@ package notifiers
 import (
 	"avan/internal/config"
 	"avan/internal/db/sqlc"
+	"avan/internal/repositories"
 	"avan/internal/services"
 	"go.uber.org/zap"
 	"time"
 )
 
 type Notifier struct {
-	Logger          zap.Logger
-	Config          config.Config
-	ProviderService services.ProviderService
-	MessageService  services.MessageService
+	Logger               zap.Logger
+	Config               config.Config
+	ProviderService      services.ProviderService
+	MessageService       services.MessageService
+	LoadBalancingRepo    repositories.LoadBalancingRepository
+	DeliveryAttemptRepo  repositories.DeliveryAttemptRepository
 }
 
 func (n Notifier) SendMessage(provider sqlc.Provider, message sqlc.Message) error {

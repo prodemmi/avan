@@ -11,13 +11,11 @@ templ SmsForm(config sqlc.SmsConfig) {
 	{{ authType := config.AuthType; if authType == "" { authType = "token" } }}
 	{{ bodySchema := `{"to":"$send_to","message":"$message"}`; if config.BodySchema != nil && *config.BodySchema != "" { bodySchema = *config.BodySchema } }}
 	{{ authKey := ""; if config.AuthTokenKey != nil { authKey = *config.AuthTokenKey } }}
-	{{ authUsername := ""; if config.AuthUsername != nil { authUsername = *config.AuthUsername } }}
-	{{ accountSID := ""; if config.AccountSid != nil { accountSID = *config.AccountSid } }}
 	{{ sender := ""; if config.Sender != nil { sender = *config.Sender } }}
 	<div class="provider-fields">
 		<div class="provider-field provider-field-wide">
 			<label for="sms_url">Provider URL</label>
-			@components.UrlInput("sms_url", "https://api.example.com/send", config.Url)
+			@components.UrlInput("sms_url", "برای حفظ نشانی ذخیره‌شده خالی بگذارید", "")
 			<p>Use <code>$send_to</code>, <code>$message</code>, and <code>$account_sid</code> URL placeholders where applicable.</p>
 		</div>
 		<div class="provider-field">
@@ -44,11 +42,11 @@ templ SmsForm(config sqlc.SmsConfig) {
 		</div>
 		<div id="sms-auth-username" class={ "provider-field", templ.KV("hidden", authType != "basic" && !(config.Method == 1 && bodyEncoding == "form")) }>
 			<label id="sms-auth-username-label" for="sms_auth_username">Request username</label>
-			@components.OptionalInput("sms_auth_username", "API username or Basic Auth username", authUsername)
+			@components.OptionalInput("sms_auth_username", "برای حفظ نام کاربری ذخیره‌شده خالی بگذارید", "")
 		</div>
 		<div id="sms-account-sid" class={ "provider-field", templ.KV("hidden", authType != "basic") }>
 			<label for="sms_account_sid">Account SID</label>
-			@components.OptionalInput("sms_account_sid", "Required when the endpoint uses $account_sid", accountSID)
+			@components.OptionalInput("sms_account_sid", "برای حفظ شناسه ذخیره‌شده خالی بگذارید", "")
 		</div>
 		<div id="sms-sender" class={ "provider-field", templ.KV("hidden", config.Method != 1 || bodyEncoding != "form") }>
 			<label for="sms_sender">Sender number / ID</label>

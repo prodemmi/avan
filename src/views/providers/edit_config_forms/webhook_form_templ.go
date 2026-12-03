@@ -35,11 +35,11 @@ func WebhookForm(config sqlc.WebhookConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.UrlInput("webhook_url", "https://example.com/webhook", config.Url).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.UrlInput("webhook_url", "برای حفظ نشانی ذخیره‌شده خالی بگذارید", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p>Avan sends this endpoint a JSON request when a message is queued.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p>نشانی ذخیره\u200cشده نمایش داده نمی\u200cشود. آوان هنگام صف\u200cشدن پیام به این نشانی درخواست JSON می\u200cفرستد.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -45,12 +45,12 @@ VALUES ($1, $2, $3, $4);
 
 -- name: UpdateProviderPostgresql :exec
 UPDATE providers
-SET name = $2, priority = $3, weight = $4
+SET name = $2, enabled = $3, updated_at = CURRENT_TIMESTAMP
 WHERE id = $1;
 
 -- name: UpdateSmsConfigPostgresql :exec
 UPDATE sms_configs
-SET url = $2,
+SET url = COALESCE(NULLIF($2, ''), url),
     method = $3,
     auth_token_key = $4,
     auth_token_value = COALESCE(NULLIF($5, ''), auth_token_value),
@@ -58,14 +58,14 @@ SET url = $2,
     body_schema = $7,
     body_encoding = $8,
     auth_type = $9,
-    auth_username = $10,
-    account_sid = $11,
+    auth_username = COALESCE(NULLIF($10, ''), auth_username),
+    account_sid = COALESCE(NULLIF($11, ''), account_sid),
     sender = $12
 WHERE provider_id = $1;
 
 -- name: UpdateEmailConfigPostgresql :exec
 UPDATE email_configs
-SET smtp_host = $1, smtp_port = $2, username = $3, password = COALESCE(NULLIF($4, ''), password), from_email = $5
+SET smtp_host = $1, smtp_port = $2, username = COALESCE(NULLIF($3, ''), username), password = COALESCE(NULLIF($4, ''), password), from_email = $5
 WHERE provider_id = $6;
 
 -- name: UpdateTelegramConfigPostgresql :exec
@@ -75,17 +75,17 @@ WHERE provider_id = $2;
 
 -- name: UpdateSlackConfigPostgresql :exec
 UPDATE slack_configs
-SET webhook_url = $1
+SET webhook_url = COALESCE(NULLIF($1, ''), webhook_url)
 WHERE provider_id = $2;
 
 -- name: UpdateWebhookConfigPostgresql :exec
 UPDATE webhook_configs
-SET url = $1
+SET url = COALESCE(NULLIF($1, ''), url)
 WHERE provider_id = $2;
 
 -- name: CreateProviderPostgresql :one
-INSERT INTO providers (workspace_id, app_id, owner_id, config_type, name, priority, weight)
-SELECT $1, apps.id, $2, $3, $4, $5, $6
+INSERT INTO providers (workspace_id, app_id, owner_id, config_type, name)
+SELECT $1, apps.id, $2, $3, $4
 FROM apps
 WHERE apps.workspace_id = $1 AND apps.name = 'Default'
 RETURNING *;

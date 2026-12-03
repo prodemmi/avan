@@ -6,13 +6,11 @@ import (
 )
 
 func (r Router) GenerateApiRoutes(engine *gin.Engine) {
-	apiKeyMiddleware := middlewares.ApiKeyMiddleware(r.ApiKeyHandler.ApiKeyService, r.WorkspaceHandler.WorkspaceService)
+	apiKeyMiddleware := middlewares.ApiKeyMiddleware(r.ApiKeyHandler.ApiKeyService, r.ProviderHandler.ProviderService, r.WorkspaceHandler.WorkspaceService)
 
 	api := engine.Group("/api", apiKeyMiddleware)
 	{
-		api.POST("/send", r.ApiHandler.Send)
-		api.POST("/quick-send", r.ApiHandler.QuickSend)
+		api.POST("/messages/send", r.ApiHandler.Send)
 		api.GET("/messages/:id", r.ApiHandler.Inquiry)
-		api.POST("/messages/:id/status", r.ApiHandler.ReportStatus)
 	}
 }

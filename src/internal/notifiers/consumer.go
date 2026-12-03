@@ -4,6 +4,7 @@ import (
 	"avan/internal/config"
 	"avan/internal/db/sqlc"
 	internalredis "avan/internal/redis"
+	"avan/internal/repositories"
 	"avan/internal/services"
 	"context"
 	"encoding/json"
@@ -128,6 +129,13 @@ func (n Notifier) ackMessage(ctx context.Context, client *goredis.Client, stream
 	}
 }
 
-func NewNotifier(config config.Config, logger zap.Logger, providerService services.ProviderService, messageService services.MessageService) Notifier {
-	return Notifier{Config: config, Logger: logger, ProviderService: providerService, MessageService: messageService}
+func NewNotifier(config config.Config, logger zap.Logger, providerService services.ProviderService, messageService services.MessageService, loadBalancingRepo repositories.LoadBalancingRepository, deliveryAttemptRepo repositories.DeliveryAttemptRepository) Notifier {
+	return Notifier{
+		Config:              config,
+		Logger:              logger,
+		ProviderService:     providerService,
+		MessageService:      messageService,
+		LoadBalancingRepo:   loadBalancingRepo,
+		DeliveryAttemptRepo: deliveryAttemptRepo,
+	}
 }

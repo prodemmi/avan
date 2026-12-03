@@ -17,21 +17,9 @@ import (
 )
 
 type ApiHandler struct {
-	ApiService      services.ApiService
 	MessageService  services.MessageService
 	ProviderService services.ProviderService
 	Notifier        notifiers.Notifier
-}
-
-type SendBody struct {
-	ProviderID int64               `json:"provider_id" binding:"required"`
-	TemplateID *int64              `json:"template_id"`
-	Recipient  string              `json:"recipient" binding:"required"`
-	Message    string              `json:"message"`
-	Retry      bool                `json:"retry"`
-	ScheduleAt *time.Time          `json:"schedule_at"`
-	Data       *[]dto.TemplateData `json:"data"`
-	Payload    any                 `json:"payload"`
 }
 
 func (a ApiHandler) Send(c *gin.Context) {
@@ -40,136 +28,52 @@ func (a ApiHandler) Send(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "a valid Idempotency-Key header is required"})
 		return
 	}
-	var body SendBody
-	err := c.ShouldBindJSON(&body)
-	if err != nil {
+	var body dto.SendRequest
+	if err := c.ShouldBindJSON(&body); err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	hasTemplate := body.TemplateID != nil
-	hasMessage := body.Message != ""
 
-	if !hasTemplate && !hasMessage {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "message or template_id is required"})
-		return
-	}
-
-	message := body.Message
-	workspaceID := GetWorkspaceIDFromContext(c)
-	provider, err := a.ProviderService.GetProvider(body.ProviderID)
-	if err != nil || provider.WorkspaceID != workspaceID {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "provider not found in this workspace"})
-		return
-	}
-	if !a.providerPolicyAllows(c, provider.ID) {
-		return
-	}
-	if hasTemplate {
-		template, err := a.MessageService.TemplateService.GetTemplate(*body.TemplateID)
-		if err != nil || template.WorkspaceID != workspaceID {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "template not found in this workspace"})
-			return
-		}
-		message, err = a.MessageService.BindMessageData(*body.TemplateID, body.Data)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-	}
-
-	var payload *string
-	if body.Payload != nil {
-		pay, err := json.Marshal(body.Payload)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-		p := string(pay)
-		payload = &p
-	}
-
-	requestHash := sendRequestHash(body, message, payload)
-	result, created, err := a.ApiService.Send(workspaceID, body.ProviderID, body.TemplateID, body.Recipient, message, body.Retry, body.ScheduleAt, payload, idempotencyKey, requestHash)
-	if errors.Is(err, services.ErrIdempotencyKeyConflict) {
-		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error()})
-		return
-	}
-	if err != nil {
-		SendError(c, err)
-		return
-	}
-	writeSendResult(c, result, !created)
-}
-
-func (a ApiHandler) QuickSend(c *gin.Context) {
-	idempotencyKey, ok := requestIdempotencyKey(c)
+	apiKey, ok := apiKeyFromContext(c)
 	if !ok {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "a valid Idempotency-Key header is required"})
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 		return
 	}
-	var body SendBody
-	err := c.ShouldBindJSON(&body)
-	if err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	provider, err := a.ProviderService.GetProvider(apiKey.ProviderID)
+	if err != nil || provider.WorkspaceID != GetWorkspaceIDFromContext(c) {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "API key provider is not available"})
 		return
 	}
-	hasTemplate := body.TemplateID != nil
-	hasMessage := body.Message != ""
-
-	if !hasTemplate && !hasMessage {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "message or template_id is required"})
-		return
-	}
-
-	message := body.Message
-	workspaceID := GetWorkspaceIDFromContext(c)
-	provider, err := a.ProviderService.GetProvider(body.ProviderID)
-	if err != nil || provider.WorkspaceID != workspaceID {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "provider not found in this workspace"})
+	if !provider.Enabled {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "provider is disabled"})
 		return
 	}
 	if !a.providerPolicyAllows(c, provider.ID) {
 		return
 	}
-	if hasTemplate {
-		template, err := a.MessageService.TemplateService.GetTemplate(*body.TemplateID)
-		if err != nil || template.WorkspaceID != workspaceID {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "template not found in this workspace"})
-			return
-		}
-		message, err = a.MessageService.BindMessageData(*body.TemplateID, body.Data)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-	}
 
-	var payload *string
-	if body.Payload != nil {
-		pay, err := json.Marshal(body.Payload)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-		p := string(pay)
-		payload = &p
-	}
-	requestHash := sendRequestHash(body, message, payload)
-	if body.ScheduleAt != nil && body.ScheduleAt.After(time.Now()) {
-		result, created, err := a.ApiService.Send(workspaceID, body.ProviderID, body.TemplateID, body.Recipient, message, body.Retry, body.ScheduleAt, payload, idempotencyKey, requestHash)
-		if errors.Is(err, services.ErrIdempotencyKeyConflict) {
-			c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error()})
-			return
-		}
-		if err != nil {
-			SendError(c, err)
-			return
-		}
-		writeSendResult(c, result, !created)
+	normalized, err := services.NormalizeSend(int32(provider.ConfigType), body)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	msg, created, err := a.MessageService.CreateIdempotentMessage(workspaceID, body.ProviderID, body.TemplateID, body.Recipient, message, body.Retry, nil, payload, idempotencyKey, requestHash)
+	requestHash := sendRequestHash(provider.ID, body, normalized)
+	input := dto.CreateMessageInput{
+		WorkspaceID:    provider.WorkspaceID,
+		ProviderID:     provider.ID,
+		ApiKeyID:       &apiKey.ID,
+		Recipient:      normalized.Recipient,
+		Title:          normalized.Title,
+		Content:        normalized.Content,
+		Payload:        normalized.Payload,
+		Retry:          body.Retry,
+		QuickSend:      body.QuickSend,
+		ScheduleAt:     body.ScheduleAt,
+		IdempotencyKey: idempotencyKey,
+		RequestHash:    requestHash,
+	}
+	message, created, err := a.MessageService.CreateIdempotentMessage(input)
 	if errors.Is(err, services.ErrIdempotencyKeyConflict) {
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error()})
 		return
@@ -179,39 +83,38 @@ func (a ApiHandler) QuickSend(c *gin.Context) {
 		return
 	}
 	if !created {
-		writeSendResult(c, msg, true)
+		writeSendResult(c, message, true)
+		return
+	}
+	if message.ScheduleAt != nil {
+		writeSendResult(c, message, false)
 		return
 	}
 
-	err = a.Notifier.SendWithFailover(provider, msg, body.Retry)
-	if err == nil {
-		if err := a.MessageService.MarkMessageAsSuccess(msg.ID); err != nil {
+	if body.QuickSend {
+		err = a.Notifier.SendWithFailover(provider, message, body.Retry)
+		if err != nil {
+			_ = a.MessageService.MarkMessageAsFailed(message.ID, err.Error())
+			writeSendResult(c, failedMessage(message, err), false)
+			return
+		}
+		if err := a.MessageService.MarkMessageAsSuccess(message.ID); err != nil {
 			SendError(c, err)
 			return
 		}
-		msg.Status = 0
+		message.Status = 0
 		sentAt := time.Now()
-		msg.SentAt = &sentAt
-		writeSendResult(c, msg, false)
+		message.SentAt = &sentAt
+		writeSendResult(c, message, false)
 		return
 	}
 
-	if !body.Retry {
-		_ = a.MessageService.MarkMessageAsError(msg.ID)
+	if err := a.MessageService.EnqueueMessage(message); err != nil {
+		_ = a.MessageService.MarkMessageAsError(message.ID)
 		SendError(c, err)
 		return
 	}
-	if err := a.MessageService.MarkMessageAsPending(msg.ID); err != nil {
-		SendError(c, err)
-		return
-	}
-	if err := a.MessageService.ProduceMessageDirectly(msg.ProviderID, msg.ID); err != nil {
-		_ = a.MessageService.MarkMessageAsError(msg.ID)
-		SendError(c, err)
-		return
-	}
-
-	writeSendResult(c, msg, false)
+	writeSendResult(c, message, false)
 }
 
 func (a ApiHandler) Inquiry(c *gin.Context) {
@@ -220,7 +123,7 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
 		return
 	}
-	message, err := a.MessageService.GetMessageForWorkspace(messageID, GetWorkspaceIDFromContext(c))
+	message, attempts, err := a.MessageService.GetMessageDetail(messageID, GetWorkspaceIDFromContext(c))
 	if errors.Is(err, sql.ErrNoRows) {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "message not found"})
 		return
@@ -232,55 +135,53 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 	if !a.providerPolicyAllows(c, message.ProviderID) {
 		return
 	}
+
+	history := make([]gin.H, 0, len(attempts))
+	for _, attempt := range attempts {
+		history = append(history, gin.H{
+			"attempt_number":    attempt.AttemptNumber,
+			"provider_id":       attempt.ProviderID,
+			"provider_name":     attempt.ProviderName,
+			"provider_type":     services.ProviderTypeName(int32(attempt.ProviderConfigType)),
+			"outcome":           attempt.Outcome,
+			"error_code":        attempt.ErrorCode,
+			"error_message":     nullableString(attempt.ErrorMessage),
+			"provider_response": nullableString(attempt.ProviderResponse),
+			"is_retry":          attempt.IsRetry,
+			"is_fallback":       attempt.IsFallback,
+			"started_at":        attempt.StartedAt,
+			"finished_at":       attempt.FinishedAt,
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{
-		"id":           message.ID,
-		"status":       messageStatusName(message.Status, message.ScheduleAt),
+		"id":                      message.ID,
+		"provider_id":             message.ProviderID,
+		"provider_name":           message.ProviderName,
+		"provider_type":           services.ProviderTypeName(int32(message.ProviderConfigType)),
+		"recipient":               message.Recipient,
+		"title":                   message.Title,
+		"content":                 message.Content,
+		"payload":                 rawPayload(message.Payload),
+		"status":                  messageStatusName(message.Status, message.ScheduleAt),
+		"error":                   message.Error,
+		"quick_send":              message.QuickSend,
+		"error_count":             message.ErrorCount,
+		"fallback_provider_count": message.FallbackProviderCount,
+		"api_key": gin.H{
+			"id":     nullableInt64(message.ApiKeyID),
+			"prefix": nullableStringPtr(message.ApiKeyPrefix),
+			"last4":  nullableStringPtr(message.ApiKeyLast4),
+		},
 		"created_at":   message.CreatedAt,
+		"queued_at":    message.QueuedAt,
 		"scheduled_at": message.ScheduleAt,
 		"sent_at":      message.SentAt,
+		"delivered_at": message.DeliveredAt,
+		"failed_at":    message.FailedAt,
 		"updated_at":   message.UpdatedAt,
+		"attempts":     history,
 	}})
-}
-
-func (a ApiHandler) ReportStatus(c *gin.Context) {
-	messageID, err := ConvertToInt64(c.Param("id"))
-	if err != nil || messageID <= 0 {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
-		return
-	}
-	var body struct {
-		Status string `json:"status" binding:"required"`
-	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "status is required"})
-		return
-	}
-	status, ok := reportedMessageStatus(body.Status)
-	if !ok {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "status must be sent, delivered, failed, or read"})
-		return
-	}
-	workspaceID := GetWorkspaceIDFromContext(c)
-	message, err := a.MessageService.GetMessageForWorkspace(messageID, workspaceID)
-	if errors.Is(err, sql.ErrNoRows) {
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "message not found"})
-		return
-	}
-	if err != nil {
-		SendError(c, err)
-		return
-	}
-	if !a.providerPolicyAllows(c, message.ProviderID) {
-		return
-	}
-	if err := a.MessageService.ReportMessageStatus(messageID, workspaceID, status); errors.Is(err, services.ErrInvalidMessageStatusTransition) {
-		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": err.Error()})
-		return
-	} else if err != nil {
-		SendError(c, err)
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"data": gin.H{"id": messageID, "status": messageStatusName(status, nil)}})
 }
 
 func (a ApiHandler) providerPolicyAllows(c *gin.Context, providerID int64) bool {
@@ -302,19 +203,10 @@ func (a ApiHandler) providerPolicyAllows(c *gin.Context, providerID int64) bool 
 	return true
 }
 
-func reportedMessageStatus(value string) (int64, bool) {
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "sent":
-		return 0, true
-	case "failed":
-		return 2, true
-	case "delivered":
-		return 3, true
-	case "read":
-		return 4, true
-	default:
-		return 0, false
-	}
+func apiKeyFromContext(c *gin.Context) (sqlc.ApiKey, bool) {
+	value, exists := c.Get("api_key")
+	apiKey, ok := value.(sqlc.ApiKey)
+	return apiKey, exists && ok
 }
 
 func requestIdempotencyKey(c *gin.Context) (string, bool) {
@@ -322,35 +214,46 @@ func requestIdempotencyKey(c *gin.Context) (string, bool) {
 	return key, key != "" && len(key) <= 255
 }
 
-func sendRequestHash(body SendBody, content string, payload *string) string {
+func sendRequestHash(providerID int64, body dto.SendRequest, normalized dto.NormalizedSend) string {
 	request, _ := json.Marshal(struct {
 		ProviderID int64      `json:"provider_id"`
-		TemplateID *int64     `json:"template_id"`
 		Recipient  string     `json:"recipient"`
-		Message    string     `json:"message"`
+		Title      string     `json:"title"`
+		Content    string     `json:"content"`
+		Payload    string     `json:"payload"`
+		QuickSend  bool       `json:"quick_send"`
 		Retry      bool       `json:"retry"`
 		ScheduleAt *time.Time `json:"schedule_at"`
-		Payload    *string    `json:"payload"`
-	}{body.ProviderID, body.TemplateID, body.Recipient, content, body.Retry, body.ScheduleAt, payload})
+	}{providerID, normalized.Recipient, normalized.Title, normalized.Content, normalized.Payload, body.QuickSend, body.Retry, body.ScheduleAt})
 	hash := sha256.Sum256(request)
 	return hex.EncodeToString(hash[:])
 }
 
 func writeSendResult(c *gin.Context, message sqlc.Message, duplicate bool) {
 	status := messageStatusName(message.Status, message.ScheduleAt)
-	statusCode := http.StatusOK
-	if status == "pending" || status == "scheduled" {
-		statusCode = http.StatusAccepted
+	statusCode := http.StatusAccepted
+	if status == "sent" || status == "delivered" || status == "read" {
+		statusCode = http.StatusOK
 	} else if status == "failed" {
 		statusCode = http.StatusBadGateway
 	}
 	c.JSON(statusCode, gin.H{"data": gin.H{
-		"message_id":   message.ID,
-		"status":       status,
-		"duplicate":    duplicate,
-		"scheduled_at": message.ScheduleAt,
-		"sent_at":      message.SentAt,
+		"message_id":              message.ID,
+		"status":                  status,
+		"duplicate":               duplicate,
+		"error":                   message.Error,
+		"error_count":             message.ErrorCount,
+		"fallback_provider_count": message.FallbackProviderCount,
+		"scheduled_at":            message.ScheduleAt,
+		"sent_at":                 message.SentAt,
 	}})
+}
+
+func failedMessage(message sqlc.Message, err error) sqlc.Message {
+	message.Status = 2
+	reason := err.Error()
+	message.Error = &reason
+	return message
 }
 
 func messageStatusName(status int64, scheduleAt *time.Time) string {
@@ -373,6 +276,38 @@ func messageStatusName(status int64, scheduleAt *time.Time) string {
 	}
 }
 
-func NewApiHandler(authService services.ApiService, messageService services.MessageService, notifier notifiers.Notifier, providerService services.ProviderService) ApiHandler {
-	return ApiHandler{ApiService: authService, MessageService: messageService, Notifier: notifier, ProviderService: providerService}
+func nullableString(value sql.NullString) any {
+	if !value.Valid {
+		return nil
+	}
+	return value.String
+}
+
+func nullableStringPtr(value *string) any {
+	if value == nil {
+		return nil
+	}
+	return *value
+}
+
+func nullableInt64(value sql.NullInt64) any {
+	if !value.Valid {
+		return nil
+	}
+	return value.Int64
+}
+
+func rawPayload(value sql.NullString) any {
+	if !value.Valid || value.String == "" {
+		return nil
+	}
+	var payload any
+	if err := json.Unmarshal([]byte(value.String), &payload); err != nil {
+		return value.String
+	}
+	return payload
+}
+
+func NewApiHandler(messageService services.MessageService, notifier notifiers.Notifier, providerService services.ProviderService) ApiHandler {
+	return ApiHandler{MessageService: messageService, Notifier: notifier, ProviderService: providerService}
 }
