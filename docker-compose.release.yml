@@ -39,7 +39,7 @@ services:
       start_period: 30s
     networks:
       = dokploy-network
-    
+
   consumer:
     image: ghcr.io/prodemmi/avan:latest
     pull_policy: always

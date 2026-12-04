@@ -312,7 +312,7 @@ func (w ProviderHandler) Edit(c *gin.Context) {
 		}
 	}
 
-	providerIDParam := c.Param("id")
+	providerIDParam := c.Param("providerID")
 	if providerIDParam == "" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
@@ -414,7 +414,7 @@ func (w ProviderHandler) Update(c *gin.Context) {
 		}
 	}
 
-	providerIDParam := c.Param("id")
+	providerIDParam := c.Param("providerID")
 	if providerIDParam == "" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
@@ -565,7 +565,7 @@ func (w ProviderHandler) Delete(c *gin.Context) {
 		}
 	}
 
-	idParam := c.Param("id")
+	idParam := c.Param("providerID")
 	if idParam == "" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
