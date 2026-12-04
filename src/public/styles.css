@@ -2752,16 +2752,65 @@
 @font-face {
   font-family: IRANSans;
   font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-Thin.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-UltraLight.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-Light.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.cdnfonts.com/s/19710/irsans.woff") format("woff");
+  src: url("/public/font/iransans/IRANSansXFaNum-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-DemiBold.woff2") format("woff2");
 }
 @font-face {
   font-family: IRANSans;
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.cdnfonts.com/s/19710/irsansb.woff") format("woff");
+  src: url("/public/font/iransans/IRANSansXFaNum-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-ExtraBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: IRANSans;
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("/public/font/iransans/IRANSansXFaNum-Black.woff2") format("woff2");
 }
 ::-webkit-scrollbar {
   width: 8px;
@@ -2786,6 +2835,10 @@
 }
 body {
   font-family: IRANSans, Tahoma, sans-serif;
+}
+/* Keep all dashboard text on the bundled font while preserving Remix Icon glyphs. */
+body :not(i) {
+  font-family: IRANSans, Tahoma, sans-serif !important;
 }
 .admin-shell {
   display: flex;
