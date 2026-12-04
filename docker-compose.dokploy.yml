@@ -1,0 +1,93 @@
+x-avan-environment: &avan-environment
+  SERVER_PORT: "9090"
+  SERVER_DOMAIN: ${SERVER_DOMAIN:?Set SERVER_DOMAIN in Dokploy}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in Dokploy}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in Dokploy}
+  WORKSPACE_DEFAULT_NAME: ${WORKSPACE_DEFAULT_NAME:-default}
+  DB_NAME: ${DB_NAME:?Set DB_NAME in Dokploy}
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_SSL_MODE: disable
+  DB_USER: ${DB_USER:?Set DB_USER in Dokploy}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Dokploy}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  CONSUMER_COUNT: ${CONSUMER_COUNT:-1}
+  GOSSIP_HOST: server:7947
+  PROVIDER_ENCRYPTION_KEY: ${PROVIDER_ENCRYPTION_KEY:?Set a base64 32-byte PROVIDER_ENCRYPTION_KEY in Dokploy}
+
+x-backend-dependencies: &backend-dependencies
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:14-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in Dokploy}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in Dokploy}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Dokploy}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  server:
+    image: ghcr.io/prodemmi/avan:main
+    pull_policy: always
+    restart: unless-stopped
+    depends_on: *backend-dependencies
+    environment:
+      <<: *avan-environment
+      RUNNING_MODE: server
+    expose:
+      - "9090"
+      - "7947"
+      - "7947/udp"
+    volumes:
+      - server-logs:/var/log/avan
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  consumer:
+    image: ghcr.io/prodemmi/avan:main
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      <<: *backend-dependencies
+      server:
+        condition: service_healthy
+    environment:
+      <<: *avan-environment
+      RUNNING_MODE: consumer
+    volumes:
+      - consumer-logs:/var/log/avan
+
+volumes:
+  postgres-data:
+  redis-data:
+  server-logs:
+  consumer-logs:

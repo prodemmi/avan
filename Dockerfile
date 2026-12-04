@@ -39,12 +39,14 @@ RUN APK_VER="$(cut -d. -f1-2 /etc/alpine-release)" && \
       "http://mirror-linux.runflare.com/alpine/v${APK_VER}/community" \
       > /etc/apk/repositories && \
     apk add --no-cache ca-certificates tzdata && \
-    update-ca-certificates
+    update-ca-certificates && \
+    mkdir -p /var/log/avan && chown 10001:10001 /var/log/avan
 
 WORKDIR /avan
 COPY --from=go-builder --chown=10001:10001 /out/avan ./avan
 COPY --from=go-builder --chown=10001:10001 /src/internal/db/migrations/postgresql/ ./internal/db/migrations/postgresql/
 COPY --from=css-builder --chown=10001:10001 /src/public/ ./public/
+COPY --from=go-builder /src/config/config.dokploy.yml /etc/config.yaml
 
 ENV RUNNING_MODE=both
 USER 10001:10001
