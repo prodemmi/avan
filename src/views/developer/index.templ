@@ -8,15 +8,17 @@ import (
 func providerTypeName(configType int64) string {
 	switch configType {
 	case 0:
-		return "SMS"
+		return "پیامک"
 	case 1:
-		return "Email"
+		return "ایمیل"
 	case 2:
-		return "Telegram"
+		return "تلگرام"
 	case 3:
-		return "Slack"
+		return "اسلک"
 	case 4:
-		return "Webhook"
+		return "وب‌هوک"
+	case 5:
+		return "آزمایشی"
 	default:
 		return "—"
 	}
@@ -27,32 +29,38 @@ func providerExample(configType int64, providerID int64) string {
 	case 1:
 		return `{
   "recipients": ["user@example.com"],
-  "title": "Your invoice",
-  "description": "<p>Hello</p>",
+  "title": "فاکتور شما",
+  "description": "<p>سلام</p>",
   "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}],
   "quick_send": true
 }`
 	case 2:
 		return `{
   "recipient_id": "123456789",
-  "description": "Hello from Avan",
+  "description": "سلام از آوان",
   "quick_send": true
 }`
 	case 3:
 		return `{
-  "text": "Hello from Avan",
+  "text": "سلام از آوان",
   "quick_send": true
 }`
 	case 4:
 		return `{
-  "text": "Hello from Avan",
+  "text": "سلام از آوان",
   "payload": {"event": "welcome"},
+  "quick_send": true
+}`
+	case 5:
+		return `{
+  "recipient": "+989120000000",
+  "text": "کد ورود شما ۱۲۳۴۵۶ است",
   "quick_send": true
 }`
 	default:
 		return `{
   "recipient": "+989120000000",
-  "text": "Hello from Avan",
+  "text": "سلام از آوان",
   "quick_send": true
 }`
 	}
@@ -61,22 +69,22 @@ func providerExample(configType int64, providerID int64) string {
 templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sqlc.Provider, selectedProvider sqlc.Provider) {
 	<div class="developer-page-heading">
 		<div>
-			<span class="admin-eyebrow">WORKSPACE</span>
-			<h1 class="text-2xl font-bold">Developer</h1>
-			<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">API documentation, examples, and interactive reference for your integration.</p>
+			<span class="admin-eyebrow">فضای کاری</span>
+			<h1 class="text-2xl font-bold">توسعه‌دهندگان</h1>
+			<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">مستندات API، نمونه‌ها و مرجع تعاملی یکپارچه‌سازی شما.</p>
 		</div>
 		<form action="/dashboard/developer" method="GET" class="developer-workspace-select">
-			<label class="filter-field" for="workspace-id">Workspace
+			<label class="filter-field" for="workspace-id">فضای کاری
 				<select id="workspace-id" name="workspace-id" onchange="this.form.requestSubmit()">
 					for _, workspace := range workspaces {
 						<option value={ fmt.Sprint(workspace.ID) } selected?={ workspace.ID == selected.ID }>{ workspace.Name }</option>
 					}
 				</select>
 			</label>
-			<label class="filter-field" for="provider-id">Provider
+			<label class="filter-field" for="provider-id">سرویس‌دهنده
 				<select id="provider-id" name="provider-id" onchange="this.form.requestSubmit()">
 					if len(providers) == 0 {
-						<option value="">No providers configured</option>
+						<option value="">سرویس‌دهنده‌ای پیکربندی نشده است</option>
 					} else {
 						for _, provider := range providers {
 							<option value={ fmt.Sprint(provider.ID) } selected?={ provider.ID == selectedProvider.ID }>{ provider.Name } · { providerTypeName(provider.ConfigType) }</option>
@@ -89,27 +97,27 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 	<div class="developer-docs">
 		<section class="developer-provider-card">
 			<div>
-				<h2 class="text-lg font-semibold">Selected provider</h2>
-				<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Examples and the OpenAPI reference use this provider in the selected workspace.</p>
+				<h2 class="text-lg font-semibold">سرویس‌دهندهٔ انتخاب‌شده</h2>
+				<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">نمونه‌ها و مرجع OpenAPI از این سرویس‌دهنده در فضای کاری انتخاب‌شده استفاده می‌کنند.</p>
 			</div>
 			if selectedProvider.ID > 0 {
 				<div class="developer-provider-meta">
-					<div><span>Provider</span><strong>{ selectedProvider.Name }</strong></div>
-					<div><span>Type</span><strong>{ providerTypeName(selectedProvider.ConfigType) }</strong></div>
-					<div><span>Provider ID</span><code>{ fmt.Sprint(selectedProvider.ID) }</code></div>
+					<div><span>سرویس‌دهنده</span><strong>{ selectedProvider.Name }</strong></div>
+					<div><span>نوع</span><strong>{ providerTypeName(selectedProvider.ConfigType) }</strong></div>
+					<div><span>شناسهٔ سرویس‌دهنده</span><code>{ fmt.Sprint(selectedProvider.ID) }</code></div>
 				</div>
 			} else {
-				<p class="developer-empty-provider">No provider exists in this workspace yet. Create one before sending messages.</p>
-				<a class="developer-api-keys-link" href="/dashboard/providers/create/sms">Create an SMS provider</a>
+				<p class="developer-empty-provider">هنوز سرویس‌دهنده‌ای در این فضای کاری وجود ندارد. پیش از ارسال پیام، یک سرویس‌دهنده بسازید.</p>
+				<a class="developer-api-keys-link" href="/dashboard/providers/create/sms">ایجاد سرویس‌دهندهٔ پیامک</a>
 			}
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Authentication</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Use an API key created for the selected provider in the <code>X-API-KEY</code> header. A key can only send through its own provider. Keep keys private; the full value is shown once when created and only a prefix is stored afterwards.</p>
+			<h2 class="text-lg font-semibold">احراز هویت</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">از کلید API ساخته‌شده برای سرویس‌دهندهٔ انتخاب‌شده در سربرگ <code>X-API-KEY</code> استفاده کنید. هر کلید فقط از طریق سرویس‌دهندهٔ خودش پیام می‌فرستد. کلیدها را محرمانه نگه دارید؛ مقدار کامل فقط هنگام ساخت نمایش داده می‌شود و پس از آن تنها پیشوند ذخیره می‌شود.</p>
 			if selectedProvider.ID > 0 {
-				<a class="developer-api-keys-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", selectedProvider.ID)) }>Manage API keys for { selectedProvider.Name }</a>
+				<a class="developer-api-keys-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", selectedProvider.ID)) }>مدیریت کلیدهای API برای { selectedProvider.Name }</a>
 			} else {
-				<a class="developer-api-keys-link" href="/dashboard/providers">Create a provider first</a>
+				<a class="developer-api-keys-link" href="/dashboard/providers">ابتدا یک سرویس‌دهنده بسازید</a>
 			}
 			<pre>{ `curl -X POST "https://your-avan-host/api/messages/send" \
   -H "Content-Type: application/json" \
@@ -118,35 +126,38 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
   -d '` + providerExample(selectedProvider.ConfigType, selectedProvider.ID) + `'` }</pre>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Send message</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/messages/send</code> validates the body for the provider type behind your API key, then sends it directly or queues it. Set <code>quick_send</code> to <code>true</code> to send synchronously inside the request and receive the final result; leave it <code>false</code> to queue. Optional <code>schedule_at</code> is an RFC 3339 timestamp.</p>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Failed deliveries are retried and then routed to fallback providers according to the load-balancing group. Use <code>GET /api/messages/&#123;id&#125;</code> to inspect every attempt.</p>
-			<p class="mt-2 text-sm">Send requests require an <code>Idempotency-Key</code> unique to that logical message. Reuse the same key only when retrying the same request; a different request with that key returns <code>409</code>.</p>
-			<p class="mt-2 text-sm">Accepted <code>202</code></p>
+			<h2 class="text-lg font-semibold">ارسال پیام</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/messages/send</code> بدنهٔ درخواست را بر اساس نوع سرویس‌دهندهٔ کلید API بررسی می‌کند، سپس پیام را می‌فرستد یا در صف قرار می‌دهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می‌گیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می‌گیرد.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">برای پیام‌های ناموفق دوباره تلاش می‌شود و سپس طبق گروه توزیع بار به سرویس‌دهنده‌های جایگزین فرستاده می‌شوند. برای بررسی همهٔ تلاش‌ها از <code>GET /api/messages/&#123;id&#125;</code> استفاده کنید.</p>
+			<p class="mt-2 text-sm">درخواست ارسال به یک <code>Idempotency-Key</code> یکتا برای همان پیام نیاز دارد. این کلید را فقط هنگام تلاش دوباره برای همان درخواست استفاده کنید؛ استفاده از آن برای درخواست دیگر پاسخ <code>409</code> می‌دهد.</p>
+			<p class="mt-2 text-sm">پذیرفته‌شده <code>202</code></p>
 			<pre>{ `{"data":{"message_id":123,"status":"pending","duplicate":false}}` }</pre>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Errors: <code>400</code> invalid JSON, missing or invalid provider fields, or missing idempotency key; <code>401</code> missing, invalid, or expired API key; <code>403</code> provider security policy denied the request; <code>409</code> idempotency key reused for a different request; <code>502</code> synchronous send failed on every provider; <code>500</code> database or queue failure. Error body: <code>{ `{"error":"description"}` }</code>.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">خطاها: <code>400</code> JSON نامعتبر، فیلدهای سرویس‌دهندهٔ ناقص یا نامعتبر، یا نبود کلید جلوگیری از تکرار؛ <code>401</code> کلید API ناموجود، نامعتبر یا منقضی‌شده؛ <code>403</code> رد درخواست توسط سیاست امنیتی سرویس‌دهنده؛ <code>409</code> استفاده از کلید جلوگیری از تکرار برای درخواست دیگر؛ <code>502</code> شکست ارسال همگام در همهٔ سرویس‌دهنده‌ها؛ <code>500</code> خطای پایگاه داده یا صف. بدنهٔ خطا: <code>{ `{"error":"description"}` }</code>.</p>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Provider payloads</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">The API key's provider determines the required payload. All types accept <code>retry</code>, <code>quick_send</code>, <code>schedule_at</code>, and <code>payload</code>.</p>
-			<p class="mt-3 text-sm font-semibold">SMS — <code>recipient</code>, <code>text</code></p>
-			<pre>{ `{"recipient":"+989120000000","text":"Hello"}` }</pre>
-			<p class="mt-3 text-sm font-semibold">Email — <code>recipient</code> or <code>recipients</code>, <code>title</code>, <code>description</code></p>
+			<h2 class="text-lg font-semibold">دادهٔ پیام سرویس‌دهنده‌ها</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">سرویس‌دهندهٔ کلید API نوع دادهٔ موردنیاز را تعیین می‌کند. همهٔ انواع این فیلدها را می‌پذیرند: <code>retry</code>، <code>quick_send</code>، <code>schedule_at</code> و <code>payload</code>.</p>
+			<p class="mt-3 text-sm font-semibold">پیامک — <code>recipient</code>, <code>text</code></p>
+			<pre>{ `{"recipient":"+989120000000","text":"سلام"}` }</pre>
+			<p class="mt-3 text-sm font-semibold">ایمیل — <code>recipient</code> یا <code>recipients</code>, <code>title</code>, <code>description</code></p>
 			<pre>{ `{
   "recipients": ["user@example.com"],
-  "title": "Your invoice",
-  "description": "<p>Hello</p>",
+  "title": "فاکتور شما",
+  "description": "<p>سلام</p>",
   "cc": [], "bcc": [], "reply_to": "support@example.com",
   "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}]
 }` }</pre>
-			<p class="mt-3 text-sm font-semibold">Telegram — <code>recipient_id</code>, <code>description</code></p>
+			<p class="mt-3 text-sm font-semibold">تلگرام — <code>recipient_id</code>, <code>description</code></p>
 			<pre>{ `{"recipient_id":"123456789","description":"Hello","keyboards":{"inline_keyboard":[]}}` }</pre>
-			<p class="mt-3 text-sm font-semibold">Slack / Webhook — <code>text</code></p>
-			<pre>{ `{"text":"Hello","payload":{"event":"welcome"}}` }</pre>
+			<p class="mt-3 text-sm font-semibold">اسلک / وب‌هوک — <code>text</code></p>
+			<pre>{ `{"text":"سلام","payload":{"event":"welcome"}}` }</pre>
+			<p class="mt-3 text-sm font-semibold">آزمایشی — <code>text</code> و <code>recipient</code> اختیاری</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">پیام در آوان ذخیره می‌شود و به هیچ سرویس بیرونی فرستاده نمی‌شود.</p>
+			<pre>{ `{"recipient":"+989120000000","text":"کد ورود شما ۱۲۳۴۵۶ است","quick_send":true}` }</pre>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">SMS POST body variables</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Configure the JSON-object body template and choose JSON or form-urlencoded encoding on the SMS provider. Writable variables: <code>$send_to</code>, <code>$message</code>, <code>$username</code>, <code>$sender</code>, <code>$payload</code>, <code>$retry</code>, <code>$schedule_at</code>, <code>$provider_id</code>, and <code>$workspace_id</code>. Provider URLs may also use <code>$account_sid</code>. <code>$payload</code> inserts a JSON object; <code>$retry</code> inserts a boolean.</p>
+			<h2 class="text-lg font-semibold">متغیرهای بدنهٔ POST پیامک</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">در سرویس‌دهندهٔ پیامک، الگوی بدنهٔ شیء JSON را تنظیم و قالب JSON یا form-urlencoded را انتخاب کنید. متغیرهای قابل استفاده: <code>$send_to</code>، <code>$message</code>، <code>$username</code>، <code>$sender</code>، <code>$payload</code>، <code>$retry</code>، <code>$schedule_at</code>، <code>$provider_id</code> و <code>$workspace_id</code>. نشانی سرویس‌دهنده می‌تواند از <code>$account_sid</code> نیز استفاده کند. <code>$payload</code> یک شیء JSON و <code>$retry</code> یک مقدار بولی وارد می‌کند.</p>
 			<pre>{ `{
   "to": "$send_to",
   "message": "$message",
@@ -155,21 +166,21 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 }` }</pre>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Schedule message</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Set <code>schedule_at</code> to a future RFC 3339 timestamp, such as <code>2026-12-01T09:30:00Z</code>. Avan stores the message and queues it when it is due. Omit the field to send as soon as possible.</p>
+			<h2 class="text-lg font-semibold">زمان‌بندی پیام</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>schedule_at</code> را روی زمانی در آینده با قالب RFC 3339 بگذارید؛ برای نمونه <code>2026-12-01T09:30:00Z</code>. آوان پیام را ذخیره می‌کند و در زمان مقرر به صف می‌فرستد. برای ارسال در اولین فرصت، این فیلد را حذف کنید.</p>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Quick send</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Set <code>"quick_send": true</code> to attempt delivery immediately with retries and fallbacks while the request waits. Completed sends return <code>200</code>; if every eligible provider fails, the message is marked failed and the response is <code>502</code>. With <code>quick_send: false</code> the message is queued and returns <code>202</code>.</p>
+			<h2 class="text-lg font-semibold">ارسال سریع</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">با <code>"quick_send": true</code> ارسال بلافاصله انجام می‌شود و درخواست تا پایان تلاش‌ها و جایگزینی‌ها منتظر می‌ماند. ارسال موفق پاسخ <code>200</code> می‌دهد؛ اگر همهٔ سرویس‌دهنده‌های مجاز ناموفق شوند، پیام ناموفق و پاسخ <code>502</code> می‌شود. با <code>quick_send: false</code> پیام در صف قرار می‌گیرد و پاسخ <code>202</code> برمی‌گردد.</p>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Message inquiry</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/messages/&#123;id&#125;</code> returns everything about a message: provider and type, normalized request data (recipient, title, content, payload and attachment metadata), status and timestamps, error and fallback counters, the API key prefix/last four digits, and the full delivery-attempt history with saved provider errors.</p>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Statuses include <code>pending</code>, <code>scheduled</code>, <code>sent</code>, <code>delivered</code>, <code>failed</code>, and <code>read</code>. Provider delivery/read receipts can be recorded with the existing provider integration; secrets are never returned.</p>
+			<h2 class="text-lg font-semibold">جزئیات پیام</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/messages/&#123;id&#125;</code> همهٔ جزئیات پیام را برمی‌گرداند: سرویس‌دهنده و نوع آن، داده‌های استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان‌ها، شمارنده‌های خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش‌های ارسال همراه خطاهای ثبت‌شده.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">وضعیت‌ها شامل <code>pending</code>، <code>scheduled</code>، <code>sent</code>، <code>delivered</code>، <code>failed</code> و <code>read</code> هستند. رسیدهای تحویل و خوانده‌شدن با اتصال فعلی سرویس‌دهنده ثبت می‌شوند؛ اطلاعات محرمانه هرگز برگردانده نمی‌شوند.</p>
 		</section>
 		<section>
-			<h2 class="text-lg font-semibold">Interactive API reference</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Try the documented endpoints with your API key. Do not paste production keys into shared browsers.</p>
+			<h2 class="text-lg font-semibold">مرجع تعاملی API</h2>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">مسیرهای مستندشده را با کلید API خود آزمایش کنید. کلیدهای عملیاتی را در مرورگرهای مشترک وارد نکنید.</p>
 			<div id="swagger-ui" data-spec-url={ fmt.Sprintf("/dashboard/developer/openapi.json?workspace-id=%d&provider-id=%d", selected.ID, selectedProvider.ID) }></div>
 		</section>
 	</div>

@@ -231,6 +231,16 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 				"retry":       retryField, "quick_send": quickField, "schedule_at": scheduleField,
 			},
 		},
+		"SendTest": gin.H{
+			"type": "object", "required": []string{"text"},
+			"properties": gin.H{
+				"text":        stringField("Message text saved for review without external delivery.", "کد ورود شما ۱۲۳۴۵۶ است"),
+				"description": stringField("Alias for text.", ""),
+				"recipient":   stringField("Optional recipient identifier shown in the dashboard.", "+989120000000"),
+				"payload":     payloadField,
+				"retry":       retryField, "quick_send": quickField, "schedule_at": scheduleField,
+			},
+		},
 	}
 	requestExamples := gin.H{
 		"sms":      gin.H{"summary": "SMS", "value": gin.H{"recipient": "+989120000000", "text": "سلام از آوان", "quick_send": true}},
@@ -238,14 +248,15 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 		"telegram": gin.H{"summary": "Telegram", "value": gin.H{"recipient_id": "123456789", "description": "سلام از آوان", "keyboards": gin.H{"inline_keyboard": []any{}}}},
 		"slack":    gin.H{"summary": "Slack", "value": gin.H{"text": "سلام از آوان"}},
 		"webhook":  gin.H{"summary": "Webhook", "value": gin.H{"text": "سلام از آوان", "payload": gin.H{"event": "welcome"}}},
+		"test":     gin.H{"summary": "آزمایشی", "value": gin.H{"recipient": "+989120000000", "text": "کد ورود شما ۱۲۳۴۵۶ است", "quick_send": true}},
 	}
 	sendOperation := gin.H{
 		"summary":     "Send a message through the API key's provider",
-		"description": fmt.Sprintf("The API key belongs to provider %s (%s, ID %d). Avan validates the payload for that provider type, then routes through the provider's load-balancing group with retries and fallbacks. Schema variants: SMS, Email, Telegram, Slack, Webhook.", selectedProvider.Name, providerType, selectedProvider.ID),
+		"description": fmt.Sprintf("The API key belongs to provider %s (%s, ID %d). Avan validates the payload for that provider type, then routes through the provider's load-balancing group with retries and fallbacks. Schema variants: SMS, Email, Telegram, Slack, Webhook, Test.", selectedProvider.Name, providerType, selectedProvider.ID),
 		"security":    []gin.H{{"ApiKey": []string{}}},
 		"parameters":  []gin.H{{"name": "Idempotency-Key", "in": "header", "required": true, "schema": gin.H{"type": "string", "maxLength": 255}, "description": "Unique per logical send within the workspace. Reuse it only for retries of the same request."}},
 		"requestBody": gin.H{"required": true, "content": gin.H{"application/json": gin.H{
-			"schema":   gin.H{"oneOf": []gin.H{gin.H{"$ref": "#/components/schemas/SendSMS"}, gin.H{"$ref": "#/components/schemas/SendEmail"}, gin.H{"$ref": "#/components/schemas/SendTelegram"}, gin.H{"$ref": "#/components/schemas/SendSlack"}, gin.H{"$ref": "#/components/schemas/SendWebhook"}}},
+			"schema":   gin.H{"oneOf": []gin.H{gin.H{"$ref": "#/components/schemas/SendSMS"}, gin.H{"$ref": "#/components/schemas/SendEmail"}, gin.H{"$ref": "#/components/schemas/SendTelegram"}, gin.H{"$ref": "#/components/schemas/SendSlack"}, gin.H{"$ref": "#/components/schemas/SendWebhook"}, gin.H{"$ref": "#/components/schemas/SendTest"}}},
 			"examples": requestExamples,
 		}}},
 		"responses": gin.H{
@@ -282,7 +293,7 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			"id":                      gin.H{"type": "integer", "format": "int64"},
 			"provider_id":             gin.H{"type": "integer", "format": "int64"},
 			"provider_name":           gin.H{"type": "string"},
-			"provider_type":           gin.H{"type": "string", "enum": []string{"sms", "email", "telegram", "slack", "webhook"}},
+			"provider_type":           gin.H{"type": "string", "enum": []string{"sms", "email", "telegram", "slack", "webhook", "test"}},
 			"recipient":               gin.H{"type": "string"},
 			"title":                   gin.H{"type": "string"},
 			"content":                 gin.H{"type": "string"},

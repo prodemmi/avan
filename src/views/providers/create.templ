@@ -9,34 +9,34 @@ import (
 
 templ Create(configType string, mode string, template ProviderTemplate) {
 	<div class="provider-form-page">
-		<a class="provider-back-link" href="/dashboard/providers/">← Back to providers</a>
+		<a class="provider-back-link" href="/dashboard/providers/">← بازگشت به سرویس‌دهنده‌ها</a>
 		<div class="provider-form-heading">
 			<span class="provider-form-icon"><i class="ri-plug-2-line" aria-hidden="true"></i></span>
-			<div><span class="admin-eyebrow">NEW INTEGRATION</span><h1>Create provider</h1><p>Connect a service to deliver messages from this workspace.</p></div>
+			<div><span class="admin-eyebrow">اتصال جدید</span><h1>ایجاد سرویس‌دهنده</h1><p>یک سرویس را برای ارسال پیام از این فضای کاری متصل کنید.</p></div>
 		</div>
 		<form class="provider-config-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/create/%s", configType)) } method="POST">
 			<input type="hidden" name="mode" value={ mode }/>
 			<input type="hidden" name="template" value={ template.ID }/>
 			<section class="provider-form-card" data-wizard-step="1">
-				<div class="provider-form-section-heading"><span class="provider-form-step">1</span><div><h2>Choose a setup mode</h2><p>Start blank or use a documented service template.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step">1</span><div><h2>روش راه‌اندازی را انتخاب کنید</h2><p>از پیکربندی خالی شروع کنید یا از الگوی سرویس استفاده کنید.</p></div></div>
 				<div class="provider-fields">
 					<div class="provider-field">
-						<label for="provider-mode">Configuration mode</label>
-						<select id="provider-mode" aria-label="Configuration mode">
+						<label for="provider-mode">روش پیکربندی</label>
+						<select id="provider-mode" aria-label="روش پیکربندی">
 							if mode == "template" {
-								<option value="blank">Blank configuration</option>
-								<option value="template" selected>Use a template</option>
+								<option value="blank">پیکربندی خالی</option>
+								<option value="template" selected>استفاده از الگو</option>
 							} else {
-								<option value="blank" selected>Blank configuration</option>
-								<option value="template">Use a template</option>
+								<option value="blank" selected>پیکربندی خالی</option>
+								<option value="template">استفاده از الگو</option>
 							}
 						</select>
 					</div>
 					if mode == "template" {
 						<div class="provider-field">
-							<label for="provider-template">Provider template</label>
+							<label for="provider-template">الگوی سرویس‌دهنده</label>
 							<select id="provider-template">
-								<option value="">Choose a service</option>
+								<option value="">یک سرویس انتخاب کنید</option>
 								for _, option := range AllProviderTemplates() {
 									<option value={ option.ID } data-type={ option.ConfigType } selected?={ option.ID == template.ID }>{ option.Region } · { option.Name }</option>
 								}
@@ -47,35 +47,37 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 						<div class="provider-field provider-field-wide">
 							<strong>{ template.Name }</strong>
 							<p>{ template.Description }</p>
-							<p>Required: { strings.Join(template.RequiredFields, ", ") }</p>
+							<p>موارد لازم: { strings.Join(template.RequiredFields, ", ") }</p>
 							if template.Documentation != "" {
-								<a href={ template.Documentation } target="_blank" rel="noopener noreferrer">Official provider documentation</a>
+								<a href={ template.Documentation } target="_blank" rel="noopener noreferrer">مستندات رسمی سرویس‌دهنده</a>
 							}
 						</div>
 					}
 				</div>
 			</section>
 			<section class="provider-form-card" data-wizard-step="2">
-				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>Provider details</h2><p>Name this connection and choose its channel.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>جزئیات سرویس‌دهنده</h2><p>برای این اتصال نام بگذارید و کانال آن را انتخاب کنید.</p></div></div>
 				<div class="provider-fields">
 					<div class="provider-field">
-						<label for="name">Provider name</label>
-						@components.Input("name", "Enter provider name", template.Name)
-						<p>Use a short name your team will recognize.</p>
+						<label for="name">نام سرویس‌دهنده</label>
+						@components.Input("name", "نام سرویس‌دهنده را وارد کنید", template.Name)
+						<p>نام کوتاهی انتخاب کنید که تیمتان به‌راحتی تشخیص دهد.</p>
 					</div>
 					<div class="provider-field">
-						<label for="type">Channel</label>
-						{{ options := []components.SelectOption{{Value: "sms", Label: "SMS"}, {Value: "email", Label: "Email"}, {Value: "telegram", Label: "Telegram"}, {Value: "slack", Label: "Slack"}, {Value: "webhook", Label: "Webhook"}} }}
+						<label for="type">کانال</label>
+						{{ options := []components.SelectOption{{Value: "sms", Label: "پیامک"}, {Value: "email", Label: "ایمیل"}, {Value: "telegram", Label: "تلگرام"}, {Value: "slack", Label: "اسلک"}, {Value: "webhook", Label: "وب‌هوک"}, {Value: "test", Label: "آزمایشی"}} }}
 						@components.Select("type", options, configType)
 					</div>
 					<div class="provider-field provider-field-wide">
-						<p>Load balancing weights and fallback order are configured in the Load Balancing tab after the provider is created.</p>
+						<p>وزن‌های توزیع بار و ترتیب جایگزینی را پس از ایجاد سرویس‌دهنده در زبانهٔ توزیع بار تنظیم کنید.</p>
 					</div>
 				</div>
 			</section>
 			<section class="provider-form-card" data-wizard-step="3">
-				<div class="provider-form-section-heading"><span class="provider-form-step">3</span><div><h2>Connection settings</h2><p>Enter required credentials and endpoints. Secret values are never prefilled.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step">3</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود و نشانی‌های لازم را وارد کنید. مقادیر محرمانه هرگز از پیش نمایش داده نمی‌شوند.</p></div></div>
 					switch configType {
+					case "test":
+						<div class="provider-field provider-field-wide"><p>این سرویس‌دهنده فقط پیام را در آوان ذخیره می‌کند و هیچ درخواست خارجی نمی‌فرستد.</p></div>
 					case "sms":
 						@create_config_forms.SmsForm(template.URL, template.Method, template.AuthKey, template.AuthType, template.BodyEncoding, template.BodySchema)
 					case "email":
@@ -89,10 +91,10 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 				}
 			</section>
 			<div class="provider-form-actions">
-				<a class="provider-cancel-button" href="/dashboard/providers/">Cancel</a>
-				<button class="provider-cancel-button" type="button" id="wizard-back">Back</button>
-				<button class="provider-save-button" type="button" id="wizard-next">Continue</button>
-				<button class="provider-save-button" type="submit" id="wizard-submit"><i class="ri-check-line" aria-hidden="true"></i>Create provider</button>
+				<a class="provider-cancel-button" href="/dashboard/providers/">لغو</a>
+				<button class="provider-cancel-button" type="button" id="wizard-back">بازگشت</button>
+				<button class="provider-save-button" type="button" id="wizard-next">ادامه</button>
+				<button class="provider-save-button" type="submit" id="wizard-submit"><i class="ri-check-line" aria-hidden="true"></i>ایجاد سرویس‌دهنده</button>
 			</div>
 		</form>
 	</div>

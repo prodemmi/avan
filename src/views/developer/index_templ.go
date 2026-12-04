@@ -17,17 +17,61 @@ import (
 func providerTypeName(configType int64) string {
 	switch configType {
 	case 0:
-		return "SMS"
+		return "پیامک"
 	case 1:
-		return "Email"
+		return "ایمیل"
 	case 2:
-		return "Telegram"
+		return "تلگرام"
 	case 3:
-		return "Slack"
+		return "اسلک"
 	case 4:
-		return "Webhook"
+		return "وب‌هوک"
+	case 5:
+		return "آزمایشی"
 	default:
 		return "—"
+	}
+}
+
+func providerExample(configType int64, providerID int64) string {
+	switch configType {
+	case 1:
+		return `{
+  "recipients": ["user@example.com"],
+  "title": "فاکتور شما",
+  "description": "<p>سلام</p>",
+  "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}],
+  "quick_send": true
+}`
+	case 2:
+		return `{
+  "recipient_id": "123456789",
+  "description": "سلام از آوان",
+  "quick_send": true
+}`
+	case 3:
+		return `{
+  "text": "سلام از آوان",
+  "quick_send": true
+}`
+	case 4:
+		return `{
+  "text": "سلام از آوان",
+  "payload": {"event": "welcome"},
+  "quick_send": true
+}`
+	case 5:
+		return `{
+  "recipient": "+989120000000",
+  "text": "کد ورود شما ۱۲۳۴۵۶ است",
+  "quick_send": true
+}`
+	default:
+		return `{
+  "recipient": "+989120000000",
+  "text": "سلام از آوان",
+  "quick_send": true
+}`
 	}
 }
 
@@ -48,7 +92,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"developer-page-heading\"><div><span class=\"admin-eyebrow\">WORKSPACE</span><h1 class=\"text-2xl font-bold\">Developer</h1><p class=\"mt-1 text-sm text-gray-500 dark:text-gray-400\">API documentation, examples, and interactive reference for your integration.</p></div><form action=\"/dashboard/developer\" method=\"GET\" class=\"developer-workspace-select\"><label class=\"filter-field\" for=\"workspace-id\">Workspace <select id=\"workspace-id\" name=\"workspace-id\" onchange=\"this.form.requestSubmit()\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"developer-page-heading\"><div><span class=\"admin-eyebrow\">فضای کاری</span><h1 class=\"text-2xl font-bold\">توسعه\u200cدهندگان</h1><p class=\"mt-1 text-sm text-gray-500 dark:text-gray-400\">مستندات API، نمونه\u200cها و مرجع تعاملی یکپارچه\u200cسازی شما.</p></div><form action=\"/dashboard/developer\" method=\"GET\" class=\"developer-workspace-select\"><label class=\"filter-field\" for=\"workspace-id\">فضای کاری <select id=\"workspace-id\" name=\"workspace-id\" onchange=\"this.form.requestSubmit()\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -60,7 +104,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprint(workspace.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 36, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 80, Col: 46}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -83,7 +127,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(workspace.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 36, Col: 107}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 80, Col: 107}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -94,12 +138,12 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</select></label> <label class=\"filter-field\" for=\"provider-id\">Provider <select id=\"provider-id\" name=\"provider-id\" onchange=\"this.form.requestSubmit()\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</select></label> <label class=\"filter-field\" for=\"provider-id\">سرویس\u200cدهنده <select id=\"provider-id\" name=\"provider-id\" onchange=\"this.form.requestSubmit()\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(providers) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<option value=\"\">No providers configured</option>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<option value=\"\">سرویس\u200cدهنده\u200cای پیکربندی نشده است</option>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -112,7 +156,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprint(provider.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 46, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -135,7 +179,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(provider.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 46, Col: 113}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 113}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -148,7 +192,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(providerTypeName(provider.ConfigType))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 46, Col: 158}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 158}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -160,45 +204,45 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</select></label></form></div><div class=\"developer-docs\"><section class=\"developer-provider-card\"><div><h2 class=\"text-lg font-semibold\">Selected provider</h2><p class=\"mt-1 text-sm text-gray-600 dark:text-gray-300\">Examples and the OpenAPI reference use this provider in the selected workspace.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</select></label></form></div><div class=\"developer-docs\"><section class=\"developer-provider-card\"><div><h2 class=\"text-lg font-semibold\">سرویس\u200cدهندهٔ انتخاب\u200cشده</h2><p class=\"mt-1 text-sm text-gray-600 dark:text-gray-300\">نمونه\u200cها و مرجع OpenAPI از این سرویس\u200cدهنده در فضای کاری انتخاب\u200cشده استفاده می\u200cکنند.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if selectedProvider.ID > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"developer-provider-meta\"><div><span>Provider</span><strong>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"developer-provider-meta\"><div><span>سرویس\u200cدهنده</span><strong>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(selectedProvider.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 61, Col: 62}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 105, Col: 77}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</strong></div><div><span>Type</span><strong>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</strong></div><div><span>نوع</span><strong>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(providerTypeName(selectedProvider.ConfigType))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 62, Col: 82}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 106, Col: 84}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</strong></div><div><span>Provider ID</span><code>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</strong></div><div><span>شناسهٔ سرویس\u200cدهنده</span><code>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(selectedProvider.ID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 63, Col: 73}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 107, Col: 98}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {
@@ -209,150 +253,198 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"developer-empty-provider\">No provider exists in this workspace yet. Create one before sending messages.</p><a class=\"developer-api-keys-link\" href=\"/dashboard/providers/create/sms\">Create an SMS provider</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"developer-empty-provider\">هنوز سرویس\u200cدهنده\u200cای در این فضای کاری وجود ندارد. پیش از ارسال پیام، یک سرویس\u200cدهنده بسازید.</p><a class=\"developer-api-keys-link\" href=\"/dashboard/providers/create/sms\">ایجاد سرویس\u200cدهندهٔ پیامک</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</section><section><h2 class=\"text-lg font-semibold\">Authentication</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Use an API key created for the selected workspace in the <code>X-API-KEY</code> header. Keep keys private and rotate or delete them from API Keys.</p><a class=\"developer-api-keys-link\" href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</section><section><h2 class=\"text-lg font-semibold\">احراز هویت</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">از کلید API ساخته\u200cشده برای سرویس\u200cدهندهٔ انتخاب\u200cشده در سربرگ <code>X-API-KEY</code> استفاده کنید. هر کلید فقط از طریق سرویس\u200cدهندهٔ خودش پیام می\u200cفرستد. کلیدها را محرمانه نگه دارید؛ مقدار کامل فقط هنگام ساخت نمایش داده می\u200cشود و پس از آن تنها پیشوند ذخیره می\u200cشود.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var10 string
-		templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/api-keys?workspace-id=%d", selected.ID))).ResolveURL(ctx)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 73, Col: 119}
+		if selectedProvider.ID > 0 {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<a class=\"developer-api-keys-link\" href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var10 string
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", selectedProvider.ID))).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 118, Col: 125}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\">مدیریت کلیدهای API برای ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var11 string
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(selectedProvider.Name)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 118, Col: 192}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</a>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<a class=\"developer-api-keys-link\" href=\"/dashboard/providers\">ابتدا یک سرویس\u200cدهنده بسازید</a>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">Manage API keys for ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var11 string
-		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(selected.Name)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 73, Col: 157}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</a><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var12 string
-		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(`curl -X POST "https://your-avan-host/api/send" \
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(`curl -X POST "https://your-avan-host/api/messages/send" \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "Idempotency-Key: unique-key-for-this-message" \
-  -d '{"provider_id":` + fmt.Sprint(selectedProvider.ID) + `,"recipient":"+989120000000","message":"Hello","retry":true}'`)
+  -d '` + providerExample(selectedProvider.ConfigType, selectedProvider.ID) + `'`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 78, Col: 122}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 126, Col: 81}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</pre></section><section><h2 class=\"text-lg font-semibold\">Send message</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>POST /api/send</code> queues a message. Provide either <code>message</code>, or <code>template_id</code> with template <code>data</code>. Set <code>retry</code> to <code>true</code> to retry provider failures up to three times; it defaults to <code>false</code>. Optional <code>schedule_at</code> is an RFC 3339 timestamp.</p><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</pre></section><section><h2 class=\"text-lg font-semibold\">ارسال پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>POST /api/messages/send</code> بدنهٔ درخواست را بر اساس نوع سرویس\u200cدهندهٔ کلید API بررسی می\u200cکند، سپس پیام را می\u200cفرستد یا در صف قرار می\u200cدهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می\u200cگیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می\u200cگیرد.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">برای پیام\u200cهای ناموفق دوباره تلاش می\u200cشود و سپس طبق گروه توزیع بار به سرویس\u200cدهنده\u200cهای جایگزین فرستاده می\u200cشوند. برای بررسی همهٔ تلاش\u200cها از <code>GET /api/messages/&#123;id&#125;</code> استفاده کنید.</p><p class=\"mt-2 text-sm\">درخواست ارسال به یک <code>Idempotency-Key</code> یکتا برای همان پیام نیاز دارد. این کلید را فقط هنگام تلاش دوباره برای همان درخواست استفاده کنید؛ استفاده از آن برای درخواست دیگر پاسخ <code>409</code> می\u200cدهد.</p><p class=\"mt-2 text-sm\">پذیرفته\u200cشده <code>202</code></p><pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var13 string
-		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`{
-  "provider_id": %d,
-  "recipient": "+989120000000",
-  "message": "Hello $first_name",
-  "data": [{"key":"first_name","value":"Sara"}],
-  "retry": true,
-  "schedule_at": "2026-12-01T09:30:00Z",
-  "payload": {"campaign":"welcome"}
-}`, selectedProvider.ID))
+		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(`{"data":{"message_id":123,"status":"pending","duplicate":false}}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 91, Col: 24}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 134, Col: 76}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</pre><p class=\"mt-2 text-sm\">Send requests require an <code>Idempotency-Key</code> unique to that logical message. Reuse the same key only when retrying the same request; a different request with that key returns <code>409</code>.</p><p class=\"mt-2 text-sm\">Accepted <code>202</code></p><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</pre><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">خطاها: <code>400</code> JSON نامعتبر، فیلدهای سرویس\u200cدهندهٔ ناقص یا نامعتبر، یا نبود کلید جلوگیری از تکرار؛ <code>401</code> کلید API ناموجود، نامعتبر یا منقضی\u200cشده؛ <code>403</code> رد درخواست توسط سیاست امنیتی سرویس\u200cدهنده؛ <code>409</code> استفاده از کلید جلوگیری از تکرار برای درخواست دیگر؛ <code>502</code> شکست ارسال همگام در همهٔ سرویس\u200cدهنده\u200cها؛ <code>500</code> خطای پایگاه داده یا صف. بدنهٔ خطا: <code>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var14 string
-		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(`{"data":{"message_id":123,"status":"pending","duplicate":false}}`)
+		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(`{"error":"description"}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 94, Col: 76}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 135, Col: 742}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</pre><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Errors: <code>400</code> invalid JSON, provider/template outside the selected workspace, or missing idempotency key; <code>401</code> missing, invalid, or expired API key; <code>403</code> workspace security policy denied the request; <code>409</code> idempotency key reused for a different request; <code>500</code> database or queue failure. Error body: <code>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</code>.</p></section><section><h2 class=\"text-lg font-semibold\">دادهٔ پیام سرویس\u200cدهنده\u200cها</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">سرویس\u200cدهندهٔ کلید API نوع دادهٔ موردنیاز را تعیین می\u200cکند. همهٔ انواع این فیلدها را می\u200cپذیرند: <code>retry</code>، <code>quick_send</code>، <code>schedule_at</code> و <code>payload</code>.</p><p class=\"mt-3 text-sm font-semibold\">پیامک — <code>recipient</code>, <code>text</code></p><pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var15 string
-		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(`{"error":"description"}`)
+		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient":"+989120000000","text":"سلام"}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 95, Col: 449}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 141, Col: 59}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</code>.</p></section><section><h2 class=\"text-lg font-semibold\">Template variables</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Write any variable as <code>$variable_name</code> in a template. Send a matching key/value pair in <code>data</code>; for example <code>$first_name</code> is replaced by the item with key <code>first_name</code>. Variable names are your choice.</p><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</pre><p class=\"mt-3 text-sm font-semibold\">ایمیل — <code>recipient</code> یا <code>recipients</code>, <code>title</code>, <code>description</code></p><pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var16 string
-		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(`"template_id": 12,
-"data": [
-  {"key":"first_name","value":"Sara"},
-  {"key":"order_id","value":"A-1024"}
-]`)
+		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(`{
+  "recipients": ["user@example.com"],
+  "title": "فاکتور شما",
+  "description": "<p>سلام</p>",
+  "cc": [], "bcc": [], "reply_to": "support@example.com",
+  "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}]
+}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 104, Col: 2}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 149, Col: 2}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</pre></section><section><h2 class=\"text-lg font-semibold\">SMS POST body variables</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Configure the JSON-object body template and choose JSON or form-urlencoded encoding on the SMS provider. Writable variables: <code>$send_to</code>, <code>$message</code>, <code>$username</code>, <code>$sender</code>, <code>$payload</code>, <code>$retry</code>, <code>$schedule_at</code>, <code>$provider_id</code>, <code>$template_id</code>, and <code>$workspace_id</code>. Provider URLs may also use <code>$account_sid</code>. <code>$payload</code> inserts a JSON object; <code>$retry</code> inserts a boolean.</p><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</pre><p class=\"mt-3 text-sm font-semibold\">تلگرام — <code>recipient_id</code>, <code>description</code></p><pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var17 string
-		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(`{
+		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient_id":"123456789","description":"Hello","keyboards":{"inline_keyboard":[]}}`)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 151, Col: 97}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</pre><p class=\"mt-3 text-sm font-semibold\">اسلک / وب\u200cهوک — <code>text</code></p><pre>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var18 string
+		templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(`{"text":"سلام","payload":{"event":"welcome"}}`)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 153, Col: 61}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</pre><p class=\"mt-3 text-sm font-semibold\">آزمایشی — <code>text</code> و <code>recipient</code> اختیاری</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">پیام در آوان ذخیره می\u200cشود و به هیچ سرویس بیرونی فرستاده نمی\u200cشود.</p><pre>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var19 string
+		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient":"+989120000000","text":"کد ورود شما ۱۲۳۴۵۶ است","quick_send":true}`)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 156, Col: 109}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</pre></section><section><h2 class=\"text-lg font-semibold\">متغیرهای بدنهٔ POST پیامک</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">در سرویس\u200cدهندهٔ پیامک، الگوی بدنهٔ شیء JSON را تنظیم و قالب JSON یا form-urlencoded را انتخاب کنید. متغیرهای قابل استفاده: <code>$send_to</code>، <code>$message</code>، <code>$username</code>، <code>$sender</code>، <code>$payload</code>، <code>$retry</code>، <code>$schedule_at</code>، <code>$provider_id</code> و <code>$workspace_id</code>. نشانی سرویس\u200cدهنده می\u200cتواند از <code>$account_sid</code> نیز استفاده کند. <code>$payload</code> یک شیء JSON و <code>$retry</code> یک مقدار بولی وارد می\u200cکند.</p><pre>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var20 string
+		templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(`{
   "to": "$send_to",
   "message": "$message",
   "retry": "$retry",
   "campaign": "$payload"
 }`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 114, Col: 2}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 166, Col: 2}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</pre></section><section><h2 class=\"text-lg font-semibold\">Schedule message</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Set <code>schedule_at</code> to a future RFC 3339 timestamp, such as <code>2026-12-01T09:30:00Z</code>. Avan stores the message and queues it when it is due. Omit the field to send as soon as possible.</p></section><section><h2 class=\"text-lg font-semibold\">Quick send</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>POST /api/quick-send</code> attempts delivery immediately. With <code>retry: true</code>, it makes up to three immediate attempts and queues the message for background retry if those fail. With <code>retry: false</code>, it makes one attempt and reports a provider failure. Future <code>schedule_at</code> values are scheduled instead of sent immediately.</p><p class=\"mt-2 text-sm\">It uses the same required <code>Idempotency-Key</code> header as <code>/api/send</code>. Accepted <code>202</code> responses identify the pending/scheduled message; completed sends return <code>200</code>, while a recorded failed replay returns <code>502</code>.</p></section><section><h2 class=\"text-lg font-semibold\">Message inquiry</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>GET /api/messages/&#123;id&#125;</code> returns the latest status and timestamps for a message in the API key's workspace. Statuses include <code>pending</code>, <code>scheduled</code>, <code>sent</code>, <code>delivered</code>, <code>failed</code>, and <code>read</code>. A provider integration can report delivery/read receipts using the status endpoint.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Use <code>POST /api/messages/&#123;id&#125;/status</code> with <code>&#123;&quot;status&quot;:&quot;delivered&quot;&#125;</code> or <code>&#123;&quot;status&quot;:&quot;read&quot;&#125;</code> to record a receipt. Events must follow the message lifecycle; repeated events are safe.</p></section><section><h2 class=\"text-lg font-semibold\">Interactive API reference</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Try the documented endpoints with your API key. Do not paste production keys into shared browsers.</p><div id=\"swagger-ui\" data-spec-url=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</pre></section><section><h2 class=\"text-lg font-semibold\">زمان\u200cبندی پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>schedule_at</code> را روی زمانی در آینده با قالب RFC 3339 بگذارید؛ برای نمونه <code>2026-12-01T09:30:00Z</code>. آوان پیام را ذخیره می\u200cکند و در زمان مقرر به صف می\u200cفرستد. برای ارسال در اولین فرصت، این فیلد را حذف کنید.</p></section><section><h2 class=\"text-lg font-semibold\">ارسال سریع</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">با <code>\"quick_send\": true</code> ارسال بلافاصله انجام می\u200cشود و درخواست تا پایان تلاش\u200cها و جایگزینی\u200cها منتظر می\u200cماند. ارسال موفق پاسخ <code>200</code> می\u200cدهد؛ اگر همهٔ سرویس\u200cدهنده\u200cهای مجاز ناموفق شوند، پیام ناموفق و پاسخ <code>502</code> می\u200cشود. با <code>quick_send: false</code> پیام در صف قرار می\u200cگیرد و پاسخ <code>202</code> برمی\u200cگردد.</p></section><section><h2 class=\"text-lg font-semibold\">جزئیات پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>GET /api/messages/&#123;id&#125;</code> همهٔ جزئیات پیام را برمی\u200cگرداند: سرویس\u200cدهنده و نوع آن، داده\u200cهای استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان\u200cها، شمارنده\u200cهای خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش\u200cهای ارسال همراه خطاهای ثبت\u200cشده.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">وضعیت\u200cها شامل <code>pending</code>، <code>scheduled</code>، <code>sent</code>، <code>delivered</code>، <code>failed</code> و <code>read</code> هستند. رسیدهای تحویل و خوانده\u200cشدن با اتصال فعلی سرویس\u200cدهنده ثبت می\u200cشوند؛ اطلاعات محرمانه هرگز برگردانده نمی\u200cشوند.</p></section><section><h2 class=\"text-lg font-semibold\">مرجع تعاملی API</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">مسیرهای مستندشده را با کلید API خود آزمایش کنید. کلیدهای عملیاتی را در مرورگرهای مشترک وارد نکنید.</p><div id=\"swagger-ui\" data-spec-url=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var18 string
-		templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/dashboard/developer/openapi.json?workspace-id=%d&provider-id=%d", selected.ID, selectedProvider.ID)).ResolveURL(ctx)
+		var templ_7745c5c3_Var21 string
+		templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/dashboard/developer/openapi.json?workspace-id=%d&provider-id=%d", selected.ID, selectedProvider.ID)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 133, Col: 153}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 184, Col: 153}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\"></div></section></div><link rel=\"stylesheet\" href=\"https://unpkg.com/swagger-ui-dist@5/swagger-ui.css\"><script src=\"https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js\"></script><script>\n\t\twindow.addEventListener(\"load\", () => SwaggerUIBundle({\n\t\t\turl: document.getElementById(\"swagger-ui\").dataset.specUrl,\n\t\t\tdom_id: \"#swagger-ui\",\n\t\t\tdeepLinking: true,\n\t\t\tpersistAuthorization: false,\n\t\t\tpresets: [SwaggerUIBundle.presets.apis],\n\t\t\tlayout: \"BaseLayout\"\n\t\t}));\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\"></div></section></div><link rel=\"stylesheet\" href=\"https://unpkg.com/swagger-ui-dist@5/swagger-ui.css\"><script src=\"https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js\"></script><script>\n\t\twindow.addEventListener(\"load\", () => SwaggerUIBundle({\n\t\t\turl: document.getElementById(\"swagger-ui\").dataset.specUrl,\n\t\t\tdom_id: \"#swagger-ui\",\n\t\t\tdeepLinking: true,\n\t\t\tpersistAuthorization: false,\n\t\t\tpresets: [SwaggerUIBundle.presets.apis],\n\t\t\tlayout: \"BaseLayout\"\n\t\t}));\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

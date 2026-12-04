@@ -34,14 +34,14 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"provider-form-page\"><a class=\"provider-back-link\" href=\"/dashboard/providers/\">← Back to providers</a><div class=\"provider-form-heading\"><span class=\"provider-form-icon\"><i class=\"ri-settings-3-line\" aria-hidden=\"true\"></i></span><div><span class=\"admin-eyebrow\">PROVIDER SETTINGS</span><h1>Edit provider</h1><p>Update the connection details for <strong>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"provider-form-page\"><a class=\"provider-back-link\" href=\"/dashboard/providers/\">← بازگشت به سرویس\u200cدهنده\u200cها</a><div class=\"provider-form-heading\"><span class=\"provider-form-icon\"><i class=\"ri-settings-3-line\" aria-hidden=\"true\"></i></span><div><span class=\"admin-eyebrow\">تنظیمات سرویس\u200cدهنده</span><h1>ویرایش سرویس\u200cدهنده</h1><p>جزئیات اتصال را به\u200cروزرسانی کنید برای <strong>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(provider.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 16, Col: 142}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 16, Col: 223}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -60,28 +60,28 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" method=\"POST\"><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-edit-line\" aria-hidden=\"true\"></i></span><div><h2>Provider details</h2><p>Update the display name and availability.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">Provider name</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" method=\"POST\"><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-edit-line\" aria-hidden=\"true\"></i></span><div><h2>جزئیات سرویس\u200cدهنده</h2><p>نام نمایشی و وضعیت فعال\u200cبودن را تغییر دهید.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">نام سرویس\u200cدهنده</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Input("name", "Enter provider name", provider.Name).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Input("name", "نام سرویس‌دهنده را وارد کنید", provider.Name).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"provider-field provider-channel-summary\"><span>Channel</span><strong>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"provider-field provider-channel-summary\"><span>کانال</span><strong>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(strings.ToUpper(configType))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 23, Col: 115}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 23, Col: 118}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</strong></div><div class=\"provider-field provider-field-inline\"><label for=\"enabled\">Enabled</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</strong></div><div class=\"provider-field provider-field-inline\"><label for=\"enabled\">فعال</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -89,7 +89,7 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>Disabled providers are skipped by the load balancer.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>Connection settings</h2><p>Credentials are stored with this workspace provider.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>سرویس\u200cدهنده\u200cهای غیرفعال در توزیع بار نادیده گرفته می\u200cشوند.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس\u200cدهندهٔ این فضای کاری ذخیره می\u200cشود.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -119,8 +119,13 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+		case "test":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"provider-field provider-field-wide\"><p>این سرویس\u200cدهنده فقط پیام را در آوان ذخیره می\u200cکند و هیچ درخواست خارجی نمی\u200cفرستد.</p></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-shield-check-line\" aria-hidden=\"true\"></i></span><div><h2>Provider API security</h2><p>Optional restrictions are combined with this workspace’s API security policy.</p></div></div><div class=\"provider-field provider-field-wide\"><label for=\"security_policy\">Security policy (JSON)</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-shield-check-line\" aria-hidden=\"true\"></i></span><div><h2>امنیت API سرویس\u200cدهنده</h2><p>محدودیت\u200cهای اختیاری با سیاست امنیت API این فضای کاری ترکیب می\u200cشوند.</p></div></div><div class=\"provider-field provider-field-wide\"><label for=\"security_policy\">سیاست امنیتی (JSON)</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -128,7 +133,7 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p>Use <code>ip_allowlist</code> and <code>api_key_allowlist</code>. Empty lists add no restriction.</p></div></section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">Cancel</a> <button class=\"provider-save-button\" type=\"submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>Save changes</button></div></form></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p>از این موارد استفاده کنید: <code>ip_allowlist</code> و <code>api_key_allowlist</code>. فهرست\u200cهای خالی محدودیتی اضافه نمی\u200cکنند.</p></div></section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">لغو</a> <button class=\"provider-save-button\" type=\"submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>ذخیره تغییرات</button></div></form></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

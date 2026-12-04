@@ -258,6 +258,7 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 				{Value: "2", Label: "تلگرام"},
 				{Value: "3", Label: "اسلک"},
 				{Value: "4", Label: "وب‌هوک"},
+				{Value: "5", Label: "آزمایشی"},
 			} }}
 			@components.Select("config_type", typeOptions, strconv.FormatInt(int64(input.ConfigType), 10))
 		</label>

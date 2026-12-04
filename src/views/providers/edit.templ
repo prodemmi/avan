@@ -10,22 +10,22 @@ import (
 
 templ Edit(provider sqlc.Provider, configType string, config interface{}, securityPolicy string) {
 	<div class="provider-form-page">
-		<a class="provider-back-link" href="/dashboard/providers/">← Back to providers</a>
+		<a class="provider-back-link" href="/dashboard/providers/">← بازگشت به سرویس‌دهنده‌ها</a>
 		<div class="provider-form-heading">
 			<span class="provider-form-icon"><i class="ri-settings-3-line" aria-hidden="true"></i></span>
-			<div><span class="admin-eyebrow">PROVIDER SETTINGS</span><h1>Edit provider</h1><p>Update the connection details for <strong>{ provider.Name }</strong>.</p></div>
+			<div><span class="admin-eyebrow">تنظیمات سرویس‌دهنده</span><h1>ویرایش سرویس‌دهنده</h1><p>جزئیات اتصال را به‌روزرسانی کنید برای <strong>{ provider.Name }</strong>.</p></div>
 		</div>
 		<form class="provider-config-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/edit", provider.ID)) } method="POST">
 			<section class="provider-form-card">
-				<div class="provider-form-section-heading"><span class="provider-form-step"><i class="ri-edit-line" aria-hidden="true"></i></span><div><h2>Provider details</h2><p>Update the display name and availability.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step"><i class="ri-edit-line" aria-hidden="true"></i></span><div><h2>جزئیات سرویس‌دهنده</h2><p>نام نمایشی و وضعیت فعال‌بودن را تغییر دهید.</p></div></div>
 				<div class="provider-fields">
-					<div class="provider-field"><label for="name">Provider name</label>@components.Input("name", "Enter provider name", provider.Name)</div>
-					<div class="provider-field provider-channel-summary"><span>Channel</span><strong>{ strings.ToUpper(configType) }</strong></div>
-					<div class="provider-field provider-field-inline"><label for="enabled">Enabled</label>@components.Checkbox("enabled", provider.Enabled)<p>Disabled providers are skipped by the load balancer.</p></div>
+					<div class="provider-field"><label for="name">نام سرویس‌دهنده</label>@components.Input("name", "نام سرویس‌دهنده را وارد کنید", provider.Name)</div>
+					<div class="provider-field provider-channel-summary"><span>کانال</span><strong>{ strings.ToUpper(configType) }</strong></div>
+					<div class="provider-field provider-field-inline"><label for="enabled">فعال</label>@components.Checkbox("enabled", provider.Enabled)<p>سرویس‌دهنده‌های غیرفعال در توزیع بار نادیده گرفته می‌شوند.</p></div>
 				</div>
 			</section>
 			<section class="provider-form-card">
-				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>Connection settings</h2><p>Credentials are stored with this workspace provider.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس‌دهندهٔ این فضای کاری ذخیره می‌شود.</p></div></div>
 				switch configType {
 					case "sms":
 						@edit_config_forms.SmsForm(config.(sqlc.SmsConfig))
@@ -37,19 +37,21 @@ templ Edit(provider sqlc.Provider, configType string, config interface{}, securi
 						@edit_config_forms.SlackForm(config.(sqlc.SlackConfig))
 					case "webhook":
 						@edit_config_forms.WebhookForm(config.(sqlc.WebhookConfig))
+					case "test":
+						<div class="provider-field provider-field-wide"><p>این سرویس‌دهنده فقط پیام را در آوان ذخیره می‌کند و هیچ درخواست خارجی نمی‌فرستد.</p></div>
 				}
 			</section>
 			<section class="provider-form-card">
-				<div class="provider-form-section-heading"><span class="provider-form-step"><i class="ri-shield-check-line" aria-hidden="true"></i></span><div><h2>Provider API security</h2><p>Optional restrictions are combined with this workspace’s API security policy.</p></div></div>
+				<div class="provider-form-section-heading"><span class="provider-form-step"><i class="ri-shield-check-line" aria-hidden="true"></i></span><div><h2>امنیت API سرویس‌دهنده</h2><p>محدودیت‌های اختیاری با سیاست امنیت API این فضای کاری ترکیب می‌شوند.</p></div></div>
 				<div class="provider-field provider-field-wide">
-					<label for="security_policy">Security policy (JSON)</label>
+					<label for="security_policy">سیاست امنیتی (JSON)</label>
 					@components.Textarea("security_policy", `{"ip_allowlist":["203.0.113.0/24"],"api_key_allowlist":[12]}`, securityPolicy)
-					<p>Use <code>ip_allowlist</code> and <code>api_key_allowlist</code>. Empty lists add no restriction.</p>
+					<p>از این موارد استفاده کنید: <code>ip_allowlist</code> و <code>api_key_allowlist</code>. فهرست‌های خالی محدودیتی اضافه نمی‌کنند.</p>
 				</div>
 			</section>
 			<div class="provider-form-actions">
-				<a class="provider-cancel-button" href="/dashboard/providers/">Cancel</a>
-				<button class="provider-save-button" type="submit"><i class="ri-check-line" aria-hidden="true"></i>Save changes</button>
+				<a class="provider-cancel-button" href="/dashboard/providers/">لغو</a>
+				<button class="provider-save-button" type="submit"><i class="ri-check-line" aria-hidden="true"></i>ذخیره تغییرات</button>
 			</div>
 		</form>
 	</div>

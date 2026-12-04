@@ -179,6 +179,8 @@ func messageProviderTypeLabel(configType int64) string {
 		return "اسلک"
 	case 4:
 		return "وب‌هوک"
+	case 5:
+		return "آزمایشی"
 	}
 	return "نامشخص"
 }

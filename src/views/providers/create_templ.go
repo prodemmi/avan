@@ -33,7 +33,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"provider-form-page\"><a class=\"provider-back-link\" href=\"/dashboard/providers/\">← Back to providers</a><div class=\"provider-form-heading\"><span class=\"provider-form-icon\"><i class=\"ri-plug-2-line\" aria-hidden=\"true\"></i></span><div><span class=\"admin-eyebrow\">NEW INTEGRATION</span><h1>Create provider</h1><p>Connect a service to deliver messages from this workspace.</p></div></div><form class=\"provider-config-form\" action=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"provider-form-page\"><a class=\"provider-back-link\" href=\"/dashboard/providers/\">← بازگشت به سرویس\u200cدهنده\u200cها</a><div class=\"provider-form-heading\"><span class=\"provider-form-icon\"><i class=\"ri-plug-2-line\" aria-hidden=\"true\"></i></span><div><span class=\"admin-eyebrow\">اتصال جدید</span><h1>ایجاد سرویس\u200cدهنده</h1><p>یک سرویس را برای ارسال پیام از این فضای کاری متصل کنید.</p></div></div><form class=\"provider-config-form\" action=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -72,17 +72,17 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><section class=\"provider-form-card\" data-wizard-step=\"1\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">1</span><div><h2>Choose a setup mode</h2><p>Start blank or use a documented service template.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"provider-mode\">Configuration mode</label> <select id=\"provider-mode\" aria-label=\"Configuration mode\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><section class=\"provider-form-card\" data-wizard-step=\"1\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">1</span><div><h2>روش راه\u200cاندازی را انتخاب کنید</h2><p>از پیکربندی خالی شروع کنید یا از الگوی سرویس استفاده کنید.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"provider-mode\">روش پیکربندی</label> <select id=\"provider-mode\" aria-label=\"روش پیکربندی\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if mode == "template" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<option value=\"blank\">Blank configuration</option> <option value=\"template\" selected>Use a template</option>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<option value=\"blank\">پیکربندی خالی</option> <option value=\"template\" selected>استفاده از الگو</option>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<option value=\"blank\" selected>Blank configuration</option> <option value=\"template\">Use a template</option>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<option value=\"blank\" selected>پیکربندی خالی</option> <option value=\"template\">استفاده از الگو</option>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -92,7 +92,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 			return templ_7745c5c3_Err
 		}
 		if mode == "template" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"provider-field\"><label for=\"provider-template\">Provider template</label> <select id=\"provider-template\"><option value=\"\">Choose a service</option> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"provider-field\"><label for=\"provider-template\">الگوی سرویس\u200cدهنده</label> <select id=\"provider-template\"><option value=\"\">یک سرویس انتخاب کنید</option> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -196,14 +196,14 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</p><p>Required: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</p><p>موارد لازم: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(template.RequiredFields, ", "))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 50, Col: 65}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/create.templ`, Line: 50, Col: 76}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -227,7 +227,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" target=\"_blank\" rel=\"noopener noreferrer\">Official provider documentation</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" target=\"_blank\" rel=\"noopener noreferrer\">مستندات رسمی سرویس\u200cدهنده</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -237,28 +237,33 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></section><section class=\"provider-form-card\" data-wizard-step=\"2\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>Provider details</h2><p>Name this connection and choose its channel.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">Provider name</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></section><section class=\"provider-form-card\" data-wizard-step=\"2\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>جزئیات سرویس\u200cدهنده</h2><p>برای این اتصال نام بگذارید و کانال آن را انتخاب کنید.</p></div></div><div class=\"provider-fields\"><div class=\"provider-field\"><label for=\"name\">نام سرویس\u200cدهنده</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Input("name", "Enter provider name", template.Name).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Input("name", "نام سرویس‌دهنده را وارد کنید", template.Name).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<p>Use a short name your team will recognize.</p></div><div class=\"provider-field\"><label for=\"type\">Channel</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<p>نام کوتاهی انتخاب کنید که تیمتان به\u200cراحتی تشخیص دهد.</p></div><div class=\"provider-field\"><label for=\"type\">کانال</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		options := []components.SelectOption{{Value: "sms", Label: "SMS"}, {Value: "email", Label: "Email"}, {Value: "telegram", Label: "Telegram"}, {Value: "slack", Label: "Slack"}, {Value: "webhook", Label: "Webhook"}}
+		options := []components.SelectOption{{Value: "sms", Label: "پیامک"}, {Value: "email", Label: "ایمیل"}, {Value: "telegram", Label: "تلگرام"}, {Value: "slack", Label: "اسلک"}, {Value: "webhook", Label: "وب‌هوک"}, {Value: "test", Label: "آزمایشی"}}
 		templ_7745c5c3_Err = components.Select("type", options, configType).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div><div class=\"provider-field provider-field-wide\"><p>Load balancing weights and fallback order are configured in the Load Balancing tab after the provider is created.</p></div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>Connection settings</h2><p>Enter required credentials and endpoints. Secret values are never prefilled.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div><div class=\"provider-field provider-field-wide\"><p>وزن\u200cهای توزیع بار و ترتیب جایگزینی را پس از ایجاد سرویس\u200cدهنده در زبانهٔ توزیع بار تنظیم کنید.</p></div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود و نشانی\u200cهای لازم را وارد کنید. مقادیر محرمانه هرگز از پیش نمایش داده نمی\u200cشوند.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		switch configType {
+		case "test":
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"provider-field provider-field-wide\"><p>این سرویس\u200cدهنده فقط پیام را در آوان ذخیره می\u200cکند و هیچ درخواست خارجی نمی\u200cفرستد.</p></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		case "sms":
 			templ_7745c5c3_Err = create_config_forms.SmsForm(template.URL, template.Method, template.AuthKey, template.AuthType, template.BodyEncoding, template.BodySchema).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -285,7 +290,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">Cancel</a> <button class=\"provider-cancel-button\" type=\"button\" id=\"wizard-back\">Back</button> <button class=\"provider-save-button\" type=\"button\" id=\"wizard-next\">Continue</button> <button class=\"provider-save-button\" type=\"submit\" id=\"wizard-submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>Create provider</button></div></form></div><script>\n\t\tconst modeSelect = document.getElementById(\"provider-mode\");\n\t\tconst templateSelect = document.getElementById(\"provider-template\");\n\t\tconst typeSelect = document.querySelector(\"[name=type]\");\n\t\tconst panels = [...document.querySelectorAll(\"[data-wizard-step]\")];\n\t\tconst back = document.getElementById(\"wizard-back\");\n\t\tconst next = document.getElementById(\"wizard-next\");\n\t\tconst submit = document.getElementById(\"wizard-submit\");\n\t\tlet step = 1;\n\t\tconst showStep = () => {\n\t\t\tpanels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);\n\t\t\tback.hidden = step === 1;\n\t\t\tnext.hidden = step === panels.length;\n\t\t\tsubmit.hidden = step !== panels.length;\n\t\t};\n\t\tconst openSelection = (type, mode, template) => {\n\t\t\tconst query = new URLSearchParams({ mode });\n\t\t\tif (template) query.set(\"template\", template);\n\t\t\tlocation.href = \"/dashboard/providers/create/\" + type + \"?\" + query.toString();\n\t\t};\n\t\tmodeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\ttemplateSelect?.addEventListener(\"change\", () => {\n\t\t\tconst option = templateSelect.options[templateSelect.selectedIndex];\n\t\t\tif (option?.value) openSelection(option.dataset.type, \"template\", option.value);\n\t\t});\n\t\ttypeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\tnext?.addEventListener(\"click\", () => {\n\t\t\tif (step === 1 && modeSelect.value === \"template\" && !templateSelect?.value) {\n\t\t\t\ttemplateSelect?.focus();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tstep = Math.min(step + 1, panels.length);\n\t\t\tshowStep();\n\t\t});\n\t\tback?.addEventListener(\"click\", () => { step = Math.max(step - 1, 1); showStep(); });\n\t\tshowStep();\n    </script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">لغو</a> <button class=\"provider-cancel-button\" type=\"button\" id=\"wizard-back\">بازگشت</button> <button class=\"provider-save-button\" type=\"button\" id=\"wizard-next\">ادامه</button> <button class=\"provider-save-button\" type=\"submit\" id=\"wizard-submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>ایجاد سرویس\u200cدهنده</button></div></form></div><script>\n\t\tconst modeSelect = document.getElementById(\"provider-mode\");\n\t\tconst templateSelect = document.getElementById(\"provider-template\");\n\t\tconst typeSelect = document.querySelector(\"[name=type]\");\n\t\tconst panels = [...document.querySelectorAll(\"[data-wizard-step]\")];\n\t\tconst back = document.getElementById(\"wizard-back\");\n\t\tconst next = document.getElementById(\"wizard-next\");\n\t\tconst submit = document.getElementById(\"wizard-submit\");\n\t\tlet step = 1;\n\t\tconst showStep = () => {\n\t\t\tpanels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);\n\t\t\tback.hidden = step === 1;\n\t\t\tnext.hidden = step === panels.length;\n\t\t\tsubmit.hidden = step !== panels.length;\n\t\t};\n\t\tconst openSelection = (type, mode, template) => {\n\t\t\tconst query = new URLSearchParams({ mode });\n\t\t\tif (template) query.set(\"template\", template);\n\t\t\tlocation.href = \"/dashboard/providers/create/\" + type + \"?\" + query.toString();\n\t\t};\n\t\tmodeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\ttemplateSelect?.addEventListener(\"change\", () => {\n\t\t\tconst option = templateSelect.options[templateSelect.selectedIndex];\n\t\t\tif (option?.value) openSelection(option.dataset.type, \"template\", option.value);\n\t\t});\n\t\ttypeSelect?.addEventListener(\"change\", () => openSelection(typeSelect.value, modeSelect.value, \"\"));\n\t\tnext?.addEventListener(\"click\", () => {\n\t\t\tif (step === 1 && modeSelect.value === \"template\" && !templateSelect?.value) {\n\t\t\t\ttemplateSelect?.focus();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tstep = Math.min(step + 1, panels.length);\n\t\t\tshowStep();\n\t\t});\n\t\tback?.addEventListener(\"click\", () => { step = Math.max(step - 1, 1); showStep(); });\n\t\tshowStep();\n    </script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

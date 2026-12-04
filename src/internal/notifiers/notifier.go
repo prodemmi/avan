@@ -10,12 +10,12 @@ import (
 )
 
 type Notifier struct {
-	Logger               zap.Logger
-	Config               config.Config
-	ProviderService      services.ProviderService
-	MessageService       services.MessageService
-	LoadBalancingRepo    repositories.LoadBalancingRepository
-	DeliveryAttemptRepo  repositories.DeliveryAttemptRepository
+	Logger              zap.Logger
+	Config              config.Config
+	ProviderService     services.ProviderService
+	MessageService      services.MessageService
+	LoadBalancingRepo   repositories.LoadBalancingRepository
+	DeliveryAttemptRepo repositories.DeliveryAttemptRepository
 }
 
 func (n Notifier) SendMessage(provider sqlc.Provider, message sqlc.Message) error {
@@ -30,6 +30,9 @@ func (n Notifier) SendMessage(provider sqlc.Provider, message sqlc.Message) erro
 		return n.HandleSlackNotifier(provider, message)
 	case 4:
 		return n.HandleWebhookNotifier(provider, message)
+	case 5:
+		// Test providers intentionally record the message without external delivery.
+		return nil
 	}
 	return nil
 }

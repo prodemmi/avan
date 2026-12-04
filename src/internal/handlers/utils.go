@@ -66,6 +66,8 @@ func GetConfigTypeLabel(configType int64) string {
 		return "slack"
 	case 4:
 		return "webhook"
+	case 5:
+		return "test"
 	}
 	return ""
 }

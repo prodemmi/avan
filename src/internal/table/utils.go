@@ -18,6 +18,8 @@ func GetProviderConfigType(input int64) string {
 		return "SLACK"
 	case 4:
 		return "WEBHOOK"
+	case 5:
+		return "TEST"
 	}
 
 	return "UNKNOWN"

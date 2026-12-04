@@ -90,9 +90,9 @@ templ SmsForm(config sqlc.SmsConfig) {
 			senderField.hidden = !(isPost && isForm);
 			headerAuthField.hidden = isBasic;
 			authKeyField.hidden = isBasic;
-			usernameLabel.textContent = isBasic ? "Basic Auth username (API Key SID)" : "Request username";
-			authValueLabel.textContent = isBasic ? "Basic Auth password / API key secret" : "Auth token value";
-			bodySchemaLabel.textContent = isForm ? "POST form fields (JSON object)" : "POST body template (JSON)";
+			usernameLabel.textContent = isBasic ? "نام کاربری Basic Auth (شناسه کلید API)" : "نام کاربری درخواست";
+			authValueLabel.textContent = isBasic ? "گذرواژه Basic Auth / رمز کلید API" : "مقدار توکن احراز هویت";
+			bodySchemaLabel.textContent = isForm ? "فیلدهای فرم POST (شیء JSON)" : "الگوی بدنه POST (JSON)";
 		};
 		methodSelect?.addEventListener("change", updateVisibility);
 		encodingSelect?.addEventListener("change", updateVisibility);

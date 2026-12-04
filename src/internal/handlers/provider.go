@@ -99,7 +99,7 @@ func (w ProviderHandler) Index(c *gin.Context) {
 
 func (w ProviderHandler) Create(c *gin.Context) {
 	typeParam := c.Param("type")
-	if typeParam != "sms" && typeParam != "email" && typeParam != "telegram" && typeParam != "slack" && typeParam != "webhook" {
+	if typeParam != "sms" && typeParam != "email" && typeParam != "telegram" && typeParam != "slack" && typeParam != "webhook" && typeParam != "test" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -206,7 +206,7 @@ func (w ProviderHandler) Store(c *gin.Context) {
 	body.SmsAuthUsername = optionalTrimmed(body.SmsAuthUsername)
 	body.SmsAccountSID = optionalTrimmed(body.SmsAccountSID)
 	body.SmsSender = optionalTrimmed(body.SmsSender)
-	if typeParam != "sms" && typeParam != "email" && typeParam != "telegram" && typeParam != "slack" && typeParam != "webhook" {
+	if typeParam != "sms" && typeParam != "email" && typeParam != "telegram" && typeParam != "slack" && typeParam != "webhook" && typeParam != "test" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -282,6 +282,8 @@ func (w ProviderHandler) Store(c *gin.Context) {
 			return
 		}
 		configType = 4
+	case "test":
+		configType = 5
 	}
 
 	provider, err := w.ProviderService.CreateProvider(workspaceID, ownerID, configType, strings.TrimSpace(body.Name))
@@ -366,6 +368,8 @@ func (w ProviderHandler) Edit(c *gin.Context) {
 		configType = "webhook"
 		config, configErr = w.ProviderService.GetWebhookConfig(provider.ID)
 		break
+	case 5:
+		configType = "test"
 	}
 	sendIfError(configErr)
 	securityPolicy, err := w.ProviderService.GetProviderSecurityPolicyJSON(provider.ID)

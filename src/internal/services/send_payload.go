@@ -117,7 +117,7 @@ func NormalizeSend(configType int32, req dto.SendRequest) (dto.NormalizedSend, e
 		})
 		return dto.NormalizedSend{Recipient: chatID, Content: text, Payload: string(payload)}, nil
 
-	case 3, 4:
+	case 3, 4, 5:
 		if !nonEmpty(req.Text, req.Description) {
 			return dto.NormalizedSend{}, invalid("payload requires `text` or `description`")
 		}
@@ -144,6 +144,8 @@ func ProviderTypeName(configType int32) string {
 		return "slack"
 	case 4:
 		return "webhook"
+	case 5:
+		return "test"
 	}
 	return "unknown"
 }
