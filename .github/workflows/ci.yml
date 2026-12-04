@@ -1,13 +1,13 @@
-name: CI (main)
+name: CI (dev)
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
   pull_request:
-    branches: [main]
+    branches: [dev]
 
 concurrency:
-  group: ci-main-${{ github.ref }}
+  group: ci-dev-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -44,12 +44,6 @@ jobs:
           context: ./src
           file: ./Dockerfile
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}:main
+          tags: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}:dev
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Trigger Dokploy deploy
-        if: github.event_name == 'push' && env.DOKPLOY_WEBHOOK_URL != ''
-        env:
-          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_MAIN }}
-        run: curl -fsS -X POST "$DOKPLOY_WEBHOOK_URL"

@@ -5,7 +5,7 @@
 auth.token.expire_time: 172800
 
 # Server configuration
-# Application running port (default is 9090)
+# Application running port (default is 3000)
 # Domain for the server (set to your server's domain)
 server.port: ${SERVER_PORT}
 server.domain: ${SERVER_DOMAIN}
