@@ -80,6 +80,9 @@ func ConvertToInt64(input string) (int64, error) {
 }
 
 func ConvertToInt32(input string) (int32, error) {
+	if strings.TrimSpace(input) == "" {
+		return 0, nil
+	}
 	i, err := strconv.ParseInt(input, 10, 32)
 	if err != nil {
 		errlog.Error(err)

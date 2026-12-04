@@ -1877,6 +1877,270 @@ textarea {
     margin-top: 0.5rem;
 }
 
+.admin-page {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+}
+
+.page-heading {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.page-heading h1 {
+    margin: 0.2rem 0 0;
+    color: var(--ui-text);
+    font-size: 1.55rem;
+    line-height: 1.5;
+}
+
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.admin-tab {
+    display: inline-flex;
+    min-height: 2.65rem;
+    align-items: center;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 2px solid transparent;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.admin-tab:hover,
+.admin-tab.is-active {
+    border-bottom-color: var(--avan-primary);
+    color: var(--avan-primary);
+}
+
+.admin-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: end;
+    gap: 0.8rem;
+    padding: 1rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.admin-filter-bar > label:not(.admin-check) {
+    display: grid;
+    min-width: 0;
+    gap: 0.35rem;
+    color: var(--ui-text);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.admin-filter-bar > label > input,
+.admin-filter-bar > label > select {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-filter-bar .admin-check {
+    display: flex;
+    min-height: 2.45rem;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ui-text);
+    font-size: 0.8rem;
+}
+
+.admin-filter-bar .admin-check input {
+    width: 1rem;
+    min-height: 1rem;
+    accent-color: var(--avan-primary);
+}
+
+.admin-table-wrap {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-card);
+    scrollbar-width: thin;
+}
+
+.admin-table {
+    width: 100%;
+    min-width: 48rem;
+    border-collapse: collapse;
+    color: var(--ui-text);
+    text-align: right;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--ui-border);
+    vertical-align: middle;
+}
+
+.admin-table th {
+    background: color-mix(in srgb, var(--ui-surface) 92%, var(--ui-text));
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.admin-table td {
+    font-size: 0.82rem;
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-table tbody tr:hover {
+    background: color-mix(in srgb, var(--avan-primary) 4%, var(--ui-surface));
+}
+
+.admin-table td.admin-truncate {
+    width: min(28rem, 35vw);
+    max-width: 28rem;
+}
+
+.admin-truncate strong,
+.admin-truncate span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-truncate span {
+    max-width: 26rem;
+    margin-top: 0.2rem;
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+}
+
+.admin-ltr {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: plaintext;
+}
+
+.admin-actions {
+    white-space: nowrap;
+}
+
+.admin-actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.admin-actions form + form {
+    margin-inline-start: 0.45rem;
+}
+
+.admin-link {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.3rem 0.55rem;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--avan-primary);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.admin-link:hover {
+    background: color-mix(in srgb, var(--avan-primary) 9%, var(--ui-surface));
+}
+
+.admin-link.is-danger {
+    color: var(--color-error);
+}
+
+.admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ui-surface) 90%, var(--ui-text));
+    color: var(--ui-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.admin-badge.is-success {
+    border-color: color-mix(in srgb, #2e7d32 24%, var(--ui-border));
+    background: color-mix(in srgb, #2e7d32 10%, var(--ui-surface));
+    color: #2e7d32;
+}
+
+.admin-badge.is-warning {
+    border-color: color-mix(in srgb, #ed6c02 25%, var(--ui-border));
+    background: color-mix(in srgb, #ed6c02 10%, var(--ui-surface));
+    color: #a44900;
+}
+
+.admin-badge.is-danger {
+    border-color: color-mix(in srgb, #d32f2f 25%, var(--ui-border));
+    background: color-mix(in srgb, #d32f2f 9%, var(--ui-surface));
+    color: #b42324;
+}
+
+.admin-muted {
+    color: var(--ui-muted);
+}
+
+.admin-empty {
+    padding: 2rem 1rem;
+    border: 1px dashed var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-surface);
+    color: var(--ui-muted);
+    text-align: center;
+}
+
+.settings-card > label,
+.settings-card form > label {
+    color: var(--ui-text);
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.settings-card > form:not(.settings-inline-form) {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.settings-card textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+.settings-label {
+    margin-top: 0.5rem;
+}
+
 .settings-color-options {
     display: flex;
     flex-wrap: wrap;
@@ -2148,6 +2412,26 @@ textarea {
 @media (max-width: 640px) {
     .admin-content {
         padding: 16px 12px 24px;
+    }
+
+    .page-heading {
+        align-items: flex-start;
+    }
+
+    .page-heading h1 {
+        font-size: 1.3rem;
+    }
+
+    .admin-filter-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-filter-bar > * {
+        min-width: 0;
+    }
+
+    .admin-table {
+        min-width: 42rem;
     }
 
     .dashboard-hero {

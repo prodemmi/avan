@@ -26,8 +26,10 @@ func Error(err error) {
 		return
 	}
 	_, file, line, _ := runtime.Caller(1)
+	_, callerFile, callerLine, _ := runtime.Caller(2)
 	zap.L().Error("handled error",
 		zap.Error(err),
 		zap.String("source", fmt.Sprintf("%s:%d", filepath.Base(file), line)),
+		zap.String("caller", fmt.Sprintf("%s:%d", filepath.Base(callerFile), callerLine)),
 	)
 }
