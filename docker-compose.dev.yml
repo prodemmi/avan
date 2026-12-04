@@ -37,6 +37,8 @@ services:
       timeout: 3s
       retries: 12
       start_period: 30s
+    networks:
+      = dokploy-network
 
   consumer:
     image: ghcr.io/prodemmi/avan:dev
@@ -50,7 +52,13 @@ services:
       RUNNING_MODE: consumer
     volumes:
       - consumer-logs:/var/log/avan
+    networks:
+      = dokploy-network
 
 volumes:
   server-logs:
   consumer-logs:
+
+networks:
+  dokploy-network:
+    external: true
