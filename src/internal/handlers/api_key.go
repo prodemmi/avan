@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,11 +22,13 @@ type ApiKeyHandler struct {
 func (h ApiKeyHandler) provider(c *gin.Context) (int64, string, bool) {
 	providerID, err := ConvertToInt64(c.Param("providerID"))
 	if err != nil || providerID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return 0, "", false
 	}
 	provider, err := h.ProviderService.GetProvider(providerID)
 	if err != nil || provider.WorkspaceID != GetWorkspaceIDFromContext(c) {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return 0, "", false
 	}
@@ -39,12 +42,14 @@ func (h ApiKeyHandler) Index(c *gin.Context) {
 	}
 	keys, err := h.ApiKeyService.GetApiKeys(providerID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	page := components.PageData{Route: "providers", MaxResults: int32(len(keys)), Bucket: 10}
 	base := layout.Layout(api_keys.Index(keys, providerID, providerName, page), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -56,6 +61,7 @@ func (h ApiKeyHandler) Create(c *gin.Context) {
 	}
 	base := layout.Layout(api_keys.Create(providerID, providerName), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -74,11 +80,13 @@ func (h ApiKeyHandler) Store(c *gin.Context) {
 	expireAt := expiryFromOption(c.PostForm("expire_at"))
 	token, err := h.ApiKeyService.CreateToken()
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	created, err := h.ApiKeyService.CreateApiKey(providerID, GetUserIDFromContext(c), name, token, expireAt)
 	if err != nil || !created {
+		errlog.Error(err)
 		if err == nil {
 			err = fmt.Errorf("could not create API key")
 		}
@@ -88,6 +96,7 @@ func (h ApiKeyHandler) Store(c *gin.Context) {
 	}
 	base := layout.Layout(api_keys.Created(providerID, providerName, name, token), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -99,10 +108,12 @@ func (h ApiKeyHandler) Delete(c *gin.Context) {
 	}
 	keyID, err := ConvertToInt64(c.Param("id"))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	if err := h.ApiKeyService.DeleteApiKey(keyID, providerID); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}

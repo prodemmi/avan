@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	"go.uber.org/zap"
 )
 
@@ -23,6 +24,7 @@ type WorkspaceService struct {
 func (w WorkspaceService) GetWorkspaces(ctx context.Context, ownerID int64) ([]sqlc.Workspace, error) {
 	isAdmin, err := w.Repo.Base.IsConfiguredAdmin(ctx, ownerID)
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	if isAdmin {
@@ -43,11 +45,13 @@ func (w WorkspaceService) CreateWorkspace(name string, ownerID int64) (bool, err
 	workspace, err := w.GetWorkspaceByName(ctx, name)
 	fmt.Println(workspace, err)
 	if err != nil {
+		errlog.Error(err)
 		return false, err
 	}
 
 	w.SettingService.CreateDefaultSettings(workspace.ID)
 	if err := w.SettingService.UserService.EnsureDefaultRoles(ctx, workspace.ID); err != nil {
+		errlog.Error(err)
 		return false, err
 	}
 
@@ -112,6 +116,7 @@ func (w WorkspaceService) GetAPISecurityPolicy(workspaceID int64) (SecurityPolic
 		return SecurityPolicy{}, nil
 	}
 	if err != nil {
+		errlog.Error(err)
 		return SecurityPolicy{}, err
 	}
 	if setting.Value == nil {
@@ -135,12 +140,14 @@ func (w WorkspaceService) CreateDefaultWorkspace() {
 
 	_, err = w.CreateWorkspace(defaultName, 1)
 	if err != nil {
+		errlog.Error(err)
 		logError(err)
 		return
 	}
 
 	err = w.SetDefaultWorkspace(1, 1)
 	if err != nil {
+		errlog.Error(err)
 		logError(err)
 		return
 	}
@@ -160,11 +167,13 @@ func (w WorkspaceService) GetWorkspaceByToken(token string) (sqlc.Workspace, err
 func (w WorkspaceService) GetPrimaryColor(ownerID int64) (string, error) {
 	workspace, err := w.GetDefaultWorkspace(ownerID)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 
 	setting, err := w.SettingService.GetSetting(workspace.ID, "primary-color")
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 
@@ -177,11 +186,13 @@ func (w WorkspaceService) GetPrimaryColor(ownerID int64) (string, error) {
 func (w WorkspaceService) GetTheme(ownerID int64) (string, error) {
 	workspace, err := w.GetDefaultWorkspace(ownerID)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 
 	setting, err := w.SettingService.GetSetting(workspace.ID, "theme")
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 

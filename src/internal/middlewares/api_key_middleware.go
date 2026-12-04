@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	errlog "avan/internal/errorlog"
 	"avan/internal/services"
 	"context"
 	"github.com/gin-gonic/gin"
@@ -18,12 +19,14 @@ func ApiKeyMiddleware(apiKeyService services.ApiKeyService, providerService serv
 
 		apiKey, err := apiKeyService.ValidateApiKey(tokenString)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 			return
 		}
 
 		provider, err := providerService.GetProvider(apiKey.ProviderID)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 			return
 		}
@@ -33,11 +36,13 @@ func ApiKeyMiddleware(apiKeyService services.ApiKeyService, providerService serv
 		}
 		workspace, err := workspaceService.GetWorkspace(provider.WorkspaceID)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 			return
 		}
 		policy, err := workspaceService.GetAPISecurityPolicy(workspace.ID)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "workspace security policy is invalid or unavailable"})
 			return
 		}

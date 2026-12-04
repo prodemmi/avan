@@ -11,6 +11,7 @@ import (
 	"errors"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	goredis "github.com/redis/go-redis/v9"
 )
 
@@ -46,6 +47,7 @@ func (w MessageService) GetMessageDetail(messageID, workspaceID int64) (sqlc.Get
 	ctx := context.Background()
 	message, err := w.Repo.GetMessageDetail(ctx, messageID, workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		return message, nil, err
 	}
 	attempts, err := w.DeliveryAttemptRepo.List(ctx, messageID)
@@ -66,12 +68,14 @@ func (w MessageService) GetProvidersStats(workspaceID, ownerID int64) (map[strin
 	return w.MessageProvidersStatsCache.GetOrSet(key, time.Second*5, func() (map[string]sqlc.GetProviderStatsPostgresqlRow, error) {
 		providers, err := w.ProviderService.GetProviders(workspaceID, ownerID)
 		if err != nil {
+			errlog.Error(err)
 			return nil, err
 		}
 		data := make(map[string]sqlc.GetProviderStatsPostgresqlRow)
 		for _, provider := range providers {
 			result, err := w.Repo.GetProviderStats(ctx, workspaceID, provider.ID)
 			if err != nil {
+				errlog.Error(err)
 				return nil, err
 			}
 			data[provider.Name] = result
@@ -86,12 +90,14 @@ func (w MessageService) GetTimeDistribution(workspaceID, ownerID int64, startDat
 	return w.MessageTimeDistributionCache.GetOrSet(key, time.Second*5, func() (map[string][]sqlc.GetTimeDistributionPostgresqlRow, error) {
 		providers, err := w.ProviderService.GetProviders(workspaceID, ownerID)
 		if err != nil {
+			errlog.Error(err)
 			return nil, err
 		}
 		data := make(map[string][]sqlc.GetTimeDistributionPostgresqlRow)
 		for _, provider := range providers {
 			result, err := w.Repo.GetTimeDistribution(ctx, workspaceID, provider.ID, startDate, endDate)
 			if err != nil {
+				errlog.Error(err)
 				return nil, err
 			}
 			data[provider.Name] = result
@@ -122,6 +128,7 @@ func (w MessageService) CreateIdempotentMessage(input dto.CreateMessageInput) (s
 
 	message, created, err := w.Repo.CreateIdempotentMessage(context.Background(), params)
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.Message{}, false, err
 	}
 	if !created {
@@ -138,12 +145,14 @@ func (w MessageService) CreateIdempotentMessage(input dto.CreateMessageInput) (s
 func (w MessageService) ProduceMessage(input dto.CreateMessageInput) (sqlc.Message, bool, error) {
 	message, created, err := w.CreateIdempotentMessage(input)
 	if err != nil {
+		errlog.Error(err)
 		return message, false, err
 	}
 	if !created || message.ScheduleAt != nil {
 		return message, created, nil
 	}
 	if err := w.EnqueueMessage(message); err != nil {
+		errlog.Error(err)
 		_ = w.MarkMessageAsError(message.ID)
 		return message, true, err
 	}
@@ -153,6 +162,7 @@ func (w MessageService) ProduceMessage(input dto.CreateMessageInput) (sqlc.Messa
 func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 	tx, err := w.Repo.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
@@ -166,6 +176,7 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 		LIMIT 10
 		FOR UPDATE SKIP LOCKED`)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	var due []sqlc.Message
@@ -178,24 +189,29 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 			&message.Title, &message.QuickSend, &message.ApiKeyID, &message.QueuedAt, &message.DeliveredAt,
 			&message.FailedAt, &message.ErrorCount, &message.FallbackProviderCount,
 		); err != nil {
+			errlog.Error(err)
 			rows.Close()
 			return err
 		}
 		due = append(due, message)
 	}
 	if err := rows.Err(); err != nil {
+		errlog.Error(err)
 		rows.Close()
 		return err
 	}
 	if err := rows.Close(); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	for _, message := range due {
 		// ponytail: Postgres and Redis cannot commit atomically; a crash after XAdd can duplicate this send. Use an outbox if exactly-once delivery is required.
 		if err := w.EnqueueMessage(message); err != nil {
+			errlog.Error(err)
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE messages SET schedule_at = NULL, queued_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1`, message.ID); err != nil {
+			errlog.Error(err)
 			return err
 		}
 	}
@@ -205,6 +221,7 @@ func (w MessageService) EnqueueDueScheduledMessages(ctx context.Context) error {
 func (w MessageService) ProduceMessageDirectly(messageID int64) error {
 	message, err := w.GetMessage(messageID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	return w.EnqueueMessage(message)
@@ -213,6 +230,7 @@ func (w MessageService) ProduceMessageDirectly(messageID int64) error {
 func (w MessageService) EnqueueMessage(message sqlc.Message) error {
 	payload, err := json.Marshal(message)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	return w.Repo.Base.Redis.Client().XAdd(context.Background(), &goredis.XAddArgs{

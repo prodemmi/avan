@@ -1,12 +1,13 @@
 package db
 
 import (
+	errlog "avan/internal/errorlog"
+	"avan/internal/security"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
 	"github.com/pressly/goose/v3"
-	"avan/internal/security"
 	"go.uber.org/zap"
 	"os"
 	"path/filepath"
@@ -20,17 +21,20 @@ func postgresMigrationsPath() string {
 
 func MigratePostgres(logger zap.Logger, db *sql.DB) {
 	if err := goose.SetDialect("postgres"); err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to set migration dialect", zap.Error(err))
 	}
 
 	path := postgresMigrationsPath()
 	version, err := goose.GetDBVersion(db)
 	if err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to read migration version", zap.Error(err))
 		return
 	}
 	if version < 8 {
 		if err := goose.UpTo(db, path, 8); err != nil {
+			errlog.Error(err)
 			logger.Fatal("failed to apply schema migration 008", zap.Error(err))
 			return
 		}
@@ -38,23 +42,28 @@ func MigratePostgres(logger zap.Logger, db *sql.DB) {
 	}
 	if version < 9 {
 		if err := backfillLegacyAPIKeys(db); err != nil {
+			errlog.Error(err)
 			logger.Fatal("failed to hash legacy API keys", zap.Error(err))
 			return
 		}
 		if err := encryptLegacyProviderSecrets(db); err != nil {
+			errlog.Error(err)
 			logger.Fatal("failed to encrypt provider credentials", zap.Error(err))
 			return
 		}
 		if err := goose.UpTo(db, path, 9); err != nil {
+			errlog.Error(err)
 			logger.Fatal("failed to apply schema migration 009", zap.Error(err))
 			return
 		}
 	}
 	if err := goose.Up(db, path); err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to migrate", zap.Error(err))
 		return
 	}
 	if err := encryptLegacyProviderSecrets(db); err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to encrypt provider credentials", zap.Error(err))
 	}
 }
@@ -62,6 +71,7 @@ func MigratePostgres(logger zap.Logger, db *sql.DB) {
 func backfillLegacyAPIKeys(db *sql.DB) error {
 	rows, err := db.Query(`SELECT id, api_key FROM api_keys WHERE key_hash IS NULL OR key_prefix IS NULL OR key_last4 IS NULL`)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	type legacyKey struct {
@@ -72,16 +82,19 @@ func backfillLegacyAPIKeys(db *sql.DB) error {
 	for rows.Next() {
 		var item legacyKey
 		if err := rows.Scan(&item.id, &item.token); err != nil {
+			errlog.Error(err)
 			rows.Close()
 			return err
 		}
 		keys = append(keys, item)
 	}
 	if err := rows.Err(); err != nil {
+		errlog.Error(err)
 		rows.Close()
 		return err
 	}
 	if err := rows.Close(); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if len(keys) == 0 {
@@ -90,6 +103,7 @@ func backfillLegacyAPIKeys(db *sql.DB) error {
 
 	tx, err := db.Begin()
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
@@ -107,6 +121,7 @@ func backfillLegacyAPIKeys(db *sql.DB) error {
 			last4 = last4[len(last4)-4:]
 		}
 		if _, err := tx.Exec(`UPDATE api_keys SET key_hash = $1, key_prefix = $2, key_last4 = $3 WHERE id = $4`, hex.EncodeToString(hash[:]), prefix, last4, item.id); err != nil {
+			errlog.Error(err)
 			return err
 		}
 	}
@@ -121,6 +136,7 @@ func encryptLegacyProviderSecrets(db *sql.DB) error {
 			query := "SELECT COUNT(*) FROM " + field.table + " WHERE " + field.column + " IS NOT NULL AND " + field.column + " <> '' AND " + field.column + " NOT LIKE 'enc:v%'"
 			var columnCount int64
 			if err := db.QueryRow(query).Scan(&columnCount); err != nil {
+				errlog.Error(err)
 				return err
 			}
 			count += columnCount
@@ -136,6 +152,7 @@ func encryptLegacyProviderSecrets(db *sql.DB) error {
 
 	tx, err := db.Begin()
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
@@ -143,6 +160,7 @@ func encryptLegacyProviderSecrets(db *sql.DB) error {
 		query := "SELECT id, " + field.column + " FROM " + field.table + " WHERE " + field.column + " IS NOT NULL AND " + field.column + " <> '' AND " + field.column + " NOT LIKE 'enc:v%'"
 		rows, err := tx.Query(query)
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		type secretRow struct {
@@ -153,25 +171,30 @@ func encryptLegacyProviderSecrets(db *sql.DB) error {
 		for rows.Next() {
 			var item secretRow
 			if err := rows.Scan(&item.id, &item.value); err != nil {
+				errlog.Error(err)
 				rows.Close()
 				return err
 			}
 			values = append(values, item)
 		}
 		if err := rows.Err(); err != nil {
+			errlog.Error(err)
 			rows.Close()
 			return err
 		}
 		if err := rows.Close(); err != nil {
+			errlog.Error(err)
 			return err
 		}
 		for _, item := range values {
 			ciphertext, err := keyring.Encrypt(item.value)
 			if err != nil {
+				errlog.Error(err)
 				return err
 			}
 			update := "UPDATE " + field.table + " SET " + field.column + " = $1 WHERE id = $2"
 			if _, err := tx.Exec(update, ciphertext, item.id); err != nil {
+				errlog.Error(err)
 				return err
 			}
 		}
@@ -202,6 +225,7 @@ func encryptSecretColumn(value *string) (*string, error) {
 	}
 	ciphertext, err := security.EncryptProviderSecret(*value)
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	return &ciphertext, nil
@@ -213,6 +237,7 @@ func decryptSecretColumn(value *string) error {
 	}
 	plaintext, err := security.DecryptProviderSecret(*value)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	*value = plaintext

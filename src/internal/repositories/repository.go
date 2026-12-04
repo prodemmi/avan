@@ -3,6 +3,7 @@ package repositories
 import (
 	"avan/internal/config"
 	"avan/internal/db"
+	errlog "avan/internal/errorlog"
 	"avan/internal/redis"
 	"context"
 	"fmt"
@@ -36,6 +37,7 @@ func (r Repository) GetServiceURL() string {
 func (r Repository) HashPassword(password string) string {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
+		errlog.Error(err)
 		r.Logger.Error("failed to hash password", zap.String("event", "hash_password"))
 	}
 	return string(hashedPassword)

@@ -10,6 +10,7 @@ import (
 	"net/mail"
 	"strings"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,11 +22,13 @@ func (w UserHandler) Index(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	userList, err := w.UserService.GetUsers(c.Request.Context(), workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	roleList, err := w.UserService.GetRoles(c.Request.Context(), workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
@@ -35,6 +38,7 @@ func (w UserHandler) Index(c *gin.Context) {
 	for _, workspace := range workspaceList {
 		allowed, err := w.UserService.HasPermission(c.Request.Context(), workspace.ID, GetUserIDFromContext(c), "users.manage")
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithError(http.StatusInternalServerError, err)
 			return
 		}
@@ -47,6 +51,7 @@ func (w UserHandler) Index(c *gin.Context) {
 	for _, workspace := range workspaceList {
 		roles, err := w.UserService.GetRoles(c.Request.Context(), workspace.ID)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithError(http.StatusInternalServerError, err)
 			return
 		}
@@ -62,6 +67,7 @@ func (w UserHandler) Index(c *gin.Context) {
 		if !member.IsSuper {
 			assigned, err := w.UserService.UserWorkspaceRoles(c.Request.Context(), user.ID)
 			if err != nil {
+				errlog.Error(err)
 				c.AbortWithError(http.StatusInternalServerError, err)
 				return
 			}
@@ -83,6 +89,7 @@ func (w UserHandler) Index(c *gin.Context) {
 	page := users.Index(members, roleList)
 	base := layout.Layout(page, "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -99,6 +106,7 @@ func (w UserHandler) SaveRole(c *gin.Context) {
 		var err error
 		roleID, err = ConvertToInt64(id)
 		if err != nil || roleID <= 0 {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
@@ -121,6 +129,7 @@ func (w UserHandler) SaveRole(c *gin.Context) {
 		return
 	}
 	if err := w.UserService.SaveRole(c.Request.Context(), workspaceID, roleID, name, permissions); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -131,10 +140,12 @@ func (w UserHandler) SaveRole(c *gin.Context) {
 func (w UserHandler) DeleteRole(c *gin.Context) {
 	roleID, err := ConvertToInt64(c.Param("id"))
 	if err != nil || roleID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 	if err := w.UserService.DeleteRole(c.Request.Context(), GetWorkspaceIDFromContext(c), roleID); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -146,6 +157,7 @@ func (w UserHandler) AssignRole(c *gin.Context) {
 	userID, err := ConvertToInt64(c.Param("id"))
 	roleID, roleErr := ConvertToInt64(c.PostForm("role_id"))
 	if err != nil || roleErr != nil || userID <= 0 || roleID < 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
@@ -154,6 +166,7 @@ func (w UserHandler) AssignRole(c *gin.Context) {
 		return
 	}
 	if err := w.UserService.AssignRole(c.Request.Context(), GetWorkspaceIDFromContext(c), userID, roleID); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -169,6 +182,7 @@ func (w UserHandler) userIsSuperAdmin(c *gin.Context, userID int64) bool {
 func (w UserHandler) userInWorkspace(c *gin.Context, userID int64) bool {
 	users, err := w.UserService.GetUsers(c.Request.Context(), GetWorkspaceIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		return false
 	}
 	for _, user := range users {
@@ -182,6 +196,7 @@ func (w UserHandler) userInWorkspace(c *gin.Context, userID int64) bool {
 func (w UserHandler) Update(c *gin.Context) {
 	userID, err := ConvertToInt64(c.Param("id"))
 	if err != nil || userID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
@@ -199,6 +214,7 @@ func (w UserHandler) Update(c *gin.Context) {
 		return
 	}
 	if err := w.UserService.UpdateUser(c.Request.Context(), userID, name, email, password); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -209,6 +225,7 @@ func (w UserHandler) Update(c *gin.Context) {
 func (w UserHandler) Delete(c *gin.Context) {
 	userID, err := ConvertToInt64(c.Param("id"))
 	if err != nil || userID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
@@ -217,6 +234,7 @@ func (w UserHandler) Delete(c *gin.Context) {
 		return
 	}
 	if err := w.UserService.DeleteUser(c.Request.Context(), userID); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -227,6 +245,7 @@ func (w UserHandler) Delete(c *gin.Context) {
 func (w UserHandler) AssignWorkspaces(c *gin.Context) {
 	userID, err := ConvertToInt64(c.Param("id"))
 	if err != nil || userID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
@@ -245,6 +264,7 @@ func (w UserHandler) AssignWorkspaces(c *gin.Context) {
 	for _, workspace := range workspaces {
 		canManage, err := w.UserService.HasPermission(c.Request.Context(), workspace.ID, GetUserIDFromContext(c), "users.manage")
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
@@ -257,17 +277,20 @@ func (w UserHandler) AssignWorkspaces(c *gin.Context) {
 	for _, rawID := range c.PostFormArray("workspace_ids") {
 		workspaceID, err := ConvertToInt64(rawID)
 		if err != nil || !allowed[workspaceID] {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
 		roleID, err := ConvertToInt64(c.PostForm(fmt.Sprintf("role_%d", workspaceID)))
 		if err != nil || roleID <= 0 {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
 		assignments[workspaceID] = roleID
 	}
 	if err := w.UserService.AssignWorkspaces(c.Request.Context(), userID, workspaceIDs, assignments); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Index(c)
 		return
@@ -281,12 +304,14 @@ func (w UserHandler) Store(c *gin.Context) {
 	password := c.PostForm("password")
 	roleID, err := ConvertToInt64(c.PostForm("role_id"))
 	if name == "" || len(name) > 50 || email == "" || len(email) > 50 || len(password) < 8 || roleID <= 0 || err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, "Enter a name, email, password of at least 8 characters, and role")
 		w.Index(c)
 		return
 	}
 	err = w.UserService.CreateWorkspaceUser(c.Request.Context(), GetWorkspaceIDFromContext(c), name, email, password, roleID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, fmt.Sprint(err))
 		w.Index(c)
 		return

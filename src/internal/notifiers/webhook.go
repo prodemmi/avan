@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 )
 
 type WebhookMessage struct {
@@ -17,6 +18,7 @@ func (n Notifier) HandleWebhookNotifier(provider sqlc.Provider, message sqlc.Mes
 	// دریافت تنظیمات Webhook از ProviderService
 	webhookConfig, err := n.ProviderService.GetWebhookConfig(provider.ID)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to get webhook config: %w", err)
 	}
 
@@ -28,12 +30,14 @@ func (n Notifier) HandleWebhookNotifier(provider sqlc.Provider, message sqlc.Mes
 	// تبدیل پیام به فرمت JSON
 	payload, err := json.Marshal(webhookMessage)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to marshal webhook message: %w", err)
 	}
 
 	// ارسال درخواست HTTP به Webhook
 	req, err := http.NewRequest("POST", webhookConfig.Url, bytes.NewBuffer(payload))
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -42,6 +46,7 @@ func (n Notifier) HandleWebhookNotifier(provider sqlc.Provider, message sqlc.Mes
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to send message to webhook: %w", err)
 	}
 	defer resp.Body.Close()

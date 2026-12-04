@@ -5,6 +5,7 @@ import (
 	"avan/views/auth"
 	"net/http"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,6 +17,7 @@ func (w AuthHandler) LoginPage(c *gin.Context) {
 	base := auth.Login("/auth/login")
 	err := base.Render(c.Request.Context(), c.Writer)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -27,6 +29,7 @@ func (w AuthHandler) Login(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	if err := c.Bind(&body); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.LoginPage(c)
 		return
@@ -34,6 +37,7 @@ func (w AuthHandler) Login(c *gin.Context) {
 
 	user, err := w.AuthService.LoginUser(ctx, body.Email, body.Password)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.LoginPage(c)
 		return
@@ -41,6 +45,7 @@ func (w AuthHandler) Login(c *gin.Context) {
 
 	token, err := w.AuthService.GenerateJWT(user.ID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.LoginPage(c)
 		return

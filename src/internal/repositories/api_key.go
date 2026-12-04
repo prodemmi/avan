@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"context"
 	"time"
 )
@@ -31,6 +32,7 @@ func (w ApiKeyRepository) CreateApiKey(ctx context.Context, providerID, ownerID 
 		KeyLast4:   keyLast4,
 		ExpireAt:   expireAt,
 	}); err != nil {
+		errlog.Error(err)
 		return false, err
 	}
 	return true, nil

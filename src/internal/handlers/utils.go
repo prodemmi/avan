@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"context"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -72,6 +73,7 @@ func GetConfigTypeLabel(configType int64) string {
 func ConvertToInt64(input string) (int64, error) {
 	i, err := strconv.ParseInt(input, 10, 64)
 	if err != nil {
+		errlog.Error(err)
 		return 0, err
 	}
 	return i, nil
@@ -80,6 +82,7 @@ func ConvertToInt64(input string) (int64, error) {
 func ConvertToInt32(input string) (int32, error) {
 	i, err := strconv.ParseInt(input, 10, 32)
 	if err != nil {
+		errlog.Error(err)
 		return 0, err
 	}
 	return int32(i), nil

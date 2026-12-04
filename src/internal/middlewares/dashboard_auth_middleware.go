@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -24,6 +25,7 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 
 		token, claims, err := authService.ParseJWT(tokenString)
 		if err != nil || !token.Valid {
+			errlog.Error(err)
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			c.Abort()
 			return
@@ -39,11 +41,13 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 		ctx := c.Request.Context()
 		workspaces, err := workspaceService.GetWorkspaces(ctx, int64(userID))
 		if err != nil || len(workspaces) == 0 {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
 		workspace, err := workspaceService.GetDefaultWorkspace(int64(userID))
 		if err != nil {
+			errlog.Error(err)
 			workspace = workspaces[0]
 		}
 		if cookie, cookieErr := c.Cookie("workspace_id"); cookieErr == nil {
@@ -64,6 +68,7 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 		setting := func(key, fallback string) (string, error) {
 			value, err := workspaceService.SettingService.GetSetting(workspace.ID, key)
 			if err != nil {
+				errlog.Error(err)
 				return "", err
 			}
 			if value.Value == nil || *value.Value == "" {
@@ -73,6 +78,7 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 		}
 		primaryColor, err := setting("primary-color", "#780C28")
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
@@ -82,6 +88,7 @@ func AuthMiddleware(authService services.AuthService, workspaceService services.
 
 		theme, err := setting("theme", "auto")
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}

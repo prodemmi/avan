@@ -3,6 +3,7 @@ package db
 import (
 	"avan/internal/config"
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"database/sql"
 	"fmt"
 	_ "github.com/lib/pq"
@@ -31,10 +32,12 @@ func NewDatabase(config config.Config, logger zap.Logger) Database {
 
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to open the database", zap.Error(err))
 	}
 
 	if err := db.Ping(); err != nil {
+		errlog.Error(err)
 		logger.Fatal("database connection failed", zap.Error(err))
 	}
 

@@ -7,10 +7,34 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	errlog "avan/internal/errorlog"
 )
 
 type MessageRepository struct {
 	Base Repository
+}
+
+func nullableMessageContent(value *string) sql.NullString {
+	if value == nil {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: *value, Valid: true}
+}
+
+func nullableMessageStatus(value *int16) *int64 {
+	if value == nil {
+		return nil
+	}
+	status := int64(*value)
+	return &status
+}
+
+func nullableProviderID(value *int64) sql.NullInt64 {
+	if value == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: *value, Valid: true}
 }
 
 func listParams(f dto.MessageListFilters) sqlc.ListMessagesPostgresqlParams {
@@ -21,9 +45,9 @@ func listParams(f dto.MessageListFilters) sqlc.ListMessagesPostgresqlParams {
 	return sqlc.ListMessagesPostgresqlParams{
 		WorkspaceID:  f.WorkspaceID,
 		Recipient:    f.Recipient,
-		Content:      f.Content,
-		Status:       f.Status,
-		ProviderID:   f.ProviderID,
+		Content:      nullableMessageContent(f.Content),
+		Status:       nullableMessageStatus(f.Status),
+		ProviderID:   nullableProviderID(f.ProviderID),
 		HasErrors:    f.HasErrors,
 		UsedFallback: f.UsedFallback,
 		FromTime:     f.From,
@@ -37,9 +61,9 @@ func countParams(f dto.MessageListFilters) sqlc.MessageCountPostgresqlParams {
 	return sqlc.MessageCountPostgresqlParams{
 		WorkspaceID:  f.WorkspaceID,
 		Recipient:    f.Recipient,
-		Content:      f.Content,
-		Status:       f.Status,
-		ProviderID:   f.ProviderID,
+		Content:      nullableMessageContent(f.Content),
+		Status:       nullableMessageStatus(f.Status),
+		ProviderID:   nullableProviderID(f.ProviderID),
 		HasErrors:    f.HasErrors,
 		UsedFallback: f.UsedFallback,
 		FromTime:     f.From,
@@ -48,11 +72,19 @@ func countParams(f dto.MessageListFilters) sqlc.MessageCountPostgresqlParams {
 }
 
 func (w MessageRepository) ListMessages(ctx context.Context, filters dto.MessageListFilters) ([]sqlc.Message, error) {
-	return w.Base.DB.Queries.ListMessagesPostgresql(ctx, listParams(filters))
+	messages, err := w.Base.DB.Queries.ListMessagesPostgresql(ctx, listParams(filters))
+	if err != nil {
+		errlog.Error(err)
+	}
+	return messages, err
 }
 
 func (w MessageRepository) MessageCount(ctx context.Context, filters dto.MessageListFilters) (int64, error) {
-	return w.Base.DB.Queries.MessageCountPostgresql(ctx, countParams(filters))
+	count, err := w.Base.DB.Queries.MessageCountPostgresql(ctx, countParams(filters))
+	if err != nil {
+		errlog.Error(err)
+	}
+	return count, err
 }
 
 func (w MessageRepository) CreateIdempotentMessage(ctx context.Context, params sqlc.CreateIdempotentMessagePostgresqlParams) (sqlc.Message, bool, error) {

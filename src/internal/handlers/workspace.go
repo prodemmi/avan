@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,6 +20,7 @@ func (w WorkspaceHandler) Index(c *gin.Context) {
 	userID := GetUserIDFromContext(c)
 	_workspaces, err := w.WorkspaceService.GetWorkspaces(c.Request.Context(), userID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
@@ -38,6 +40,7 @@ func (w WorkspaceHandler) Index(c *gin.Context) {
 	base := layout.Layout(defaultContent, "", items)
 	err = base.Render(c.Request.Context(), c.Writer)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -48,6 +51,7 @@ func (w WorkspaceHandler) Create(c *gin.Context) {
 	base := layout.Layout(defaultContent, "", nil)
 	err := base.Render(c.Request.Context(), c.Writer)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -55,6 +59,7 @@ func (w WorkspaceHandler) Create(c *gin.Context) {
 func (w WorkspaceHandler) Edit(c *gin.Context) {
 	sendError := func(err error) {
 		if err != nil {
+			errlog.Error(err)
 			c = ContextWithError(c, err.Error())
 			_ = c.AbortWithError(http.StatusInternalServerError, err)
 		}
@@ -74,6 +79,7 @@ func (w WorkspaceHandler) Edit(c *gin.Context) {
 	workspace, err := w.WorkspaceService.GetWorkspace(workspaceID)
 	sendError(err)
 	if err != nil || workspace.OwnerID != GetUserIDFromContext(c) {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -93,12 +99,14 @@ func (w WorkspaceHandler) Update(c *gin.Context) {
 
 	sendError := func(err error) {
 		if err != nil {
+			errlog.Error(err)
 			c = ContextWithError(c, err.Error())
 			w.Create(c)
 		}
 	}
 
 	if err := c.Bind(&body); err != nil {
+		errlog.Error(err)
 		sendError(err)
 		return
 	}
@@ -112,11 +120,13 @@ func (w WorkspaceHandler) Update(c *gin.Context) {
 	// Convert the workspace ID from string to int64
 	workspaceID, err := ConvertToInt64(workspaceIDParam)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 	workspace, err := w.WorkspaceService.GetWorkspace(workspaceID)
 	if err != nil || workspace.OwnerID != GetUserIDFromContext(c) {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -137,6 +147,7 @@ func (w WorkspaceHandler) Store(c *gin.Context) {
 		Name string `form:"name"`
 	}
 	if err := c.Bind(&body); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Create(c)
 		return
@@ -144,6 +155,7 @@ func (w WorkspaceHandler) Store(c *gin.Context) {
 	ownerID := GetUserIDFromContext(c)
 	_, err := w.WorkspaceService.CreateWorkspace(body.Name, ownerID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Create(c)
 		return
@@ -162,18 +174,21 @@ func (w WorkspaceHandler) SetDefault(c *gin.Context) {
 	workspaceID, err := ConvertToInt64(workspaceIDParam)
 	ownerID := GetUserIDFromContext(c)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		c.Redirect(http.StatusFound, "/dashboard/workspaces")
 		return
 	}
 	workspace, err := w.WorkspaceService.GetWorkspace(workspaceID)
 	if err != nil || workspace.OwnerID != ownerID {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 
 	err = w.WorkspaceService.SetDefaultWorkspace(workspaceID, ownerID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 	}
 
@@ -189,16 +204,19 @@ func (w WorkspaceHandler) Delete(c *gin.Context) {
 
 	workspaceID, err := ConvertToInt64(workspaceIDParam)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 	workspace, err := w.WorkspaceService.GetWorkspace(workspaceID)
 	if err != nil || workspace.OwnerID != GetUserIDFromContext(c) {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	err = w.WorkspaceService.DeleteWorkspace(workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 	}
 

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -22,22 +23,26 @@ func (h LoadBalancingHandler) Index(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	groups, err := h.LoadBalancingService.List(workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	providerList, err := h.ProviderService.GetProviders(workspaceID, GetUserIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	health, err := h.LoadBalancingService.Health()
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	page := components.PageData{Route: "providers", MaxResults: int32(len(groups)), Bucket: 10}
 	base := layout.Layout(providers.LoadBalancing(groups, providerList, health, page), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -57,6 +62,7 @@ func (h LoadBalancingHandler) Create(c *gin.Context) {
 	}
 	base := layout.Layout(providers.LoadBalancingForm(nil, group, providerList), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -65,11 +71,13 @@ func (h LoadBalancingHandler) Edit(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	id, err := ConvertToInt64(c.Param("id"))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	group, err := h.LoadBalancingService.Get(workspaceID, id)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -97,6 +105,7 @@ func (h LoadBalancingHandler) Edit(c *gin.Context) {
 	}
 	base := layout.Layout(providers.LoadBalancingForm(&group, input, providerList), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -109,6 +118,7 @@ func (h LoadBalancingHandler) Store(c *gin.Context) {
 		return
 	}
 	if _, err := h.LoadBalancingService.Create(workspaceID, input.AppID, input); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		h.Create(c)
 		return
@@ -120,6 +130,7 @@ func (h LoadBalancingHandler) Update(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	id, err := ConvertToInt64(c.Param("id"))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -129,6 +140,7 @@ func (h LoadBalancingHandler) Update(c *gin.Context) {
 		return
 	}
 	if _, err := h.LoadBalancingService.Update(workspaceID, id, input); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		h.Edit(c)
 		return
@@ -140,10 +152,12 @@ func (h LoadBalancingHandler) Delete(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	id, err := ConvertToInt64(c.Param("id"))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	if err := h.LoadBalancingService.Delete(workspaceID, id); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
@@ -153,6 +167,7 @@ func (h LoadBalancingHandler) Delete(c *gin.Context) {
 func (h LoadBalancingHandler) providers(c *gin.Context) ([]sqlc.Provider, bool) {
 	providerList, err := h.ProviderService.GetProviders(GetWorkspaceIDFromContext(c), GetUserIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return nil, false
 	}
@@ -181,6 +196,7 @@ func (h LoadBalancingHandler) input(c *gin.Context, workspaceID int64) (services
 	}
 	providerList, err := h.ProviderService.GetProviders(workspaceID, GetUserIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return services.LoadBalancingGroupInput{}, false
 	}

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	errlog "avan/internal/errorlog"
 	"avan/internal/services"
 	"avan/views/analysis"
 	"avan/views/layout"
@@ -21,6 +22,7 @@ func (w AnalysisHandler) Index(c *gin.Context) {
 	rangeName := c.DefaultQuery("range", "last_7_days")
 	start, end, err := analysisDateRange(rangeName, c.Query("start_date"), c.Query("end_date"), time.Now())
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -32,16 +34,19 @@ func (w AnalysisHandler) Index(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	messageSummary, err := w.AnalysisService.GetMessageSummary(workspaceID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	providersStats, err := w.AnalysisService.GetProvidersStats(workspaceID, ownerID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	timeDistribution, err := w.AnalysisService.GetTimeDistribution(workspaceID, ownerID, &start, &end)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
@@ -71,6 +76,7 @@ func (w AnalysisHandler) Index(c *gin.Context) {
 	base := layout.Layout(defaultContent, "", items)
 	err = base.Render(c.Request.Context(), c.Writer)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -92,10 +98,12 @@ func analysisDateRange(rangeName, startDate, endDate string, now time.Time) (tim
 		var err error
 		start, err = parseFilterDate(startDate)
 		if err != nil {
+			errlog.Error(err)
 			return time.Time{}, time.Time{}, errors.New("invalid start date")
 		}
 		end, err = parseFilterDate(endDate)
 		if err != nil {
+			errlog.Error(err)
 			return time.Time{}, time.Time{}, errors.New("invalid end date")
 		}
 		if !strings.Contains(endDate, "T") {
@@ -117,6 +125,7 @@ func parseFilterDate(value string) (time.Time, error) {
 	}
 	tehran, err := time.LoadLocation("Asia/Tehran")
 	if err != nil {
+		errlog.Error(err)
 		return time.Time{}, err
 	}
 	if date, err := time.ParseInLocation(time.DateOnly, value, tehran); err == nil {
@@ -128,14 +137,17 @@ func parseFilterDate(value string) (time.Time, error) {
 	}
 	jy, err := strconv.Atoi(parts[0])
 	if err != nil || jy < 1200 || jy > 1600 {
+		errlog.Error(err)
 		return time.Time{}, errors.New("invalid Jalali year")
 	}
 	jm, err := strconv.Atoi(parts[1])
 	if err != nil || jm < 1 || jm > 12 {
+		errlog.Error(err)
 		return time.Time{}, errors.New("invalid Jalali month")
 	}
 	jd, err := strconv.Atoi(parts[2])
 	if err != nil || jd < 1 || jd > 31 || (jm > 6 && jm < 12 && jd > 30) || (jm == 12 && jd > 30) {
+		errlog.Error(err)
 		return time.Time{}, errors.New("invalid Jalali day")
 	}
 	gy, gm, gd := jalaliToGregorian(jy, jm, jd)

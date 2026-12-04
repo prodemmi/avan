@@ -2,6 +2,7 @@ package services
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"avan/internal/redis"
 	"avan/internal/repositories"
 	"context"
@@ -39,6 +40,7 @@ func (w ProviderService) GetProvider(providerID int64) (sqlc.Provider, error) {
 func (w ProviderService) GetProviderSecurityPolicy(providerID int64) (SecurityPolicy, error) {
 	provider, err := w.GetProvider(providerID)
 	if err != nil {
+		errlog.Error(err)
 		return SecurityPolicy{}, err
 	}
 	return ParseSecurityPolicy(provider.SecurityPolicy)
@@ -55,9 +57,11 @@ func (w ProviderService) UpdateProviderSecurityPolicy(workspaceID, providerID in
 		value = "{}"
 	}
 	if _, err := ParseSecurityPolicy(value); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if err := w.Repo.UpdateSecurityPolicy(context.Background(), workspaceID, providerID, value); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	key := w.ProviderCache.GetStringKey("provider", providerID)
@@ -70,6 +74,7 @@ func (w ProviderService) UpdateProvider(providerID int64, name string, enabled b
 	ctx := context.Background()
 	provider, err := w.GetProvider(providerID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	err = w.Repo.UpdateProvider(ctx, providerID, name, enabled)
@@ -216,6 +221,7 @@ func (w ProviderService) DeleteProvider(id int64) error {
 	ctx := context.Background()
 	provider, err := w.GetProvider(id)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	err = w.Repo.DeleteProvider(ctx, id)

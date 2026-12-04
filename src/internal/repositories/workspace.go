@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"context"
 )
 
@@ -47,6 +48,7 @@ func (w WorkspaceRepository) CreateWorkspace(ctx context.Context, name string, o
 	})
 
 	if err != nil {
+		errlog.Error(err)
 		return false, err
 	}
 	return true, nil
@@ -58,6 +60,7 @@ func (w WorkspaceRepository) FindWorkspaceByName(ctx context.Context, name strin
 	workspace, err = w.Base.DB.Queries.FindWorkspaceByNamePostgresql(ctx, name)
 
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.Workspace{}, err
 	}
 
@@ -71,6 +74,7 @@ func (w WorkspaceRepository) FindWorkspaceById(id int64) (sqlc.Workspace, error)
 	workspace, err = w.Base.DB.Queries.FindWorkspaceByIdPostgresql(ctx, id)
 
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.Workspace{}, err
 	}
 
@@ -83,6 +87,7 @@ func (w WorkspaceRepository) FindWorkspaceByToken(ctx context.Context, token str
 	workspace, err = w.Base.DB.Queries.GetWorkspaceByTokenPostgresql(ctx, token)
 
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.Workspace{}, err
 	}
 

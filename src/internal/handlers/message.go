@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -71,6 +72,7 @@ func queryTime(value string) *time.Time {
 func (w MessageHandler) Index(c *gin.Context) {
 	var query messageListQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 	}
 	filters := query.filters(GetWorkspaceIDFromContext(c))
@@ -80,16 +82,19 @@ func (w MessageHandler) Index(c *gin.Context) {
 
 	messagesList, err := w.MessageService.GetMessages(filters)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	providersList, err := w.ProviderService.GetProviders(filters.WorkspaceID, GetUserIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	count, err := w.MessageService.MessageCount(filters)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
@@ -114,6 +119,7 @@ func (w MessageHandler) Index(c *gin.Context) {
 	defaultContent := messages.Index(messagesList, providersList, viewData, page)
 	base := layout.Layout(defaultContent, "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -121,6 +127,7 @@ func (w MessageHandler) Index(c *gin.Context) {
 func (w MessageHandler) Detail(c *gin.Context) {
 	messageID, err := ConvertToInt64(c.Param("id"))
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -130,10 +137,12 @@ func (w MessageHandler) Detail(c *gin.Context) {
 		return
 	}
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 	if err := messages.Detail(message, attempts).Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }

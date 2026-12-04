@@ -2,6 +2,7 @@ package services
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"avan/internal/repositories"
 	"context"
 	"errors"
@@ -58,9 +59,11 @@ func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalanci
 		Enabled:               input.Enabled,
 	})
 	if err != nil {
+		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
 	if err := w.Repo.ReplaceMembers(ctx, group.ID, memberParams(input.Members)); err != nil {
+		errlog.Error(err)
 		_ = w.Repo.Delete(ctx, workspaceID, group.ID)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
@@ -72,6 +75,7 @@ func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingG
 	input = normalizeGroupInput(input)
 	existing, err := w.Repo.Get(ctx, workspaceID, id)
 	if err != nil {
+		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
 	err = w.Repo.Update(ctx, sqlc.UpdateLoadBalancingGroupPostgresqlParams{
@@ -86,9 +90,11 @@ func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingG
 		Enabled:               input.Enabled,
 	})
 	if err != nil {
+		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
 	if err := w.Repo.ReplaceMembers(ctx, existing.Group.ID, memberParams(input.Members)); err != nil {
+		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
 	return w.Repo.Get(ctx, workspaceID, id)
@@ -101,6 +107,7 @@ func (w LoadBalancingService) Delete(workspaceID, id int64) error {
 func (w LoadBalancingService) Health() (map[int64]sqlc.ProviderHealthPostgresqlRow, error) {
 	rows, err := w.Attempts.ProviderHealth(context.Background(), time.Now().Add(-24*time.Hour))
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	health := make(map[int64]sqlc.ProviderHealthPostgresqlRow, len(rows))

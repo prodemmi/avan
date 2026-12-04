@@ -10,6 +10,7 @@ import (
 	"sort"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	"go.uber.org/zap"
 )
 
@@ -56,9 +57,11 @@ func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, 
 			}
 			fallbacks++
 			if err := n.MessageService.AddMessageFallback(message.ID); err != nil {
+				errlog.Error(err)
 				n.Logger.Warn("failed to record fallback counter", zap.Int64("message_id", message.ID), zap.Error(err))
 			}
 			if err := n.MessageService.UpdateMessageProvider(message.ID, target.provider.ID); err != nil {
+				errlog.Error(err)
 				n.Logger.Warn("failed to record fallback provider", zap.Int64("message_id", message.ID), zap.Error(err))
 			}
 		}
@@ -74,6 +77,7 @@ func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, 
 			attemptNumber++
 			attemptID, err := n.DeliveryAttemptRepo.Start(ctx, message.ID, target.provider.ID, attemptNumber, isRetry, isFallback)
 			if err != nil {
+				errlog.Error(err)
 				n.Logger.Warn("failed to record delivery attempt", zap.Int64("message_id", message.ID), zap.Error(err))
 			}
 
@@ -87,6 +91,7 @@ func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, 
 			errorCode := sendErr.Error()
 			n.finishAttempt(attemptID, "error", &errorCode, sendErr.Error(), "")
 			if err := n.MessageService.AddMessageError(message.ID, sendErr.Error()); err != nil {
+				errlog.Error(err)
 				n.Logger.Warn("failed to record message error", zap.Int64("message_id", message.ID), zap.Error(err))
 			}
 			if attempt+1 < attempts {
@@ -119,6 +124,7 @@ func (n Notifier) finishAttempt(attemptID int64, outcome string, errCode *string
 		payload = sql.NullString{String: response, Valid: true}
 	}
 	if err := n.DeliveryAttemptRepo.Finish(context.Background(), attemptID, outcome, errCode, &message.String, &payload.String); err != nil {
+		errlog.Error(err)
 		n.Logger.Warn("failed to finish delivery attempt", zap.Int64("attempt_id", attemptID), zap.Error(err))
 	}
 }
@@ -142,6 +148,7 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 	policy := defaultRetryPolicy
 	group, err := n.LoadBalancingRepo.GetByType(ctx, primary.WorkspaceID, primary.AppID, int32(primary.ConfigType))
 	if err != nil {
+		errlog.Error(err)
 		if !errors.Is(err, sql.ErrNoRows) {
 			n.Logger.Warn("failed to load load-balancing group", zap.Int64("provider_id", primary.ID), zap.Error(err))
 		}
@@ -157,6 +164,7 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 
 	health, err := n.DeliveryAttemptRepo.ProviderHealth(ctx, time.Now().Add(-5*time.Minute))
 	if err != nil {
+		errlog.Error(err)
 		n.Logger.Warn("failed to load provider health", zap.Error(err))
 	}
 

@@ -1,6 +1,7 @@
 package security
 
 import (
+	errlog "avan/internal/errorlog"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -38,10 +39,12 @@ func ProviderKeyringFromEnvironment() (ProviderKeyring, error) {
 		}
 		version, err := strconv.Atoi(versionText)
 		if err != nil || version < 1 {
+			errlog.Error(err)
 			return ProviderKeyring{}, errors.New("provider encryption key version must be a positive integer")
 		}
 		key, err := base64.StdEncoding.DecodeString(encodedKey)
 		if err != nil || len(key) != 32 {
+			errlog.Error(err)
 			return ProviderKeyring{}, fmt.Errorf("provider encryption key version %d must decode to exactly 32 bytes", version)
 		}
 		keys[version] = key
@@ -51,6 +54,7 @@ func ProviderKeyringFromEnvironment() (ProviderKeyring, error) {
 	if value := strings.TrimSpace(os.Getenv("PROVIDER_ENCRYPTION_CURRENT_VERSION")); value != "" {
 		version, err := strconv.Atoi(value)
 		if err != nil || version < 1 {
+			errlog.Error(err)
 			return ProviderKeyring{}, errors.New("provider encryption current version must be a positive integer")
 		}
 		currentVersion = version
@@ -77,14 +81,17 @@ func (k ProviderKeyring) Encrypt(value string) (string, error) {
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	aead, err := cipher.NewGCM(block)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	nonce := make([]byte, aead.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	ciphertext := aead.Seal(nonce, nonce, []byte(value), nil)
@@ -102,6 +109,7 @@ func (k ProviderKeyring) Decrypt(value string) (string, error) {
 	versionEnd += 5
 	version, err := strconv.Atoi(value[5:versionEnd])
 	if err != nil || version < 1 {
+		errlog.Error(err)
 		return "", errors.New("invalid encrypted provider value version")
 	}
 	key, ok := k.Keys[version]
@@ -111,14 +119,17 @@ func (k ProviderKeyring) Decrypt(value string) (string, error) {
 	encoded := value[versionEnd+1:]
 	data, err := base64.RawStdEncoding.DecodeString(encoded)
 	if err != nil {
+		errlog.Error(err)
 		return "", errors.New("invalid encrypted provider value")
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	aead, err := cipher.NewGCM(block)
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	if len(data) < aead.NonceSize() {
@@ -127,6 +138,7 @@ func (k ProviderKeyring) Decrypt(value string) (string, error) {
 	nonce, ciphertext := data[:aead.NonceSize()], data[aead.NonceSize():]
 	plaintext, err := aead.Open(nil, nonce, ciphertext, nil)
 	if err != nil {
+		errlog.Error(err)
 		return "", errors.New("could not decrypt provider value")
 	}
 	return string(plaintext), nil
@@ -138,6 +150,7 @@ func EncryptProviderSecret(value string) (string, error) {
 	}
 	keyring, err := ProviderKeyringFromEnvironment()
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	return keyring.Encrypt(value)
@@ -149,6 +162,7 @@ func DecryptProviderSecret(value string) (string, error) {
 	}
 	keyring, err := ProviderKeyringFromEnvironment()
 	if err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	return keyring.Decrypt(value)

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"strings"
 
+	errlog "avan/internal/errorlog"
 	"go.uber.org/zap"
 )
 
@@ -47,6 +48,7 @@ func (w UserRepository) IsSuperAdmin(ctx context.Context, userID int64) (bool, e
 func (w UserRepository) UpdateUser(ctx context.Context, userID int64, name, email string, password *string) error {
 	isAdmin, err := w.IsSuperAdmin(ctx, userID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if isAdmin || (w.Base.Config.AdminEmail != "" && strings.EqualFold(email, w.Base.Config.AdminEmail)) {
@@ -59,6 +61,7 @@ func (w UserRepository) UpdateUser(ctx context.Context, userID int64, name, emai
 func (w UserRepository) DeleteUser(ctx context.Context, userID int64) error {
 	isAdmin, err := w.IsSuperAdmin(ctx, userID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if isAdmin {
@@ -66,6 +69,7 @@ func (w UserRepository) DeleteUser(ctx context.Context, userID int64) error {
 	}
 	var ownsWorkspace bool
 	if err := w.Base.DB.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM workspaces WHERE owner_id = $1)`, userID).Scan(&ownsWorkspace); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if ownsWorkspace {
@@ -73,17 +77,20 @@ func (w UserRepository) DeleteUser(ctx context.Context, userID int64) error {
 	}
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
 	for _, table := range []string{"templates", "providers", "api_keys", "email_configs", "sms_configs", "telegram_configs", "slack_configs", "webhook_configs"} {
 		query := `UPDATE ` + table + ` child SET owner_id = workspace.owner_id FROM workspaces workspace WHERE child.workspace_id = workspace.id AND child.owner_id = $1`
 		if _, err := tx.ExecContext(ctx, query, userID); err != nil {
+			errlog.Error(err)
 			return err
 		}
 	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, userID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	count, err := result.RowsAffected()
@@ -91,6 +98,7 @@ func (w UserRepository) DeleteUser(ctx context.Context, userID int64) error {
 		return errors.New("user not found")
 	}
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	return tx.Commit()
@@ -99,6 +107,7 @@ func (w UserRepository) DeleteUser(ctx context.Context, userID int64) error {
 func (w UserRepository) UserWorkspaceRoles(ctx context.Context, userID int64) ([]sqlc.UserRole, error) {
 	rows, err := w.Base.DB.DB.QueryContext(ctx, `SELECT workspace_id, user_id, role_id, created_at FROM user_roles WHERE user_id = $1`, userID)
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -106,6 +115,7 @@ func (w UserRepository) UserWorkspaceRoles(ctx context.Context, userID int64) ([
 	for rows.Next() {
 		var role sqlc.UserRole
 		if err := rows.Scan(&role.WorkspaceID, &role.UserID, &role.RoleID, &role.CreatedAt); err != nil {
+			errlog.Error(err)
 			return nil, err
 		}
 		roles = append(roles, role)
@@ -116,6 +126,7 @@ func (w UserRepository) UserWorkspaceRoles(ctx context.Context, userID int64) ([
 func (w UserRepository) AssignWorkspaces(ctx context.Context, userID int64, manageableWorkspaceIDs []int64, assignments map[int64]int64) error {
 	isAdmin, err := w.IsSuperAdmin(ctx, userID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if isAdmin {
@@ -123,11 +134,13 @@ func (w UserRepository) AssignWorkspaces(ctx context.Context, userID int64, mana
 	}
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
 	for _, workspaceID := range manageableWorkspaceIDs {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM user_roles WHERE workspace_id = $1 AND user_id = $2`, workspaceID, userID); err != nil {
+			errlog.Error(err)
 			return err
 		}
 		roleID, selected := assignments[workspaceID]
@@ -136,10 +149,12 @@ func (w UserRepository) AssignWorkspaces(ctx context.Context, userID int64, mana
 		}
 		result, err := tx.ExecContext(ctx, `INSERT INTO user_roles (workspace_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE workspace_id = $1 AND id = $3`, workspaceID, userID, roleID)
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		count, err := result.RowsAffected()
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		if count == 0 {
@@ -157,20 +172,24 @@ func (w UserRepository) EnsureDefaultRoles(ctx context.Context, workspaceID int6
 	}
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
 	for name, names := range roles {
 		var roleID int64
 		if err := tx.QueryRowContext(ctx, `INSERT INTO roles (workspace_id, name) VALUES ($1, $2) ON CONFLICT (workspace_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, workspaceID, name).Scan(&roleID); err != nil {
+			errlog.Error(err)
 			return err
 		}
 		for _, permission := range names {
 			var permissionID int64
 			if err := tx.QueryRowContext(ctx, `INSERT INTO permissions (workspace_id, name) VALUES ($1, $2) ON CONFLICT (workspace_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, workspaceID, permission).Scan(&permissionID); err != nil {
+				errlog.Error(err)
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO role_permissions (workspace_id, role_id, permission_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, workspaceID, roleID, permissionID); err != nil {
+				errlog.Error(err)
 				return err
 			}
 		}
@@ -181,6 +200,7 @@ func (w UserRepository) EnsureDefaultRoles(ctx context.Context, workspaceID int6
 		JOIN roles r ON r.workspace_id = w.id AND r.name = 'Administrator'
 		WHERE w.id = $1
 		ON CONFLICT (workspace_id, user_id) DO NOTHING`, workspaceID); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	return tx.Commit()
@@ -189,6 +209,7 @@ func (w UserRepository) EnsureDefaultRoles(ctx context.Context, workspaceID int6
 func (w UserRepository) SaveRole(ctx context.Context, workspaceID, roleID int64, name string, permissionNames []string) error {
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
@@ -202,6 +223,7 @@ func (w UserRepository) SaveRole(ctx context.Context, workspaceID, roleID int64,
 			return errors.New("role not found in this workspace")
 		}
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		if model.IsDefaultRoleName(existingName) {
@@ -215,18 +237,22 @@ func (w UserRepository) SaveRole(ctx context.Context, workspaceID, roleID int64,
 		}
 	}
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM role_permissions WHERE role_id = $1 AND workspace_id = $2`, roleID, workspaceID); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	for _, permission := range permissionNames {
 		var permissionID int64
 		err = tx.QueryRowContext(ctx, `INSERT INTO permissions (workspace_id, name) VALUES ($1, $2) ON CONFLICT (workspace_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, workspaceID, permission).Scan(&permissionID)
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, `INSERT INTO role_permissions (workspace_id, role_id, permission_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, workspaceID, roleID, permissionID); err != nil {
+			errlog.Error(err)
 			return err
 		}
 	}
@@ -236,6 +262,7 @@ func (w UserRepository) SaveRole(ctx context.Context, workspaceID, roleID int64,
 func (w UserRepository) DeleteRole(ctx context.Context, workspaceID, roleID int64) error {
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
@@ -246,6 +273,7 @@ func (w UserRepository) DeleteRole(ctx context.Context, workspaceID, roleID int6
 		return errors.New("role not found in this workspace")
 	}
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if model.IsDefaultRoleName(name) {
@@ -253,6 +281,7 @@ func (w UserRepository) DeleteRole(ctx context.Context, workspaceID, roleID int6
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM roles WHERE id = $1 AND workspace_id = $2`, roleID, workspaceID); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	return tx.Commit()
@@ -272,6 +301,7 @@ func (w UserRepository) AssignRole(ctx context.Context, workspaceID, userID, rol
 			AND u.id = $2 AND r.id = $3
 		ON CONFLICT (workspace_id, user_id) DO UPDATE SET role_id = EXCLUDED.role_id`, workspaceID, userID, roleID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	count, err := result.RowsAffected()
@@ -284,20 +314,24 @@ func (w UserRepository) AssignRole(ctx context.Context, workspaceID, userID, rol
 func (w UserRepository) CreateWorkspaceUser(ctx context.Context, workspaceID int64, name, email, password string, roleID int64) error {
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
 	var userID int64
 	if err = tx.QueryRowContext(ctx, `INSERT INTO users (workspace_id, name, email, password) VALUES ($1, $2, $3, $4) RETURNING id`, workspaceID, name, email, w.Base.HashPassword(password)).Scan(&userID); err != nil {
+		errlog.Error(err)
 		return err
 	}
 	if roleID != 0 {
 		result, err := tx.ExecContext(ctx, `INSERT INTO user_roles (workspace_id, user_id, role_id) SELECT $1, $2, id FROM roles WHERE workspace_id = $1 AND id = $3`, workspaceID, userID, roleID)
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		count, err := result.RowsAffected()
 		if err != nil {
+			errlog.Error(err)
 			return err
 		}
 		if count == 0 {
@@ -310,6 +344,7 @@ func (w UserRepository) CreateWorkspaceUser(ctx context.Context, workspaceID int
 func (w UserRepository) HasPermission(ctx context.Context, workspaceID, userID int64, permission string) (bool, error) {
 	isAdmin, err := w.IsSuperAdmin(ctx, userID)
 	if err != nil || isAdmin {
+		errlog.Error(err)
 		return isAdmin, err
 	}
 	var allowed bool
@@ -335,6 +370,7 @@ func (w UserRepository) CreateAdminUser(ctx context.Context, email string, passw
 	})
 
 	if err != nil {
+		errlog.Error(err)
 		w.Base.Logger.Error("failed to create admin user",
 			zap.String("event", "create_admin_user"),
 			zap.Error(err),

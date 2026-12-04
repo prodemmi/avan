@@ -5,6 +5,7 @@ import (
 	"avan/internal/services"
 	"net/http"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,6 +38,7 @@ func PermissionMiddleware(userService services.UserService, permission string) g
 		}
 		allowed, err := userService.HasPermission(c.Request.Context(), workspace.ID, id, permission)
 		if err != nil {
+			errlog.Error(err)
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "failed to check permissions"})
 			return
 		}

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 
+	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
 )
 
@@ -28,6 +29,7 @@ func (r Router) GenerateDashboardRoutes() {
 			base := layout.Layout(defaultContent, "", items)
 			err := base.Render(c.Request.Context(), c.Writer)
 			if err != nil {
+				errlog.Error(err)
 				c.AbortWithError(http.StatusInternalServerError, err)
 			}
 		})
@@ -41,6 +43,7 @@ func (r Router) GenerateDashboardRoutes() {
 		workspaceValue, ok := c.Get("workspaces")
 		workspaces, valid := workspaceValue.([]sqlc.Workspace)
 		if err != nil || id <= 0 || !ok || !valid {
+			errlog.Error(err)
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
@@ -78,12 +81,14 @@ func (r Router) selectedDeveloperWorkspace(c *gin.Context) ([]sqlc.Workspace, sq
 	userID := handlers.GetUserIDFromContext(c)
 	workspaces, err := r.WorkspaceHandler.WorkspaceService.GetWorkspaces(c.Request.Context(), userID)
 	if err != nil {
+		errlog.Error(err)
 		return nil, sqlc.Workspace{}, err
 	}
 	selectedID := handlers.GetWorkspaceIDFromContext(c)
 	if requested := c.Query("workspace-id"); requested != "" {
 		selectedID, err = handlers.ConvertToInt64(requested)
 		if err != nil {
+			errlog.Error(err)
 			return nil, sqlc.Workspace{}, err
 		}
 	}
@@ -98,6 +103,7 @@ func (r Router) selectedDeveloperWorkspace(c *gin.Context) ([]sqlc.Workspace, sq
 func (r Router) selectedDeveloperProvider(c *gin.Context, workspace sqlc.Workspace) ([]sqlc.Provider, sqlc.Provider, error) {
 	providers, err := r.ProviderHandler.ProviderService.GetProviders(workspace.ID, handlers.GetUserIDFromContext(c))
 	if err != nil {
+		errlog.Error(err)
 		return nil, sqlc.Provider{}, err
 	}
 	if len(providers) == 0 {
@@ -107,6 +113,7 @@ func (r Router) selectedDeveloperProvider(c *gin.Context, workspace sqlc.Workspa
 	if requested := c.Query("provider-id"); requested != "" {
 		id, err := handlers.ConvertToInt64(requested)
 		if err != nil {
+			errlog.Error(err)
 			return nil, sqlc.Provider{}, err
 		}
 		for _, provider := range providers {
@@ -122,16 +129,19 @@ func (r Router) selectedDeveloperProvider(c *gin.Context, workspace sqlc.Workspa
 func (r Router) developerIndex(c *gin.Context) {
 	workspaces, selected, err := r.selectedDeveloperWorkspace(c)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
 	providers, selectedProvider, err := r.selectedDeveloperProvider(c, selected)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	base := layout.Layout(developer.Index(workspaces, selected, providers, selectedProvider), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -139,11 +149,13 @@ func (r Router) developerIndex(c *gin.Context) {
 func (r Router) developerOpenAPI(c *gin.Context) {
 	_, selected, err := r.selectedDeveloperWorkspace(c)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
 	_, selectedProvider, err := r.selectedDeveloperProvider(c, selected)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -301,7 +313,7 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 				"id": 123, "provider_id": selectedProvider.ID, "provider_name": selectedProvider.Name, "provider_type": providerType,
 				"recipient": "+989120000000", "title": "فاکتور شما", "content": "سلام", "payload": gin.H{"campaign": "welcome"},
 				"status": "sent", "error": nil, "quick_send": true, "error_count": 1, "fallback_provider_count": 1,
-				"api_key": gin.H{"id": 7, "prefix": "avn_", "last4": "1a2b"},
+				"api_key":    gin.H{"id": 7, "prefix": "avn_", "last4": "1a2b"},
 				"created_at": "2026-12-01T09:30:00Z", "sent_at": "2026-12-01T09:30:02Z", "attempts": []gin.H{{
 					"attempt_number": 1, "provider_id": selectedProvider.ID, "provider_name": selectedProvider.Name, "provider_type": providerType,
 					"outcome": "error", "error_message": "provider unavailable", "is_retry": false, "is_fallback": false,

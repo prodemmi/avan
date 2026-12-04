@@ -8,10 +8,11 @@ func NewLogger() zap.Logger {
 	cfg := zap.NewDevelopmentConfig()
 	cfg.DisableStacktrace = true
 	cfg.DisableCaller = true
+	cfg.OutputPaths = []string{"stdout"}
+	cfg.ErrorOutputPaths = []string{"stderr"}
 
 	logger, _ := cfg.Build()
-
-	defer logger.Sync()
+	zap.ReplaceGlobals(logger)
 
 	return *logger
 }

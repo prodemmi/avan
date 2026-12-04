@@ -2,6 +2,7 @@ package notifiers
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"fmt"
 	"net/smtp"
 )
@@ -10,6 +11,7 @@ func (n Notifier) HandleEmailNotifier(provider sqlc.Provider, message sqlc.Messa
 	// دریافت تنظیمات ایمیل از ProviderService
 	emailConfig, err := n.ProviderService.GetEmailConfig(provider.ID)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to get email config: %w", err)
 	}
 
@@ -35,6 +37,7 @@ func (n Notifier) HandleEmailNotifier(provider sqlc.Provider, message sqlc.Messa
 		msg,
 	)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to send email: %w", err)
 	}
 

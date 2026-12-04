@@ -2,6 +2,7 @@ package notifiers
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -33,6 +34,7 @@ func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authVa
 	var payload any
 	if message.Payload.Valid && message.Payload.String != "" {
 		if err := json.Unmarshal([]byte(message.Payload.String), &payload); err != nil {
+			errlog.Error(err)
 			return nil, fmt.Errorf("failed to unmarshal payload: %w", err)
 		}
 	}
@@ -44,6 +46,7 @@ func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authVa
 		body = payload
 	} else {
 		if err := json.Unmarshal([]byte(bodySchema), &body); err != nil {
+			errlog.Error(err)
 			return nil, fmt.Errorf("invalid SMS POST body schema: %w", err)
 		}
 		var replace func(any) any
@@ -109,10 +112,12 @@ func buildSmsPostFields(bodySchema string, message sqlc.Message, authKey, authVa
 func buildSmsPostBody(bodySchema string, message sqlc.Message, authKey, authValue *string, includeAuth bool) ([]byte, error) {
 	object, err := buildSmsPostFields(bodySchema, message, authKey, authValue, includeAuth, nil)
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	encoded, err := json.Marshal(object)
 	if err != nil {
+		errlog.Error(err)
 		return nil, fmt.Errorf("failed to marshal payload: %w", err)
 	}
 	return encoded, nil
@@ -121,6 +126,7 @@ func buildSmsPostBody(bodySchema string, message sqlc.Message, authKey, authValu
 func buildSmsRequestBody(bodySchema string, message sqlc.Message, authKey, authValue *string, includeAuth bool, replacements map[string]string, encoding string) ([]byte, string, error) {
 	object, err := buildSmsPostFields(bodySchema, message, authKey, authValue, includeAuth, replacements)
 	if err != nil {
+		errlog.Error(err)
 		return nil, "", err
 	}
 	if encoding == "" || encoding == "json" {
@@ -141,6 +147,7 @@ func buildSmsRequestBody(bodySchema string, message sqlc.Message, authKey, authV
 		}
 		encoded, err := json.Marshal(value)
 		if err != nil {
+			errlog.Error(err)
 			return nil, "", fmt.Errorf("failed to encode form field %q: %w", key, err)
 		}
 		values.Set(key, string(encoded))
@@ -211,6 +218,7 @@ func buildSmsRequest(config sqlc.SmsConfig, message sqlc.Message) (*http.Request
 		return nil, errors.New("unsupported SMS method type")
 	}
 	if err != nil {
+		errlog.Error(err)
 		return nil, fmt.Errorf("failed to build SMS request: %w", err)
 	}
 	if authType == "basic" {
@@ -230,10 +238,12 @@ func smsResponseError(requestURL string, statusCode int, body []byte) error {
 	}
 	u, err := url.Parse(requestURL)
 	if err != nil || !strings.EqualFold(u.Hostname(), "rest.payamak-panel.com") || u.Path != "/api/SendSMS/SendSMS" {
+		errlog.Error(err)
 		return nil
 	}
 	returnValue, err := strconv.Atoi(strings.Trim(strings.TrimSpace(string(body)), `"`))
 	if err != nil || returnValue <= 0 {
+		errlog.Error(err)
 		return fmt.Errorf("Melipayamak rejected SMS, response: %s", body)
 	}
 	return nil
@@ -243,25 +253,30 @@ func smsResponseError(requestURL string, statusCode int, body []byte) error {
 func (n Notifier) HandleSmsNotifier(provider sqlc.Provider, message sqlc.Message) error {
 	smsConfig, err := n.ProviderService.GetSmsConfig(provider.ID)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to get sms config: %w", err)
 	}
 	req, err := buildSmsRequest(smsConfig, message)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to send SMS: %w", err)
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to read response body: %w", err)
 	}
 
 	if err := smsResponseError(req.URL.String(), resp.StatusCode, body); err != nil {
+		errlog.Error(err)
 		return err
 	}
 

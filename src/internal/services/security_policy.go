@@ -1,6 +1,7 @@
 package services
 
 import (
+	errlog "avan/internal/errorlog"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -28,6 +29,7 @@ func ParseSecurityPolicy(value string) (SecurityPolicy, error) {
 	decoder := json.NewDecoder(strings.NewReader(value))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&policy); err != nil {
+		errlog.Error(err)
 		return policy, fmt.Errorf("invalid security policy: %w", err)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {
@@ -36,6 +38,7 @@ func ParseSecurityPolicy(value string) (SecurityPolicy, error) {
 
 	for _, entry := range policy.IPAllowlist {
 		if _, err := securityPrefix(entry); err != nil {
+			errlog.Error(err)
 			return policy, fmt.Errorf("invalid IP allowlist entry %q: %w", entry, err)
 		}
 	}
@@ -51,6 +54,7 @@ func (p SecurityPolicy) Allows(clientIP string, apiKeyID int64) bool {
 	if len(p.IPAllowlist) > 0 {
 		ip, err := netip.ParseAddr(clientIP)
 		if err != nil {
+			errlog.Error(err)
 			return false
 		}
 		allowed := false
@@ -85,6 +89,7 @@ func securityPrefix(value string) (netip.Prefix, error) {
 	}
 	ip, err := netip.ParseAddr(value)
 	if err != nil {
+		errlog.Error(err)
 		return netip.Prefix{}, err
 	}
 	if ip.Zone() != "" {

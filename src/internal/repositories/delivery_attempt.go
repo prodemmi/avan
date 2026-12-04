@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"context"
 	"database/sql"
 	"time"
@@ -38,6 +39,7 @@ func (w DeliveryAttemptRepository) List(ctx context.Context, messageID int64) ([
 func (w DeliveryAttemptRepository) ProviderHealth(ctx context.Context, since time.Time) (map[int64]sqlc.ProviderHealthPostgresqlRow, error) {
 	rows, err := w.Base.DB.Queries.ProviderHealthPostgresql(ctx, since)
 	if err != nil {
+		errlog.Error(err)
 		return nil, err
 	}
 	result := make(map[int64]sqlc.ProviderHealthPostgresqlRow, len(rows))

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	goredis "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -27,12 +28,14 @@ func (n Notifier) Start() {
 	stream := internalredis.MessageQueueStream
 	group := internalredis.MessageQueueGroup
 	if err := client.XGroupCreateMkStream(ctx, stream, group, "0").Err(); err != nil && !strings.Contains(err.Error(), "BUSYGROUP") {
+		errlog.Error(err)
 		n.Logger.Fatal("failed to create Redis consumer group", zap.Error(err))
 		return
 	}
 
 	consumer, err := os.Hostname()
 	if err != nil {
+		errlog.Error(err)
 		n.Logger.Fatal("failed to identify Redis consumer", zap.Error(err))
 		return
 	}
@@ -40,6 +43,7 @@ func (n Notifier) Start() {
 	claimCursor := "0-0"
 	for {
 		if err := n.MessageService.EnqueueDueScheduledMessages(ctx); err != nil {
+			errlog.Error(err)
 			n.Logger.Error("failed to enqueue scheduled messages", zap.Error(err))
 		}
 		messages, next, err := client.XAutoClaim(ctx, &goredis.XAutoClaimArgs{
@@ -51,6 +55,7 @@ func (n Notifier) Start() {
 			Count:    10,
 		}).Result()
 		if err != nil {
+			errlog.Error(err)
 			n.Logger.Fatal("failed to reclaim pending Redis messages", zap.Error(err))
 			return
 		}
@@ -73,6 +78,7 @@ func (n Notifier) Start() {
 			continue
 		}
 		if err != nil {
+			errlog.Error(err)
 			n.Logger.Fatal("failed to read Redis queue", zap.Error(err))
 			return
 		}
@@ -94,6 +100,7 @@ func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, st
 
 	var message sqlc.Message
 	if err := json.Unmarshal([]byte(payload), &message); err != nil {
+		errlog.Error(err)
 		n.Logger.Error("discarding invalid Redis queue message", zap.String("id", queued.ID), zap.Error(err))
 		n.ackMessage(ctx, client, stream, group, queued.ID)
 		return
@@ -104,6 +111,7 @@ func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, st
 		err = n.SendWithFailover(provider, message, message.Retry)
 	}
 	if err != nil {
+		errlog.Error(err)
 		n.Logger.Error("failed to send queued message", zap.Int64("message_id", message.ID), zap.Error(err))
 		if markErr := n.MessageService.MarkMessageAsError(message.ID); markErr != nil {
 			n.Logger.Error("failed to mark message as error", zap.Int64("message_id", message.ID), zap.Error(markErr))
@@ -113,6 +121,7 @@ func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, st
 		return
 	}
 	if err := n.MessageService.MarkMessageAsSuccess(message.ID); err != nil {
+		errlog.Error(err)
 		n.Logger.Error("failed to mark message as success", zap.Int64("message_id", message.ID), zap.Error(err))
 		return
 	}
@@ -121,10 +130,12 @@ func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, st
 
 func (n Notifier) ackMessage(ctx context.Context, client *goredis.Client, stream, group, id string) {
 	if err := client.XAck(ctx, stream, group, id).Err(); err != nil {
+		errlog.Error(err)
 		n.Logger.Error("failed to acknowledge Redis queue message", zap.String("id", id), zap.Error(err))
 		return
 	}
 	if err := client.XDel(ctx, stream, id).Err(); err != nil {
+		errlog.Error(err)
 		n.Logger.Error("failed to remove acknowledged Redis queue message", zap.String("id", id), zap.Error(err))
 	}
 }

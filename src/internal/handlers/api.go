@@ -3,6 +3,7 @@ package handlers
 import (
 	"avan/internal/db/sqlc"
 	"avan/internal/dto"
+	errlog "avan/internal/errorlog"
 	"avan/internal/notifiers"
 	"avan/internal/services"
 	"crypto/sha256"
@@ -30,6 +31,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 	}
 	var body dto.SendRequest
 	if err := c.ShouldBindJSON(&body); err != nil {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -41,6 +43,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 	}
 	provider, err := a.ProviderService.GetProvider(apiKey.ProviderID)
 	if err != nil || provider.WorkspaceID != GetWorkspaceIDFromContext(c) {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "API key provider is not available"})
 		return
 	}
@@ -54,6 +57,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 
 	normalized, err := services.NormalizeSend(int32(provider.ConfigType), body)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -79,6 +83,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 		return
 	}
 	if err != nil {
+		errlog.Error(err)
 		SendError(c, err)
 		return
 	}
@@ -94,11 +99,13 @@ func (a ApiHandler) Send(c *gin.Context) {
 	if body.QuickSend {
 		err = a.Notifier.SendWithFailover(provider, message, body.Retry)
 		if err != nil {
+			errlog.Error(err)
 			_ = a.MessageService.MarkMessageAsFailed(message.ID, err.Error())
 			writeSendResult(c, failedMessage(message, err), false)
 			return
 		}
 		if err := a.MessageService.MarkMessageAsSuccess(message.ID); err != nil {
+			errlog.Error(err)
 			SendError(c, err)
 			return
 		}
@@ -110,6 +117,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 	}
 
 	if err := a.MessageService.EnqueueMessage(message); err != nil {
+		errlog.Error(err)
 		_ = a.MessageService.MarkMessageAsError(message.ID)
 		SendError(c, err)
 		return
@@ -120,6 +128,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 func (a ApiHandler) Inquiry(c *gin.Context) {
 	messageID, err := ConvertToInt64(c.Param("id"))
 	if err != nil || messageID <= 0 {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
 		return
 	}
@@ -129,6 +138,7 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 		return
 	}
 	if err != nil {
+		errlog.Error(err)
 		SendError(c, err)
 		return
 	}
@@ -187,6 +197,7 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 func (a ApiHandler) providerPolicyAllows(c *gin.Context, providerID int64) bool {
 	policy, err := a.ProviderService.GetProviderSecurityPolicy(providerID)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "provider security policy is invalid or unavailable"})
 		return false
 	}
@@ -303,6 +314,7 @@ func rawPayload(value sql.NullString) any {
 	}
 	var payload any
 	if err := json.Unmarshal([]byte(value.String), &payload); err != nil {
+		errlog.Error(err)
 		return value.String
 	}
 	return payload

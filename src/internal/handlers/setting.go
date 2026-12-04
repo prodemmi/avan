@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	errlog "avan/internal/errorlog"
 	"avan/internal/services"
 	"avan/views/layout"
 	"avan/views/settings"
@@ -20,6 +21,7 @@ func (w SettingHandler) Index(c *gin.Context) {
 	list, err := w.SettingService.GetSettings(workspaceID)
 
 	if err != nil {
+		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 	}
 
@@ -28,6 +30,7 @@ func (w SettingHandler) Index(c *gin.Context) {
 	base := layout.Layout(defaultContent, "", items)
 	err = base.Render(c.Request.Context(), c.Writer)
 	if err != nil {
+		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
 }
@@ -42,12 +45,14 @@ func (w SettingHandler) Update(c *gin.Context) {
 
 	sendError := func(err error) {
 		if err != nil {
+			errlog.Error(err)
 			c = ContextWithError(c, err.Error())
 			w.Index(c)
 		}
 	}
 
 	if err := c.Bind(&body); err != nil {
+		errlog.Error(err)
 		sendError(err)
 		return
 	}
@@ -58,6 +63,7 @@ func (w SettingHandler) Update(c *gin.Context) {
 		for _, raw := range keyValues {
 			id, err := strconv.ParseInt(raw, 10, 64)
 			if err != nil || id <= 0 {
+				errlog.Error(err)
 				c = ContextWithError(c, "شناسه کلید API باید عددی مثبت باشد")
 				w.Index(c)
 				return
@@ -66,12 +72,14 @@ func (w SettingHandler) Update(c *gin.Context) {
 		}
 		encoded, err := json.Marshal(services.SecurityPolicy{IPAllowlist: ips, APIKeyAllowlist: keys})
 		if err != nil {
+			errlog.Error(err)
 			c = ContextWithError(c, "سیاست امنیتی معتبر نیست")
 			w.Index(c)
 			return
 		}
 		value := string(encoded)
 		if _, err := services.ParseSecurityPolicy(value); err != nil {
+			errlog.Error(err)
 			c = ContextWithError(c, err.Error())
 			w.Index(c)
 			return
@@ -98,6 +106,7 @@ func (w SettingHandler) Update(c *gin.Context) {
 	workspaceID := GetWorkspaceIDFromContext(c)
 	err := w.SettingService.UpdateSetting(workspaceID, body.Key, body.Value)
 	if err != nil {
+		errlog.Error(err)
 		sendError(err)
 		return
 	}

@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	errlog "avan/internal/errorlog"
 	"github.com/golang-jwt/jwt/v4"
 )
 
@@ -33,6 +34,7 @@ func (a AuthService) ParseJWT(tokenString string) (*jwt.Token, jwt.MapClaims, er
 		return secretKey, nil
 	})
 	if err != nil {
+		errlog.Error(err)
 		return nil, nil, err
 	}
 
@@ -46,6 +48,7 @@ func (a AuthService) ParseJWT(tokenString string) (*jwt.Token, jwt.MapClaims, er
 func (a AuthService) LoginUser(ctx context.Context, email string, password string) (sqlc.User, error) {
 	user, err := a.Repo.FindUserByEmail(ctx, email)
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.User{}, err
 	}
 	if a.Repo.Base.CheckPasswordHash(password, user.Password) {

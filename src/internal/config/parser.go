@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	errlog "avan/internal/errorlog"
 	"gopkg.in/yaml.v3"
 )
 
@@ -83,6 +84,7 @@ func NewConfig(appFlags AppFlags) Config {
 
 	data, err := os.ReadFile(filePath)
 	if err != nil {
+		errlog.Error(err)
 		panic(fmt.Sprintf("error reading config file: %v", err))
 	}
 
@@ -93,6 +95,7 @@ func NewConfig(appFlags AppFlags) Config {
 	var config Config
 	err = yaml.Unmarshal(data, &config)
 	if err != nil {
+		errlog.Error(err)
 		panic(fmt.Sprintf("error unmarshalling config: %v", err))
 	}
 

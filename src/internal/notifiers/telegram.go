@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 )
 
 type TelegramMessage struct {
@@ -18,6 +19,7 @@ type TelegramMessage struct {
 func (n Notifier) HandleTelegramNotifier(provider sqlc.Provider, message sqlc.Message) error {
 	telegramConfig, err := n.ProviderService.GetTelegramConfig(provider.ID)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 
@@ -30,6 +32,7 @@ func (n Notifier) HandleTelegramNotifier(provider sqlc.Provider, message sqlc.Me
 	}
 	payload, err := json.Marshal(telegramMessage)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 
@@ -40,12 +43,14 @@ func (n Notifier) HandleTelegramNotifier(provider sqlc.Provider, message sqlc.Me
 	client := &http.Client{Timeout: 10 * time.Second}
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(payload))
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := client.Do(req)
 	if err != nil {
+		errlog.Error(err)
 		return err
 	}
 	defer resp.Body.Close()

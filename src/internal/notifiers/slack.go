@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 )
 
 type SlackMessage struct {
@@ -17,6 +18,7 @@ func (n Notifier) HandleSlackNotifier(provider sqlc.Provider, message sqlc.Messa
 	// دریافت تنظیمات Slack از ProviderService
 	slackConfig, err := n.ProviderService.GetSlackConfig(provider.ID)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to get Slack config: %w", err)
 	}
 
@@ -28,12 +30,14 @@ func (n Notifier) HandleSlackNotifier(provider sqlc.Provider, message sqlc.Messa
 	// تبدیل پیام به فرمت JSON
 	payload, err := json.Marshal(slackMessage)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to marshal Slack message: %w", err)
 	}
 
 	// ارسال درخواست HTTP به Webhook Slack
 	req, err := http.NewRequest("POST", slackConfig.WebhookUrl, bytes.NewBuffer(payload))
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -42,6 +46,7 @@ func (n Notifier) HandleSlackNotifier(provider sqlc.Provider, message sqlc.Messa
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
+		errlog.Error(err)
 		return fmt.Errorf("failed to send message to Slack: %w", err)
 	}
 	defer resp.Body.Close()

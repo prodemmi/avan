@@ -1,6 +1,7 @@
 package redis
 
 import (
+	errlog "avan/internal/errorlog"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -95,12 +96,14 @@ func (r Cache[T]) GetOrSet(keys []interface{}, expiration time.Duration, callbac
 	// If not found, call the callback to get the value
 	newVal, err := callback()
 	if err != nil {
+		errlog.Error(err)
 		var zeroVal T
 		return zeroVal, err
 	}
 
 	// Save the new value to cache (convert to string for Redis)
 	if err := r.client.Set(ctx, key, fmt.Sprintf("%+v", newVal), expiration).Err(); err != nil {
+		errlog.Error(err)
 		var zeroVal T
 		return zeroVal, err
 	}
@@ -127,12 +130,14 @@ func (r Cache[T]) GetOrSetArray(keys []interface{}, expiration time.Duration, ca
 	// If not found, call the callback to get the value
 	newVal, err := callback()
 	if err != nil {
+		errlog.Error(err)
 		var zeroVal []T
 		return zeroVal, err
 	}
 
 	// Save the new value to cache (convert to string for Redis)
 	if err := r.client.Set(ctx, key, fmt.Sprintf("%v", newVal), expiration).Err(); err != nil {
+		errlog.Error(err)
 		var zeroVal []T
 		return zeroVal, err
 	}

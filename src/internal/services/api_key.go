@@ -2,6 +2,7 @@ package services
 
 import (
 	"avan/internal/db/sqlc"
+	errlog "avan/internal/errorlog"
 	"avan/internal/repositories"
 	"context"
 	"crypto/rand"
@@ -19,6 +20,7 @@ type ApiKeyService struct {
 func (a ApiKeyService) CreateToken() (string, error) {
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
+		errlog.Error(err)
 		return "", err
 	}
 	return "avan_" + base64.RawURLEncoding.EncodeToString(secret), nil
@@ -68,6 +70,7 @@ func apiKeyFingerprint(token string) (hash, prefix, last4 string) {
 func (a ApiKeyService) ValidateApiKey(apiKey string) (sqlc.ApiKey, error) {
 	entity, err := a.FindApiKeyByToken(apiKey)
 	if err != nil {
+		errlog.Error(err)
 		return sqlc.ApiKey{}, err
 	}
 	if apiKeyIsExpired(entity.ExpireAt, time.Now()) {

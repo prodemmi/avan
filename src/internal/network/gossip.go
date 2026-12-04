@@ -2,6 +2,7 @@ package network
 
 import (
 	"avan/internal/config"
+	errlog "avan/internal/errorlog"
 	"fmt"
 	"github.com/hashicorp/memberlist"
 	"go.uber.org/zap"
@@ -50,6 +51,7 @@ func NewGossipService(logger zap.Logger, appConfig config.Config) GossipService 
 	// Create a new memberlist instance
 	memberlistInstance, err := memberlist.Create(cfg)
 	if err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to create gossip memberlist", zap.Error(err))
 	}
 
@@ -60,6 +62,7 @@ func NewGossipService(logger zap.Logger, appConfig config.Config) GossipService 
 	}
 	_, err = memberlistInstance.Join(hosts)
 	if err != nil {
+		errlog.Error(err)
 		logger.Fatal("failed to join gossip memberlist", zap.Error(err))
 	}
 
