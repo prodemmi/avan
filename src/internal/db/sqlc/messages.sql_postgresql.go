@@ -294,10 +294,10 @@ const listMessagesPostgresql = `-- name: ListMessagesPostgresql :many
 SELECT id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count
 FROM messages
 WHERE workspace_id = $1
-  AND ($2 IS NULL OR recipient = $2)
-  AND ($3 IS NULL OR content ILIKE '%' || $3 || '%')
-  AND ($4 IS NULL OR status = $4)
-  AND ($5 IS NULL OR provider_id = $5)
+  AND ($2::varchar IS NULL OR recipient = $2::varchar)
+  AND ($3::text IS NULL OR content ILIKE '%' || $3::text || '%')
+  AND ($4::integer IS NULL OR status = $4::integer)
+  AND ($5::bigint IS NULL OR provider_id = $5::bigint)
   AND ($6::boolean IS NULL OR ($6::boolean = true AND error_count > 0) OR ($6::boolean = false AND error_count = 0))
   AND ($7::boolean IS NULL OR ($7::boolean = true AND fallback_provider_count > 0) OR ($7::boolean = false AND fallback_provider_count = 0))
   AND ($8::timestamp IS NULL OR created_at >= $8::timestamp)
@@ -307,17 +307,17 @@ LIMIT $11 OFFSET $10
 `
 
 type ListMessagesPostgresqlParams struct {
-	WorkspaceID  int64       `db:"workspace_id" json:"workspace_id"`
-	Recipient    interface{} `db:"recipient" json:"recipient"`
-	Content      interface{} `db:"content" json:"content"`
-	Status       interface{} `db:"status" json:"status"`
-	ProviderID   interface{} `db:"provider_id" json:"provider_id"`
-	HasErrors    *bool       `db:"has_errors" json:"has_errors"`
-	UsedFallback *bool       `db:"used_fallback" json:"used_fallback"`
-	FromTime     *time.Time  `db:"from_time" json:"from_time"`
-	ToTime       *time.Time  `db:"to_time" json:"to_time"`
-	Offset       int32       `db:"offset" json:"offset"`
-	Limit        int32       `db:"limit" json:"limit"`
+	WorkspaceID  int64          `db:"workspace_id" json:"workspace_id"`
+	Recipient    *string        `db:"recipient" json:"recipient"`
+	Content      sql.NullString `db:"content" json:"content"`
+	Status       *int64         `db:"status" json:"status"`
+	ProviderID   sql.NullInt64  `db:"provider_id" json:"provider_id"`
+	HasErrors    *bool          `db:"has_errors" json:"has_errors"`
+	UsedFallback *bool          `db:"used_fallback" json:"used_fallback"`
+	FromTime     *time.Time     `db:"from_time" json:"from_time"`
+	ToTime       *time.Time     `db:"to_time" json:"to_time"`
+	Offset       int32          `db:"offset" json:"offset"`
+	Limit        int32          `db:"limit" json:"limit"`
 }
 
 func (q *Queries) ListMessagesPostgresql(ctx context.Context, arg ListMessagesPostgresqlParams) ([]Message, error) {
@@ -383,10 +383,10 @@ const messageCountPostgresql = `-- name: MessageCountPostgresql :one
 SELECT COUNT(*)
 FROM messages
 WHERE workspace_id = $1
-  AND ($2 IS NULL OR recipient = $2)
-  AND ($3 IS NULL OR content ILIKE '%' || $3 || '%')
-  AND ($4 IS NULL OR status = $4)
-  AND ($5 IS NULL OR provider_id = $5)
+  AND ($2::varchar IS NULL OR recipient = $2::varchar)
+  AND ($3::text IS NULL OR content ILIKE '%' || $3::text || '%')
+  AND ($4::integer IS NULL OR status = $4::integer)
+  AND ($5::bigint IS NULL OR provider_id = $5::bigint)
   AND ($6::boolean IS NULL OR ($6::boolean = true AND error_count > 0) OR ($6::boolean = false AND error_count = 0))
   AND ($7::boolean IS NULL OR ($7::boolean = true AND fallback_provider_count > 0) OR ($7::boolean = false AND fallback_provider_count = 0))
   AND ($8::timestamp IS NULL OR created_at >= $8::timestamp)
@@ -394,15 +394,15 @@ WHERE workspace_id = $1
 `
 
 type MessageCountPostgresqlParams struct {
-	WorkspaceID  int64       `db:"workspace_id" json:"workspace_id"`
-	Recipient    interface{} `db:"recipient" json:"recipient"`
-	Content      interface{} `db:"content" json:"content"`
-	Status       interface{} `db:"status" json:"status"`
-	ProviderID   interface{} `db:"provider_id" json:"provider_id"`
-	HasErrors    *bool       `db:"has_errors" json:"has_errors"`
-	UsedFallback *bool       `db:"used_fallback" json:"used_fallback"`
-	FromTime     *time.Time  `db:"from_time" json:"from_time"`
-	ToTime       *time.Time  `db:"to_time" json:"to_time"`
+	WorkspaceID  int64          `db:"workspace_id" json:"workspace_id"`
+	Recipient    *string        `db:"recipient" json:"recipient"`
+	Content      sql.NullString `db:"content" json:"content"`
+	Status       *int64         `db:"status" json:"status"`
+	ProviderID   sql.NullInt64  `db:"provider_id" json:"provider_id"`
+	HasErrors    *bool          `db:"has_errors" json:"has_errors"`
+	UsedFallback *bool          `db:"used_fallback" json:"used_fallback"`
+	FromTime     *time.Time     `db:"from_time" json:"from_time"`
+	ToTime       *time.Time     `db:"to_time" json:"to_time"`
 }
 
 func (q *Queries) MessageCountPostgresql(ctx context.Context, arg MessageCountPostgresqlParams) (int64, error) {
