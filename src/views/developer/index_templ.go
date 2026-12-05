@@ -104,7 +104,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprint(workspace.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 80, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 80, Col: 46}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -127,7 +127,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(workspace.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 80, Col: 107}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 80, Col: 107}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -156,7 +156,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprint(provider.ID)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 46}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 90, Col: 46}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -179,7 +179,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(provider.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 113}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 90, Col: 113}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -192,7 +192,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(providerTypeName(provider.ConfigType))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 90, Col: 158}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 90, Col: 158}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -216,7 +216,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(selectedProvider.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 105, Col: 77}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 105, Col: 77}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
@@ -229,7 +229,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(providerTypeName(selectedProvider.ConfigType))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 106, Col: 84}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 106, Col: 84}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -242,7 +242,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(selectedProvider.ID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 107, Col: 98}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 107, Col: 98}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {
@@ -270,7 +270,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", selectedProvider.ID))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 118, Col: 125}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 118, Col: 125}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -283,7 +283,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(selectedProvider.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 118, Col: 192}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 118, Col: 192}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -304,26 +304,26 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var12 string
-		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(`curl -X POST "https://your-avan-host/api/messages/send" \
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`curl -X POST "https://your-avan-host/api/providers/%d/send" \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "Idempotency-Key: unique-key-for-this-message" \
-  -d '` + providerExample(selectedProvider.ConfigType, selectedProvider.ID) + `'`)
+  -d '%s'`, selectedProvider.ID, providerExample(selectedProvider.ConfigType, selectedProvider.ID)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 126, Col: 81}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 126, Col: 99}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</pre></section><section><h2 class=\"text-lg font-semibold\">ارسال پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>POST /api/messages/send</code> بدنهٔ درخواست را بر اساس نوع سرویس\u200cدهندهٔ کلید API بررسی می\u200cکند، سپس پیام را می\u200cفرستد یا در صف قرار می\u200cدهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می\u200cگیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می\u200cگیرد.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">برای پیام\u200cهای ناموفق دوباره تلاش می\u200cشود و سپس طبق گروه توزیع بار به سرویس\u200cدهنده\u200cهای جایگزین فرستاده می\u200cشوند. برای بررسی همهٔ تلاش\u200cها از <code>GET /api/messages/&#123;id&#125;</code> استفاده کنید.</p><p class=\"mt-2 text-sm\">درخواست ارسال به یک <code>Idempotency-Key</code> یکتا برای همان پیام نیاز دارد. این کلید را فقط هنگام تلاش دوباره برای همان درخواست استفاده کنید؛ استفاده از آن برای درخواست دیگر پاسخ <code>409</code> می\u200cدهد.</p><p class=\"mt-2 text-sm\">پذیرفته\u200cشده <code>202</code></p><pre>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</pre></section><section><h2 class=\"text-lg font-semibold\">ارسال پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>POST /api/providers/&#123;id&#125;/send</code> شناسهٔ سرویس\u200cدهنده را از مسیر می\u200cگیرد و بدنهٔ درخواست را بر اساس نوع همان سرویس\u200cدهنده بررسی می\u200cکند، سپس پیام را می\u200cفرستد یا در صف قرار می\u200cدهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می\u200cگیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می\u200cگیرد.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">برای پیام\u200cهای ناموفق دوباره تلاش می\u200cشود و سپس طبق گروه توزیع بار به سرویس\u200cدهنده\u200cهای جایگزین فرستاده می\u200cشوند. برای بررسی همهٔ تلاش\u200cها از <code>GET /api/providers/&#123;id&#125;/messages/&#123;messageId&#125;</code> استفاده کنید.</p><p class=\"mt-2 text-sm\">درخواست ارسال به یک <code>Idempotency-Key</code> یکتا برای همان پیام نیاز دارد. این کلید را فقط هنگام تلاش دوباره برای همان درخواست استفاده کنید؛ استفاده از آن برای درخواست دیگر پاسخ <code>409</code> می\u200cدهد.</p><p class=\"mt-2 text-sm\">پذیرفته\u200cشده <code>202</code></p><pre>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(`{"data":{"message_id":123,"status":"pending","duplicate":false}}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 134, Col: 76}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 134, Col: 76}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
@@ -336,7 +336,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		var templ_7745c5c3_Var14 string
 		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(`{"error":"description"}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 135, Col: 742}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 135, Col: 742}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 		if templ_7745c5c3_Err != nil {
@@ -349,7 +349,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		var templ_7745c5c3_Var15 string
 		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient":"+989120000000","text":"سلام"}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 141, Col: 59}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 141, Col: 59}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 		if templ_7745c5c3_Err != nil {
@@ -368,7 +368,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
   "attachments": [{"filename":"invoice.pdf","content_type":"application/pdf"}]
 }`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 149, Col: 2}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 149, Col: 2}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
@@ -381,7 +381,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient_id":"123456789","description":"Hello","keyboards":{"inline_keyboard":[]}}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 151, Col: 97}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 151, Col: 97}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 		if templ_7745c5c3_Err != nil {
@@ -394,7 +394,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		var templ_7745c5c3_Var18 string
 		templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(`{"text":"سلام","payload":{"event":"welcome"}}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 153, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 153, Col: 61}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 		if templ_7745c5c3_Err != nil {
@@ -407,7 +407,7 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(`{"recipient":"+989120000000","text":"کد ورود شما ۱۲۳۴۵۶ است","quick_send":true}`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 156, Col: 109}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 156, Col: 109}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 		if templ_7745c5c3_Err != nil {
@@ -425,20 +425,20 @@ func Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sql
   "campaign": "$payload"
 }`)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 166, Col: 2}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 166, Col: 2}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</pre></section><section><h2 class=\"text-lg font-semibold\">زمان\u200cبندی پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>schedule_at</code> را روی زمانی در آینده با قالب RFC 3339 بگذارید؛ برای نمونه <code>2026-12-01T09:30:00Z</code>. آوان پیام را ذخیره می\u200cکند و در زمان مقرر به صف می\u200cفرستد. برای ارسال در اولین فرصت، این فیلد را حذف کنید.</p></section><section><h2 class=\"text-lg font-semibold\">ارسال سریع</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">با <code>\"quick_send\": true</code> ارسال بلافاصله انجام می\u200cشود و درخواست تا پایان تلاش\u200cها و جایگزینی\u200cها منتظر می\u200cماند. ارسال موفق پاسخ <code>200</code> می\u200cدهد؛ اگر همهٔ سرویس\u200cدهنده\u200cهای مجاز ناموفق شوند، پیام ناموفق و پاسخ <code>502</code> می\u200cشود. با <code>quick_send: false</code> پیام در صف قرار می\u200cگیرد و پاسخ <code>202</code> برمی\u200cگردد.</p></section><section><h2 class=\"text-lg font-semibold\">جزئیات پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>GET /api/messages/&#123;id&#125;</code> همهٔ جزئیات پیام را برمی\u200cگرداند: سرویس\u200cدهنده و نوع آن، داده\u200cهای استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان\u200cها، شمارنده\u200cهای خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش\u200cهای ارسال همراه خطاهای ثبت\u200cشده.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">وضعیت\u200cها شامل <code>pending</code>، <code>scheduled</code>، <code>sent</code>، <code>delivered</code>، <code>failed</code> و <code>read</code> هستند. رسیدهای تحویل و خوانده\u200cشدن با اتصال فعلی سرویس\u200cدهنده ثبت می\u200cشوند؛ اطلاعات محرمانه هرگز برگردانده نمی\u200cشوند.</p></section><section><h2 class=\"text-lg font-semibold\">مرجع تعاملی API</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">مسیرهای مستندشده را با کلید API خود آزمایش کنید. کلیدهای عملیاتی را در مرورگرهای مشترک وارد نکنید.</p><div id=\"swagger-ui\" data-spec-url=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</pre></section><section><h2 class=\"text-lg font-semibold\">زمان\u200cبندی پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>schedule_at</code> را روی زمانی در آینده با قالب RFC 3339 بگذارید؛ برای نمونه <code>2026-12-01T09:30:00Z</code>. آوان پیام را ذخیره می\u200cکند و در زمان مقرر به صف می\u200cفرستد. برای ارسال در اولین فرصت، این فیلد را حذف کنید.</p></section><section><h2 class=\"text-lg font-semibold\">ارسال سریع</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">با <code>\"quick_send\": true</code> ارسال بلافاصله انجام می\u200cشود و درخواست تا پایان تلاش\u200cها و جایگزینی\u200cها منتظر می\u200cماند. ارسال موفق پاسخ <code>200</code> می\u200cدهد؛ اگر همهٔ سرویس\u200cدهنده\u200cهای مجاز ناموفق شوند، پیام ناموفق و پاسخ <code>502</code> می\u200cشود. با <code>quick_send: false</code> پیام در صف قرار می\u200cگیرد و پاسخ <code>202</code> برمی\u200cگردد.</p></section><section><h2 class=\"text-lg font-semibold\">جزئیات پیام</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\"><code>GET /api/providers/&#123;id&#125;/messages/&#123;messageId&#125;</code> همهٔ جزئیات پیام را برمی\u200cگرداند: سرویس\u200cدهنده و نوع آن، داده\u200cهای استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان\u200cها، شمارنده\u200cهای خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش\u200cهای ارسال همراه خطاهای ثبت\u200cشده.</p><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">وضعیت\u200cها شامل <code>pending</code>، <code>scheduled</code>، <code>sent</code>، <code>delivered</code>، <code>failed</code> و <code>read</code> هستند. رسیدهای تحویل و خوانده\u200cشدن با اتصال فعلی سرویس\u200cدهنده ثبت می\u200cشوند؛ اطلاعات محرمانه هرگز برگردانده نمی\u200cشوند.</p></section><section><h2 class=\"text-lg font-semibold\">مرجع تعاملی API</h2><p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">مسیرهای مستندشده را با کلید API خود آزمایش کنید. کلیدهای عملیاتی را در مرورگرهای مشترک وارد نکنید.</p><div id=\"swagger-ui\" data-spec-url=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var21 string
 		templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("/dashboard/developer/openapi.json?workspace-id=%d&provider-id=%d", selected.ID, selectedProvider.ID)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/developer/index.templ`, Line: 184, Col: 153}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `index.templ`, Line: 184, Col: 153}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 		if templ_7745c5c3_Err != nil {

@@ -3,10 +3,11 @@
 ## Authentication and provider selection
 
 Requests use `X-API-KEY` to authenticate to the workspace associated with that
-key. Each send body must include `provider_id`, which selects an enabled
-provider in that same workspace. Avan validates the payload for the selected
-provider type and applies that provider's retry and fallback configuration.
-Provider credentials remain configured in Avan and are never sent by clients.
+key. The provider is selected by the URL (`/api/providers/{id}/...`) and must be
+an enabled provider in that same workspace. Avan validates the payload for the
+selected provider type and applies that provider's retry and fallback
+configuration. Provider credentials remain configured in Avan and are never
+sent by clients.
 
 Every send also requires an `Idempotency-Key` header (1–255 bytes). Keys are
 unique within the workspace. Reuse a key only for a retry of the same logical
@@ -16,27 +17,27 @@ payload returns `409 Conflict`.
 Example SMS request:
 
 ```http
-POST /api/messages/send
+POST /api/providers/12/send
 X-API-KEY: <workspace API key>
 Idempotency-Key: login-otp:challenge-123
 Content-Type: application/json
 ```
 
 ```json
-{"provider_id": 12, "recipient": "+98912000000", "text": "Message body", "quick_send": true, "retry": true}
+{"recipient": "+98912000000", "text": "Message body", "quick_send": true, "retry": true}
 ```
 
 Other channel payloads use the selected provider's fields:
 
 ```json
-{"provider_id": 23, "recipient": "person@example.com", "title": "Subject", "description": "Email body"}
+{"recipient": "person@example.com", "title": "Subject", "description": "Email body"}
 ```
 
 ```json
-{"provider_id": 34, "recipient_id": "123456789", "description": "Telegram message"}
+{"recipient_id": "123456789", "description": "Telegram message"}
 ```
 
-Webhook providers accept `{"provider_id": 45, "description": "Webhook body"}`.
+Webhook providers accept `{"description": "Webhook body"}`.
 
 ## Immediate and scheduled sends
 
@@ -47,13 +48,13 @@ consumer checks for due messages as it polls the queue and enqueues them for
 delivery. `schedule_at` must be in the future.
 
 ```json
-{"provider_id": 34, "recipient_id": "123456789", "description": "Reminder", "schedule_at": "2026-12-08T09:00:00Z"}
+{"recipient_id": "123456789", "description": "Reminder", "schedule_at": "2026-12-08T09:00:00Z"}
 ```
 
 Cancel a message by deleting its API message resource:
 
 ```http
-DELETE /api/messages/123
+DELETE /api/providers/34/messages/123
 X-API-KEY: <workspace API key>
 ```
 
@@ -70,8 +71,8 @@ provider again. Responses include `message_id`, current `status`, and a
 retry delivery; submit a new logical request with a new key if a new send is
 intended. Scheduled sends retain their original key and message through dispatch.
 
-`GET /api/messages/{id}` returns status and delivery-attempt details only when
-the message belongs to the API key's workspace. `sent` means the configured
+`GET /api/providers/{id}/messages/{messageId}` returns status and delivery-attempt details only when
+the message belongs to that provider in the API key's workspace. `sent` means the configured
 notifier accepted the send operation, not that the recipient received or read
 it.
 

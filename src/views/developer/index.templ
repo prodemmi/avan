@@ -119,16 +119,16 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 			} else {
 				<a class="developer-api-keys-link" href="/dashboard/providers">ابتدا یک سرویس‌دهنده بسازید</a>
 			}
-			<pre>{ `curl -X POST "https://your-avan-host/api/messages/send" \
+			<pre>{ fmt.Sprintf(`curl -X POST "https://your-avan-host/api/providers/%d/send" \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "Idempotency-Key: unique-key-for-this-message" \
-  -d '` + providerExample(selectedProvider.ConfigType, selectedProvider.ID) + `'` }</pre>
+  -d '%s'`, selectedProvider.ID, providerExample(selectedProvider.ConfigType, selectedProvider.ID)) }</pre>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">ارسال پیام</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/messages/send</code> بدنهٔ درخواست را بر اساس نوع سرویس‌دهندهٔ کلید API بررسی می‌کند، سپس پیام را می‌فرستد یا در صف قرار می‌دهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می‌گیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می‌گیرد.</p>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">برای پیام‌های ناموفق دوباره تلاش می‌شود و سپس طبق گروه توزیع بار به سرویس‌دهنده‌های جایگزین فرستاده می‌شوند. برای بررسی همهٔ تلاش‌ها از <code>GET /api/messages/&#123;id&#125;</code> استفاده کنید.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>POST /api/providers/&#123;id&#125;/send</code> شناسهٔ سرویس‌دهنده را از مسیر می‌گیرد و بدنهٔ درخواست را بر اساس نوع همان سرویس‌دهنده بررسی می‌کند، سپس پیام را می‌فرستد یا در صف قرار می‌دهد. برای ارسال همگام و دریافت نتیجهٔ نهایی، <code>quick_send</code> را روی <code>true</code> بگذارید؛ با مقدار <code>false</code> پیام در صف قرار می‌گیرد. فیلد اختیاری <code>schedule_at</code> زمان با قالب RFC 3339 می‌گیرد.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">برای پیام‌های ناموفق دوباره تلاش می‌شود و سپس طبق گروه توزیع بار به سرویس‌دهنده‌های جایگزین فرستاده می‌شوند. برای بررسی همهٔ تلاش‌ها از <code>GET /api/providers/&#123;id&#125;/messages/&#123;messageId&#125;</code> استفاده کنید.</p>
 			<p class="mt-2 text-sm">درخواست ارسال به یک <code>Idempotency-Key</code> یکتا برای همان پیام نیاز دارد. این کلید را فقط هنگام تلاش دوباره برای همان درخواست استفاده کنید؛ استفاده از آن برای درخواست دیگر پاسخ <code>409</code> می‌دهد.</p>
 			<p class="mt-2 text-sm">پذیرفته‌شده <code>202</code></p>
 			<pre>{ `{"data":{"message_id":123,"status":"pending","duplicate":false}}` }</pre>
@@ -175,7 +175,7 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">جزئیات پیام</h2>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/messages/&#123;id&#125;</code> همهٔ جزئیات پیام را برمی‌گرداند: سرویس‌دهنده و نوع آن، داده‌های استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان‌ها، شمارنده‌های خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش‌های ارسال همراه خطاهای ثبت‌شده.</p>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300"><code>GET /api/providers/&#123;id&#125;/messages/&#123;messageId&#125;</code> همهٔ جزئیات پیام را برمی‌گرداند: سرویس‌دهنده و نوع آن، داده‌های استانداردشدهٔ درخواست (گیرنده، عنوان، محتوا، داده و مشخصات پیوست)، وضعیت و زمان‌ها، شمارنده‌های خطا و جایگزینی، پیشوند و چهار رقم آخر کلید API، و تاریخچهٔ کامل تلاش‌های ارسال همراه خطاهای ثبت‌شده.</p>
 			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">وضعیت‌ها شامل <code>pending</code>، <code>scheduled</code>، <code>sent</code>، <code>delivered</code>، <code>failed</code> و <code>read</code> هستند. رسیدهای تحویل و خوانده‌شدن با اتصال فعلی سرویس‌دهنده ثبت می‌شوند؛ اطلاعات محرمانه هرگز برگردانده نمی‌شوند.</p>
 		</section>
 		<section>

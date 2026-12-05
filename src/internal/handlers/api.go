@@ -29,14 +29,15 @@ func (a ApiHandler) Send(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "a valid Idempotency-Key header is required"})
 		return
 	}
+	providerID, err := ConvertToInt64(c.Param("id"))
+	if err != nil || providerID <= 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid provider ID"})
+		return
+	}
 	var body dto.SendRequest
 	if err := c.ShouldBindJSON(&body); err != nil {
 		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	if body.ProviderID <= 0 {
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "a positive provider_id is required"})
 		return
 	}
 	if body.ScheduleAt != nil && !body.ScheduleAt.After(time.Now()) {
@@ -56,7 +57,7 @@ func (a ApiHandler) Send(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "API key provider is not available"})
 		return
 	}
-	provider, err := a.ProviderService.GetProvider(body.ProviderID)
+	provider, err := a.ProviderService.GetProvider(providerID)
 	if err != nil || provider.WorkspaceID != workspaceID {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "provider not found in API key workspace"})
 		return
@@ -140,14 +141,19 @@ func (a ApiHandler) Send(c *gin.Context) {
 }
 
 func (a ApiHandler) Inquiry(c *gin.Context) {
-	messageID, err := ConvertToInt64(c.Param("id"))
+	providerID, err := ConvertToInt64(c.Param("id"))
+	if err != nil || providerID <= 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid provider ID"})
+		return
+	}
+	messageID, err := ConvertToInt64(c.Param("messageId"))
 	if err != nil || messageID <= 0 {
 		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
 		return
 	}
 	message, attempts, err := a.MessageService.GetMessageDetail(messageID, GetWorkspaceIDFromContext(c))
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || message.ProviderID != providerID {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "message not found"})
 		return
 	}
@@ -209,14 +215,19 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 }
 
 func (a ApiHandler) DeleteScheduledMessage(c *gin.Context) {
-	messageID, err := ConvertToInt64(c.Param("id"))
+	providerID, err := ConvertToInt64(c.Param("id"))
+	if err != nil || providerID <= 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid provider ID"})
+		return
+	}
+	messageID, err := ConvertToInt64(c.Param("messageId"))
 	if err != nil || messageID <= 0 {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
 		return
 	}
 	workspaceID := GetWorkspaceIDFromContext(c)
 	message, _, err := a.MessageService.GetMessageDetail(messageID, workspaceID)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || message.ProviderID != providerID {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "message not found"})
 		return
 	}

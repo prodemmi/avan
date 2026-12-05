@@ -60,7 +60,7 @@ func TestDuplicateFailedSendReturnsItsCurrentState(t *testing.T) {
 func TestIdempotencyKeyAndRequestFingerprint(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	context, _ := gin.CreateTestContext(httptest.NewRecorder())
-	context.Request = httptest.NewRequest(http.MethodPost, "/api/messages/send", nil)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/providers/2/send", nil)
 	if _, ok := requestIdempotencyKey(context); ok {
 		t.Fatal("missing idempotency key was accepted")
 	}
