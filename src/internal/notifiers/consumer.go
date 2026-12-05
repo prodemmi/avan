@@ -60,7 +60,7 @@ func (n Notifier) Start() {
 			return
 		}
 		for _, message := range messages {
-			n.consumeMessage(ctx, client, stream, group, message)
+			n.consumeMessage(ctx, client, stream, group, message, consumer)
 		}
 		claimCursor = next
 		if claimCursor != "0-0" {
@@ -84,13 +84,13 @@ func (n Notifier) Start() {
 		}
 		for _, result := range streams {
 			for _, message := range result.Messages {
-				n.consumeMessage(ctx, client, stream, group, message)
+				n.consumeMessage(ctx, client, stream, group, message, consumer)
 			}
 		}
 	}
 }
 
-func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, stream, group string, queued goredis.XMessage) {
+func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, stream, group string, queued goredis.XMessage, consumerID string) {
 	payload, ok := queued.Values["payload"].(string)
 	if !ok {
 		n.Logger.Error("discarding malformed Redis queue message", zap.String("id", queued.ID))
@@ -108,7 +108,7 @@ func (n Notifier) consumeMessage(ctx context.Context, client *goredis.Client, st
 
 	provider, err := n.ProviderService.GetProvider(message.ProviderID)
 	if err == nil {
-		err = n.SendWithFailover(provider, message, message.Retry)
+		err = n.SendWithFailoverFrom(provider, message, message.Retry, consumerID)
 	}
 	if err != nil {
 		errlog.Error(err)

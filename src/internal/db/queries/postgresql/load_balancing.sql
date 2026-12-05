@@ -33,7 +33,7 @@ WHERE id = $1 AND workspace_id = $2;
 DELETE FROM load_balancing_groups WHERE id = $1 AND workspace_id = $2;
 
 -- name: ListLoadBalancingGroupMembersPostgresql :many
-SELECT m.group_id, m.provider_id, m.weight, m.fallback_order, m.enabled,
+SELECT m.group_id, m.provider_id, m.weight, m.fallback_order, m.enabled, m.canvas_x, m.canvas_y,
        p.name AS provider_name, p.config_type AS provider_config_type, p.enabled AS provider_enabled
 FROM load_balancing_group_members m
          JOIN providers p ON p.id = m.provider_id
@@ -41,10 +41,11 @@ WHERE m.group_id = $1
 ORDER BY m.fallback_order;
 
 -- name: UpsertLoadBalancingGroupMemberPostgresql :exec
-INSERT INTO load_balancing_group_members (group_id, provider_id, weight, fallback_order, enabled)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO load_balancing_group_members (group_id, provider_id, weight, fallback_order, enabled, canvas_x, canvas_y)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (group_id, provider_id)
-    DO UPDATE SET weight = excluded.weight, fallback_order = excluded.fallback_order, enabled = excluded.enabled, updated_at = CURRENT_TIMESTAMP;
+    DO UPDATE SET weight = excluded.weight, fallback_order = excluded.fallback_order, enabled = excluded.enabled,
+                  canvas_x = excluded.canvas_x, canvas_y = excluded.canvas_y, updated_at = CURRENT_TIMESTAMP;
 
 -- name: DeleteLoadBalancingGroupMemberPostgresql :exec
 DELETE FROM load_balancing_group_members WHERE group_id = $1 AND provider_id = $2;

@@ -9,6 +9,7 @@ import (
 type LoadBalancingGroupWithMembers struct {
 	Group   sqlc.LoadBalancingGroup
 	Members []sqlc.ListLoadBalancingGroupMembersPostgresqlRow
+	Edges   []sqlc.ListLoadBalancingFallbackEdgesPostgresqlRow
 }
 
 type LoadBalancingRepository struct {
@@ -28,7 +29,12 @@ func (w LoadBalancingRepository) List(ctx context.Context, workspaceID int64) ([
 			errlog.Error(err)
 			return nil, err
 		}
-		result = append(result, LoadBalancingGroupWithMembers{Group: group, Members: members})
+		edges, err := w.Base.DB.Queries.ListLoadBalancingFallbackEdgesPostgresql(ctx, group.ID)
+		if err != nil {
+			errlog.Error(err)
+			return nil, err
+		}
+		result = append(result, LoadBalancingGroupWithMembers{Group: group, Members: members, Edges: edges})
 	}
 	return result, nil
 }
@@ -47,7 +53,12 @@ func (w LoadBalancingRepository) Get(ctx context.Context, workspaceID, id int64)
 		errlog.Error(err)
 		return LoadBalancingGroupWithMembers{}, err
 	}
-	return LoadBalancingGroupWithMembers{Group: group, Members: members}, nil
+	edges, err := w.Base.DB.Queries.ListLoadBalancingFallbackEdgesPostgresql(ctx, group.ID)
+	if err != nil {
+		errlog.Error(err)
+		return LoadBalancingGroupWithMembers{}, err
+	}
+	return LoadBalancingGroupWithMembers{Group: group, Members: members, Edges: edges}, nil
 }
 
 func (w LoadBalancingRepository) GetByType(ctx context.Context, workspaceID, appID int64, configType int32) (LoadBalancingGroupWithMembers, error) {
@@ -65,7 +76,12 @@ func (w LoadBalancingRepository) GetByType(ctx context.Context, workspaceID, app
 		errlog.Error(err)
 		return LoadBalancingGroupWithMembers{}, err
 	}
-	return LoadBalancingGroupWithMembers{Group: group, Members: members}, nil
+	edges, err := w.Base.DB.Queries.ListLoadBalancingFallbackEdgesPostgresql(ctx, group.ID)
+	if err != nil {
+		errlog.Error(err)
+		return LoadBalancingGroupWithMembers{}, err
+	}
+	return LoadBalancingGroupWithMembers{Group: group, Members: members, Edges: edges}, nil
 }
 
 func (w LoadBalancingRepository) Create(ctx context.Context, params sqlc.CreateLoadBalancingGroupPostgresqlParams) (sqlc.LoadBalancingGroup, error) {
@@ -84,12 +100,24 @@ func (w LoadBalancingRepository) Delete(ctx context.Context, workspaceID, id int
 }
 
 func (w LoadBalancingRepository) ReplaceMembers(ctx context.Context, groupID int64, members []sqlc.UpsertLoadBalancingGroupMemberPostgresqlParams) error {
+	return w.ReplaceBlueprint(ctx, groupID, members, nil)
+}
+
+func (w LoadBalancingRepository) ReplaceBlueprint(ctx context.Context, groupID int64, members []sqlc.UpsertLoadBalancingGroupMemberPostgresqlParams, edges []sqlc.UpsertLoadBalancingFallbackEdgePostgresqlParams) error {
 	tx, err := w.Base.DB.DB.BeginTx(ctx, nil)
 	if err != nil {
 		errlog.Error(err)
 		return err
 	}
 	defer tx.Rollback()
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM load_balancing_groups WHERE id = $1 FOR UPDATE`, groupID).Scan(&groupID); err != nil {
+		errlog.Error(err)
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM load_balancing_fallback_edges WHERE group_id = $1`, groupID); err != nil {
+		errlog.Error(err)
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM load_balancing_group_members WHERE group_id = $1`, groupID); err != nil {
 		errlog.Error(err)
 		return err
@@ -98,6 +126,13 @@ func (w LoadBalancingRepository) ReplaceMembers(ctx context.Context, groupID int
 	for _, member := range members {
 		member.GroupID = groupID
 		if err := queries.UpsertLoadBalancingGroupMemberPostgresql(ctx, member); err != nil {
+			errlog.Error(err)
+			return err
+		}
+	}
+	for _, edge := range edges {
+		edge.GroupID = groupID
+		if err := queries.UpsertLoadBalancingFallbackEdgePostgresql(ctx, edge); err != nil {
 			errlog.Error(err)
 			return err
 		}

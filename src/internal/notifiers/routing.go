@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"net"
 	"sort"
+	"strings"
 	"time"
 
 	errlog "avan/internal/errorlog"
@@ -26,6 +28,12 @@ type routeTarget struct {
 	provider      sqlc.Provider
 	weight        int64
 	fallbackOrder int64
+	unhealthy     bool
+}
+
+type routeEdge struct {
+	to        int64
+	condition string
 }
 
 var defaultRetryPolicy = retryPolicy{
@@ -40,20 +48,42 @@ var defaultRetryPolicy = retryPolicy{
 // group: retries the primary, then falls back in weighted order. Every attempt
 // is persisted for the message timeline.
 func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, retry bool) error {
+	return n.SendWithFailoverFrom(primary, message, retry, "api")
+}
+
+func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Message, retry bool, consumerID string) error {
 	ctx := context.Background()
-	targets, policy := n.routeFor(ctx, primary)
+	targets, policy, edges := n.routeFor(ctx, primary)
 	if !retry {
 		policy.maxRetries = 0
 	}
+	if consumerID == "" {
+		consumerID = "api"
+	}
+	targetByID := make(map[int64]routeTarget, len(targets))
+	for _, target := range targets {
+		targetByID[target.provider.ID] = target
+	}
+	if _, ok := targetByID[primary.ID]; !ok {
+		targetByID[primary.ID] = routeTarget{provider: primary, weight: 1}
+		targets = append([]routeTarget{{provider: primary, weight: 1}}, targets...)
+	}
 	started := time.Now()
 	attemptNumber := int64(0)
-	var lastErr error
 	fallbacks := 0
-
-	for index, target := range targets {
-		if index > 0 {
+	visited := make(map[int64]bool, len(targetByID))
+	var attemptProvider func(int64, bool) error
+	attemptProvider = func(providerID int64, isFallback bool) error {
+		if visited[providerID] {
+			return errors.New("fallback route reached a provider more than once")
+		}
+		target, ok := targetByID[providerID]
+		if !ok {
+			return errors.New("fallback route references an unavailable provider")
+		}
+		if isFallback {
 			if fallbacks >= policy.maxFallbacks {
-				break
+				return errors.New("maximum number of fallbacks reached")
 			}
 			fallbacks++
 			if err := n.MessageService.AddMessageFallback(message.ID); err != nil {
@@ -65,41 +95,88 @@ func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, 
 				n.Logger.Warn("failed to record fallback provider", zap.Int64("message_id", message.ID), zap.Error(err))
 			}
 		}
+		visited[providerID] = true
+		var lastErr error
+		if target.unhealthy {
+			lastErr = errors.New("provider circuit breaker is open")
+		} else {
+			attempts := policy.maxRetries + 1
+			for attempt := 0; attempt < attempts; attempt++ {
+				if time.Since(started) > policy.overallTimout {
+					lastErr = errors.New("overall delivery timeout exceeded")
+					break
+				}
+				isRetry := attempt > 0
+				attemptNumber++
+				attemptID, err := n.DeliveryAttemptRepo.Start(ctx, message.ID, target.provider.ID, attemptNumber, isRetry, isFallback, consumerID)
+				if err != nil {
+					errlog.Error(err)
+					n.Logger.Warn("failed to record delivery attempt", zap.Int64("message_id", message.ID), zap.Error(err))
+				}
 
-		attempts := policy.maxRetries + 1
-		for attempt := 0; attempt < attempts; attempt++ {
-			if time.Since(started) > policy.overallTimout {
-				lastErr = errors.New("overall delivery timeout exceeded")
-				return n.fail(message, targets, lastErr)
-			}
-			isRetry := attempt > 0
-			isFallback := index > 0
-			attemptNumber++
-			attemptID, err := n.DeliveryAttemptRepo.Start(ctx, message.ID, target.provider.ID, attemptNumber, isRetry, isFallback)
-			if err != nil {
-				errlog.Error(err)
-				n.Logger.Warn("failed to record delivery attempt", zap.Int64("message_id", message.ID), zap.Error(err))
-			}
-
-			message.ProviderID = target.provider.ID
-			sendErr := n.SendMessage(target.provider, message)
-			if sendErr == nil {
-				n.finishAttempt(attemptID, "success", nil, "", "")
-				return nil
-			}
-			lastErr = sendErr
-			errorCode := sendErr.Error()
-			n.finishAttempt(attemptID, "error", &errorCode, sendErr.Error(), "")
-			if err := n.MessageService.AddMessageError(message.ID, sendErr.Error()); err != nil {
-				errlog.Error(err)
-				n.Logger.Warn("failed to record message error", zap.Int64("message_id", message.ID), zap.Error(err))
-			}
-			if attempt+1 < attempts {
-				time.Sleep(policy.delay(attempt))
+				message.ProviderID = target.provider.ID
+				sendErr := n.SendMessage(target.provider, message)
+				if sendErr == nil {
+					n.finishAttempt(attemptID, "success", nil, "", "")
+					return nil
+				}
+				lastErr = sendErr
+				errorCode := sendErr.Error()
+				n.finishAttempt(attemptID, "error", &errorCode, sendErr.Error(), "")
+				if err := n.MessageService.AddMessageError(message.ID, sendErr.Error()); err != nil {
+					errlog.Error(err)
+					n.Logger.Warn("failed to record message error", zap.Int64("message_id", message.ID), zap.Error(err))
+				}
+				if attempt+1 < attempts {
+					time.Sleep(policy.delay(attempt))
+				}
 			}
 		}
+		children := make([]routeTarget, 0, len(edges[providerID]))
+		for _, edge := range edges[providerID] {
+			if conditionMatches(edge.condition, lastErr) {
+				if child, ok := targetByID[edge.to]; ok && !visited[edge.to] {
+					child.fallbackOrder = 0
+					children = append(children, child)
+				}
+			}
+		}
+		for _, child := range orderTargets(children, rand.Int63n) {
+			if err := attemptProvider(child.provider.ID, true); err == nil {
+				return nil
+			} else {
+				lastErr = err
+			}
+		}
+		return lastErr
 	}
-	return n.fail(message, targets, lastErr)
+	if err := attemptProvider(primary.ID, false); err != nil {
+		return n.fail(message, targets, err)
+	}
+	return nil
+}
+
+func conditionMatches(condition string, err error) bool {
+	if err == nil {
+		return false
+	}
+	if condition == "always" {
+		return true
+	}
+	message := strings.ToLower(err.Error())
+	var networkError net.Error
+	timedOut := errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &networkError) && networkError.Timeout()) || strings.Contains(message, "timeout") || strings.Contains(message, "timed out")
+	rateLimited := strings.Contains(message, "429") || strings.Contains(message, "rate limit") || strings.Contains(message, "too many requests")
+	switch condition {
+	case "on_timeout":
+		return timedOut
+	case "on_rate_limit":
+		return rateLimited
+	case "on_error":
+		return !timedOut && !rateLimited
+	default:
+		return false
+	}
 }
 
 func (n Notifier) fail(message sqlc.Message, targets []routeTarget, err error) error {
@@ -144,7 +221,7 @@ func (p retryPolicy) delay(attempt int) time.Duration {
 	return time.Duration(delay)
 }
 
-func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeTarget, retryPolicy) {
+func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeTarget, retryPolicy, map[int64][]routeEdge) {
 	policy := defaultRetryPolicy
 	group, err := n.LoadBalancingRepo.GetByType(ctx, primary.WorkspaceID, primary.AppID, int32(primary.ConfigType))
 	if err != nil {
@@ -152,7 +229,7 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 		if !errors.Is(err, sql.ErrNoRows) {
 			n.Logger.Warn("failed to load load-balancing group", zap.Int64("provider_id", primary.ID), zap.Error(err))
 		}
-		return []routeTarget{{provider: primary}}, policy
+		return []routeTarget{{provider: primary}}, policy, nil
 	}
 	policy.maxRetries = int(group.Group.MaxRetries)
 	policy.retryDelay = time.Duration(group.Group.RetryDelayMs) * time.Millisecond
@@ -167,6 +244,7 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 		errlog.Error(err)
 		n.Logger.Warn("failed to load provider health", zap.Error(err))
 	}
+	primaryTarget := routeTarget{provider: primary, weight: 1, unhealthy: unhealthy(health[primary.ID])}
 
 	var members []routeTarget
 	for _, member := range group.Members {
@@ -174,9 +252,6 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 			continue
 		}
 		if member.ProviderConfigType != primary.ConfigType {
-			continue
-		}
-		if unhealthy(health[member.ProviderID]) {
 			continue
 		}
 		members = append(members, routeTarget{
@@ -190,10 +265,11 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 			},
 			weight:        member.Weight,
 			fallbackOrder: member.FallbackOrder,
+			unhealthy:     unhealthy(health[member.ProviderID]),
 		})
 	}
 	if len(members) == 0 {
-		return []routeTarget{{provider: primary}}, policy
+		return []routeTarget{primaryTarget}, policy, nil
 	}
 
 	targets := orderTargets(members, rand.Int63n)
@@ -205,7 +281,30 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 			break
 		}
 	}
-	return targets, policy
+	if !containsTarget(targets, primary.ID) {
+		targets = append([]routeTarget{primaryTarget}, targets...)
+	}
+	edges := make(map[int64][]routeEdge)
+	for _, edge := range group.Edges {
+		if edge.FromProviderID.Valid {
+			edges[edge.FromProviderID.Int64] = append(edges[edge.FromProviderID.Int64], routeEdge{to: edge.ToProviderID, condition: edge.Condition})
+		}
+	}
+	if len(group.Edges) == 0 {
+		for index := 0; index+1 < len(targets); index++ {
+			edges[targets[index].provider.ID] = append(edges[targets[index].provider.ID], routeEdge{to: targets[index+1].provider.ID, condition: "always"})
+		}
+	}
+	return targets, policy, edges
+}
+
+func containsTarget(targets []routeTarget, providerID int64) bool {
+	for _, target := range targets {
+		if target.provider.ID == providerID {
+			return true
+		}
+	}
+	return false
 }
 
 func unhealthy(row sqlc.ProviderHealthPostgresqlRow) bool {

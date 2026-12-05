@@ -1,6 +1,6 @@
 -- name: CreateDeliveryAttemptPostgresql :one
-INSERT INTO delivery_attempts (message_id, provider_id, attempt_number, is_retry, is_fallback)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO delivery_attempts (message_id, provider_id, attempt_number, is_retry, is_fallback, consumer_id)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id;
 
 -- name: FinishDeliveryAttemptPostgresql :exec

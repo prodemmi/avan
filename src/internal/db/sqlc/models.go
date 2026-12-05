@@ -51,6 +51,7 @@ type DeliveryAttempt struct {
 	ProviderResponse sql.NullString `db:"provider_response" json:"provider_response"`
 	IsRetry          bool           `db:"is_retry" json:"is_retry"`
 	IsFallback       bool           `db:"is_fallback" json:"is_fallback"`
+	ConsumerID       string         `db:"consumer_id" json:"consumer_id"`
 }
 
 type EmailConfig struct {
@@ -65,6 +66,15 @@ type EmailConfig struct {
 	FromEmail   string         `db:"from_email" json:"from_email"`
 	CreatedAt   *time.Time     `db:"created_at" json:"created_at"`
 	UpdatedAt   *time.Time     `db:"updated_at" json:"updated_at"`
+}
+
+type LoadBalancingFallbackEdge struct {
+	ID             int64         `db:"id" json:"id"`
+	GroupID        int64         `db:"group_id" json:"group_id"`
+	FromProviderID sql.NullInt64 `db:"from_provider_id" json:"from_provider_id"`
+	ToProviderID   int64         `db:"to_provider_id" json:"to_provider_id"`
+	Condition      string        `db:"condition" json:"condition"`
+	CreatedAt      time.Time     `db:"created_at" json:"created_at"`
 }
 
 type LoadBalancingGroup struct {
@@ -91,6 +101,8 @@ type LoadBalancingGroupMember struct {
 	Enabled       bool      `db:"enabled" json:"enabled"`
 	CreatedAt     time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt     time.Time `db:"updated_at" json:"updated_at"`
+	CanvasX       int64     `db:"canvas_x" json:"canvas_x"`
+	CanvasY       int64     `db:"canvas_y" json:"canvas_y"`
 }
 
 type Message struct {

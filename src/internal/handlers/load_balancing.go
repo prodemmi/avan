@@ -6,6 +6,7 @@ import (
 	"avan/views/components"
 	"avan/views/layout"
 	"avan/views/providers"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -40,11 +41,22 @@ func (h LoadBalancingHandler) Index(c *gin.Context) {
 		return
 	}
 	page := components.PageData{Route: "providers", MaxResults: int32(len(groups)), Bucket: 10}
-	base := layout.Layout(providers.LoadBalancing(groups, providerList, health, page), "", nil)
+	consumerCount := h.LoadBalancingService.Repo.Base.Config.RedisConsumerCount
+	base := layout.Layout(providers.LoadBalancing(groups, providerList, health, consumerCount, page), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
 		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
 	}
+}
+
+func (h LoadBalancingHandler) Live(c *gin.Context) {
+	events, err := h.LoadBalancingService.LiveEvents(GetWorkspaceIDFromContext(c))
+	if err != nil {
+		errlog.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "live delivery data is unavailable"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"events": events})
 }
 
 func (h LoadBalancingHandler) Create(c *gin.Context) {
@@ -60,7 +72,7 @@ func (h LoadBalancingHandler) Create(c *gin.Context) {
 		OverallTimeoutSeconds: 60,
 		Enabled:               true,
 	}
-	base := layout.Layout(providers.LoadBalancingForm(nil, group, providerList), "", nil)
+	base := layout.Layout(providers.LoadBalancingForm(nil, group, providerList, h.LoadBalancingService.Repo.Base.Config.RedisConsumerCount), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
 		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
@@ -101,9 +113,11 @@ func (h LoadBalancingHandler) Edit(c *gin.Context) {
 			Weight:        member.Weight,
 			FallbackOrder: member.FallbackOrder,
 			Enabled:       member.Enabled,
+			CanvasX:       member.CanvasX,
+			CanvasY:       member.CanvasY,
 		})
 	}
-	base := layout.Layout(providers.LoadBalancingForm(&group, input, providerList), "", nil)
+	base := layout.Layout(providers.LoadBalancingForm(&group, input, providerList, h.LoadBalancingService.Repo.Base.Config.RedisConsumerCount), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
 		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)
@@ -176,7 +190,7 @@ func (h LoadBalancingHandler) providers(c *gin.Context) ([]sqlc.Provider, bool) 
 
 func (h LoadBalancingHandler) input(c *gin.Context, workspaceID int64) (services.LoadBalancingGroupInput, bool) {
 	configType, _ := strconv.ParseInt(c.PostForm("config_type"), 10, 32)
-	if configType < 0 || configType > 4 {
+	if configType < 0 || configType > 5 {
 		c = ContextWithError(c, "نوع گروه معتبر نیست")
 		return services.LoadBalancingGroupInput{}, false
 	}
@@ -209,16 +223,42 @@ func (h LoadBalancingHandler) input(c *gin.Context, workspaceID int64) (services
 		}
 		weight, _ := strconv.ParseInt(c.PostForm(fmt.Sprintf("weight_%d", provider.ID)), 10, 64)
 		order, _ := strconv.ParseInt(c.PostForm(fmt.Sprintf("order_%d", provider.ID)), 10, 64)
+		x, _ := strconv.ParseInt(c.PostForm(fmt.Sprintf("canvas_x_%d", provider.ID)), 10, 64)
+		y, _ := strconv.ParseInt(c.PostForm(fmt.Sprintf("canvas_y_%d", provider.ID)), 10, 64)
 		input.Members = append(input.Members, services.LoadBalancingMemberInput{
 			ProviderID:    provider.ID,
 			Weight:        weight,
 			FallbackOrder: order,
 			Enabled:       c.PostForm(fmt.Sprintf("enabled_%d", provider.ID)) != "",
+			CanvasX:       x,
+			CanvasY:       y,
 		})
 	}
 	if len(input.Members) == 0 {
 		c = ContextWithError(c, "حداقل یک سرویس‌دهنده از نوع انتخاب‌شده را به گروه اضافه کنید")
 		return services.LoadBalancingGroupInput{}, false
+	}
+	var postedEdges []struct {
+		FromProviderID *int64 `json:"fromProviderId"`
+		ToProviderID   int64  `json:"toProviderId"`
+		Condition      string `json:"condition"`
+	}
+	if edgeJSON := c.PostForm("edges_json"); edgeJSON != "" {
+		if err := json.Unmarshal([]byte(edgeJSON), &postedEdges); err != nil {
+			c = ContextWithError(c, "اتصال‌های نمودار قابل خواندن نیستند")
+			return services.LoadBalancingGroupInput{}, false
+		}
+	}
+	for _, edge := range postedEdges {
+		from := int64(0)
+		if edge.FromProviderID != nil {
+			from = *edge.FromProviderID
+		}
+		input.Edges = append(input.Edges, services.LoadBalancingFallbackEdgeInput{
+			FromProviderID: from,
+			ToProviderID:   edge.ToProviderID,
+			Condition:      edge.Condition,
+		})
 	}
 	return input, true
 }

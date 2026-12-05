@@ -6,49 +6,133 @@ import (
 	"avan/internal/services"
 	"avan/views/components"
 	"fmt"
+	"sort"
 	"strconv"
 )
 
-func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[int64]sqlc.ProviderHealthPostgresqlRow) map[string]any {
-	nodes := make([]map[string]any, 0)
+func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[int64]sqlc.ProviderHealthPostgresqlRow, consumerCount int) map[string]any {
+	nodes := []map[string]any{{"id": "consumer:pool", "x": 60, "y": 90, "label": "مصرف‌کننده‌های صف", "kind": "consumer", "count": consumerCount}}
 	edges := make([]map[string]any, 0)
 	for groupIndex, group := range groups {
-		nodeIndex := len(nodes)
+		groupID := fmt.Sprintf("group:%d", group.Group.ID)
 		nodes = append(nodes, map[string]any{
-			"x": float64(groupIndex) * 5, "y": 0, "label": group.Group.Name, "kind": "group",
+			"id": groupID, "x": 330, "y": 40 + groupIndex*210, "label": group.Group.Name, "kind": "group",
 			"groupID": group.Group.ID, "enabled": group.Group.Enabled,
 			"type": services.ProviderTypeName(int32(group.Group.ConfigType)),
 		})
-		memberCount := len(group.Members)
+		edges = append(edges, map[string]any{"from": "consumer:pool", "to": groupID, "condition": "request"})
+		providerIDs := make(map[int64]string, len(group.Members))
+		conditionByProvider := make(map[int64]string, len(group.Members))
+		for _, edge := range group.Edges {
+			conditionByProvider[edge.ToProviderID] = edge.Condition
+		}
 		for memberIndex, member := range group.Members {
 			providerHealth := health[member.ProviderID]
+			id := fmt.Sprintf("provider:%d", member.ProviderID)
+			providerIDs[member.ProviderID] = id
 			nodes = append(nodes, map[string]any{
-				"x":            float64(groupIndex)*5 + (float64(memberIndex)-float64(memberCount-1)/2)*1.5,
-				"y":            -2.6,
-				"label":        member.ProviderName,
-				"kind":         "provider",
-				"groupID":      group.Group.ID,
-				"providerID":   member.ProviderID,
-				"enabled":      member.Enabled && member.ProviderEnabled,
-				"weight":       member.Weight,
-				"order":        member.FallbackOrder,
-				"errors":       providerHealth.Errors,
-				"total":        providerHealth.Total,
-				"type":         services.ProviderTypeName(int32(member.ProviderConfigType)),
+				"id": id, "x": 650 + (memberIndex%3)*235, "y": 45 + groupIndex*210 + (memberIndex/3)*140,
+				"label": member.ProviderName, "kind": "provider", "groupID": group.Group.ID,
+				"providerID": member.ProviderID, "enabled": member.Enabled && member.ProviderEnabled,
+				"weight": member.Weight, "order": member.FallbackOrder, "errors": providerHealth.Errors,
+				"total": providerHealth.Total, "condition": conditionByProvider[member.ProviderID],
+				"type": services.ProviderTypeName(int32(member.ProviderConfigType)),
 			})
-			edges = append(edges, map[string]any{
-				"from": nodeIndex, "to": len(nodes) - 1, "weight": member.Weight, "order": member.FallbackOrder,
-			})
+		}
+		if len(group.Edges) > 0 {
+			for _, edge := range group.Edges {
+				to, ok := providerIDs[edge.ToProviderID]
+				if !ok {
+					continue
+				}
+				from := groupID
+				if edge.FromProviderID.Valid {
+					from = providerIDs[edge.FromProviderID.Int64]
+					if from == "" {
+						continue
+					}
+				}
+				edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition})
+			}
+		} else {
+			ordered := append([]sqlc.ListLoadBalancingGroupMembersPostgresqlRow(nil), group.Members...)
+			sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
+			previous := groupID
+			for _, member := range ordered {
+				current := providerIDs[member.ProviderID]
+				edges = append(edges, map[string]any{"from": previous, "to": current, "condition": "always"})
+				previous = current
+			}
 		}
 	}
 	return map[string]any{"nodes": nodes, "edges": edges}
+}
+
+func blueprintData(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) map[string]any {
+	nodes := []map[string]any{{"id": "consumer:pool", "x": 70, "y": 120, "label": "مصرف‌کننده‌های صف", "kind": "consumer", "count": consumerCount}}
+	edges := make([]map[string]any, 0)
+	selected := make(map[int64]bool, len(input.Members))
+	conditions := make(map[int64]string, len(input.Members))
+	for _, edge := range input.Edges {
+		conditions[edge.ToProviderID] = edge.Condition
+	}
+	for index, member := range input.Members {
+		selected[member.ProviderID] = true
+		x, y := member.CanvasX, member.CanvasY
+		if x == 0 && y == 0 {
+			x, y = int64(360+(index%3)*240), int64(70+(index/3)*180)
+		}
+		condition := conditions[member.ProviderID]
+		if condition == "" {
+			condition = "on_error"
+		}
+		for _, provider := range providers {
+			if provider.ID != member.ProviderID {
+				continue
+			}
+			nodes = append(nodes, map[string]any{
+				"id": fmt.Sprintf("provider:%d", provider.ID), "x": x, "y": y,
+				"label": provider.Name, "kind": "provider", "providerID": provider.ID,
+				"enabled": member.Enabled && provider.Enabled, "memberEnabled": member.Enabled, "providerEnabled": provider.Enabled,
+				"weight": member.Weight, "order": member.FallbackOrder, "condition": condition,
+				"type": services.ProviderTypeName(int32(provider.ConfigType)),
+			})
+			break
+		}
+	}
+	if len(input.Edges) > 0 {
+		for _, edge := range input.Edges {
+			from := "consumer:pool"
+			if edge.FromProviderID > 0 {
+				from = fmt.Sprintf("provider:%d", edge.FromProviderID)
+			}
+			edges = append(edges, map[string]any{"from": from, "to": fmt.Sprintf("provider:%d", edge.ToProviderID), "condition": edge.Condition})
+		}
+	} else if len(input.Members) > 0 {
+		ordered := append([]services.LoadBalancingMemberInput(nil), input.Members...)
+		sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
+		previous := "consumer:pool"
+		for _, member := range ordered {
+			current := fmt.Sprintf("provider:%d", member.ProviderID)
+			edges = append(edges, map[string]any{"from": previous, "to": current, "condition": "always"})
+			previous = current
+		}
+	}
+	catalog := make([]map[string]any, 0, len(providers))
+	for _, provider := range providers {
+		catalog = append(catalog, map[string]any{
+			"id": provider.ID, "label": provider.Name, "type": services.ProviderTypeName(int32(provider.ConfigType)),
+			"configType": provider.ConfigType, "enabled": provider.Enabled, "selected": selected[provider.ID],
+		})
+	}
+	return map[string]any{"nodes": nodes, "edges": edges, "providers": catalog}
 }
 
 func groupMembersLabel(group repositories.LoadBalancingGroupWithMembers) string {
 	return strconv.Itoa(len(group.Members)) + " سرویس‌دهنده"
 }
 
-templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, health map[int64]sqlc.ProviderHealthPostgresqlRow, page components.PageData) {
+templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, health map[int64]sqlc.ProviderHealthPostgresqlRow, consumerCount int, page components.PageData) {
 	<section class="admin-page">
 		<header class="page-heading">
 			<div><span class="dashboard-kicker">مسیریابی</span><h1>توزیع بار و جایگزین</h1></div>
@@ -57,7 +141,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 			</form>
 		</header>
 		@Tabs("load-balancing")
-		<p class="admin-muted">هر گروه، سرویس‌دهنده‌های یک نوع را با وزن و ترتیب جایگزین به هم وصل می‌کند. روی هر گره در نمودار بزنید تا جزئیات آن باز شود.</p>
+		<p class="admin-muted">مسیر درخواست را از مصرف‌کننده تا سرویس‌دهنده دنبال کنید. تلاش‌ها و جایگزین‌های تازه، روی نمودار و فهرست زنده دیده می‌شوند.</p>
 		if len(groups) == 0 {
 			<div class="admin-empty">هنوز گروه توزیع باری ساخته نشده است. یک گروه جدید بسازید تا مسیریابی چند سرویس‌دهنده فعال شود.</div>
 		} else {
@@ -94,15 +178,29 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 						</tbody>
 					</table>
 				</div>
-				<div class="lb-graph-card">
-					<h2>نمودار توپولوژی</h2>
-					<div class="lb-graph"><canvas id="lb-topology" role="img" aria-label="نمودار گروه‌های توزیع بار"></canvas></div>
-					<ul class="lb-legend">
-						<li><span class="lb-dot is-group"></span>گروه</li>
-						<li><span class="lb-dot is-healthy"></span>سالم</li>
-						<li><span class="lb-dot is-unhealthy"></span>دارای خطا</li>
-						<li><span class="lb-dot is-disabled"></span>غیرفعال</li>
-					</ul>
+				<div class="lb-operations">
+					<div class="lb-graph-card">
+						<header class="lb-panel-heading">
+							<div><h2>نقشه زنده مسیرها</h2><p>مصرف‌کننده‌ها · گروه‌ها · سرویس‌دهنده‌ها</p></div>
+							<div class="lb-live-state"><span class="lb-live-indicator"></span><span id="lb-live-status">در حال اتصال</span></div>
+						</header>
+						<div class="lb-live-metrics" aria-live="polite">
+							<span><strong id="lb-live-rate">۰</strong> تلاش در دقیقه</span>
+							<span><strong id="lb-live-active">۰</strong> در حال ارسال</span>
+							<span><strong id="lb-live-fallbacks">۰</strong> جایگزینی اخیر</span>
+						</div>
+						<div class="lb-graph"><canvas id="lb-topology" role="img" aria-label="نقشه زنده مسیر مصرف‌کننده‌ها، گروه‌ها و سرویس‌دهنده‌ها"></canvas></div>
+						<ul class="lb-legend">
+							<li><span class="lb-dot is-consumer"></span>مصرف‌کننده</li>
+							<li><span class="lb-dot is-group"></span>مسیریاب</li>
+							<li><span class="lb-dot is-healthy"></span>فعال</li>
+							<li><span class="lb-dot is-unhealthy"></span>خطا</li>
+						</ul>
+					</div>
+					<aside class="lb-request-panel">
+						<header class="lb-panel-heading"><div><h2>درخواست‌های اخیر</h2><p>آخرین تلاش‌ها در این فضای کاری</p></div><span id="lb-request-count" class="admin-badge">۰</span></header>
+						<ul id="lb-live-requests" class="lb-request-list" aria-live="polite"><li class="lb-request-empty">در انتظار درخواست بعدی</li></ul>
+					</aside>
 				</div>
 			</div>
 		}
@@ -114,101 +212,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 			}
 		</div>
 	</section>
-	@templ.JSONScript("lb-topology-data", graphData(groups, health))
-	<script>
-		(() => {
-			const init = () => {
-				const canvas = document.getElementById("lb-topology");
-				const source = document.getElementById("lb-topology-data");
-				if (!canvas || !source || !window.Chart || canvas.dataset.ready === "1") return;
-				canvas.dataset.ready = "1";
-				const graph = JSON.parse(source.textContent);
-				const nodes = graph.nodes;
-				if (!nodes.length) return;
-				const style = getComputedStyle(document.documentElement);
-				const primary = style.getPropertyValue("--avan-primary").trim() || "#780C28";
-				const dark = document.documentElement.classList.contains("dark");
-				const muted = dark ? "#c0b8c5" : "#716a74";
-				const healthy = "#1f9d55";
-				const unhealthy = "#d64545";
-				const disabled = dark ? "#5b5560" : "#b9b1bd";
-				const nodeColor = (node) => {
-					if (!node.enabled) return disabled;
-					if (node.kind === "group") return primary;
-					return node.errors > 0 && node.errors * 2 >= node.total ? unhealthy : healthy;
-				};
-				const edgePlugin = {
-					id: "lbEdges",
-					beforeDatasetsDraw(chart) {
-						const meta = chart.getDatasetMeta(0);
-						const context = chart.ctx;
-						context.save();
-						context.strokeStyle = dark ? "rgba(255,255,255,.22)" : "rgba(36,31,38,.18)";
-						context.fillStyle = muted;
-						context.font = "600 11px IRANSans, Tahoma, sans-serif";
-						context.textAlign = "center";
-						for (const edge of graph.edges) {
-							const from = meta.data[edge.from];
-							const to = meta.data[edge.to];
-							if (!from || !to) continue;
-							context.beginPath();
-							context.moveTo(from.x, from.y);
-							context.lineTo(to.x, to.y);
-							context.stroke();
-							context.fillText(String(edge.weight), (from.x + to.x) / 2, (from.y + to.y) / 2 - 4);
-						}
-						context.restore();
-					}
-				};
-				const chart = new window.Chart(canvas, {
-					type: "scatter",
-					data: {
-						datasets: [{
-							data: nodes,
-							pointRadius: nodes.map((node) => node.kind === "group" ? 26 : 19),
-							pointHoverRadius: nodes.map((node) => node.kind === "group" ? 30 : 23),
-							pointStyle: nodes.map((node) => node.kind === "group" ? "rectRounded" : "circle"),
-							pointBackgroundColor: nodes.map(nodeColor),
-							pointBorderColor: nodes.map((node) => node.enabled ? "#fff" : muted),
-							pointBorderWidth: nodes.map((node) => node.kind === "group" ? 3 : 2),
-						}],
-					},
-					options: {
-						responsive: true,
-						maintainAspectRatio: false,
-						layout: { padding: 30 },
-						scales: { x: { display: false }, y: { display: false } },
-						plugins: {
-							legend: { display: false },
-							tooltip: {
-								rtl: true,
-								callbacks: {
-									title: (items) => nodes[items[0].dataIndex].label,
-									label: (item) => {
-										const node = nodes[item.dataIndex];
-										if (node.kind === "group") {
-											return ["گروه توزیع بار", "نوع: " + node.type, "وضعیت: " + (node.enabled ? "فعال" : "غیرفعال")];
-										}
-										return ["سرویس‌دهنده", "نوع: " + node.type, "وزن: " + node.weight, "ترتیب جایگزین: " + node.order, "خطا ۲۴ ساعت: " + node.errors + " از " + node.total, "وضعیت: " + (node.enabled ? "فعال" : "غیرفعال")];
-									},
-								},
-							},
-						},
-					},
-					plugins: [edgePlugin],
-				});
-				canvas.addEventListener("click", (event) => {
-					const points = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, true);
-					if (!points.length) return;
-					const node = nodes[points[0].index];
-					const form = document.getElementById(node.kind === "group" ? "lb-edit-" + node.groupID : "lb-provider-" + node.providerID);
-					form?.querySelector("button")?.click();
-				});
-			};
-			if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
-			else init();
-		})();
-	</script>
+	@templ.JSONScript("lb-topology-data", graphData(groups, health, consumerCount))
 }
 
 func memberInput(members []services.LoadBalancingMemberInput, providerID int64) (services.LoadBalancingMemberInput, bool) {
@@ -220,7 +224,7 @@ func memberInput(members []services.LoadBalancingMemberInput, providerID int64) 
 	return services.LoadBalancingMemberInput{}, false
 }
 
-templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input services.LoadBalancingGroupInput, providers []sqlc.Provider) {
+templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) {
 	<section class="admin-page">
 		<header class="page-heading">
 			<div>
@@ -236,17 +240,17 @@ templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input
 		</header>
 		if group == nil {
 			<form class="admin-form" action="/dashboard/providers/load-balancing" method="POST">
-				@loadBalancingFields(input, providers)
+				@loadBalancingFields(input, providers, consumerCount)
 			</form>
 		} else {
 			<form class="admin-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) } method="POST">
-				@loadBalancingFields(input, providers)
+				@loadBalancingFields(input, providers, consumerCount)
 			</form>
 		}
 	</section>
 }
 
-templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider) {
+templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) {
 	<div class="admin-form-grid">
 		<label>نام گروه
 			<input type="text" name="name" value={ input.Name } placeholder="مثلاً پیامک اصلی"/>
@@ -279,8 +283,30 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 			<input type="number" min="1" max="600" name="overall_timeout_seconds" value={ strconv.FormatInt(input.OverallTimeoutSeconds, 10) }/>
 		</label>
 	</div>
-	<h2 class="admin-form-heading">اعضای گروه</h2>
-	<p class="admin-muted">وزن، سهم ترافیک و ترتیب، زنجیره جایگزین را مشخص می‌کند. فقط سرویس‌دهنده‌های هم‌نوع با گروه ذخیره می‌شوند.</p>
+	<h2 class="admin-form-heading">نقشه بلوپرینت</h2>
+	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید. کلید API سرویس‌دهنده آغازین را تعیین می‌کند؛ شرط گره مقصد مشخص می‌کند چه خطایی مسیر جایگزین را فعال کند.</p>
+	<div class="lb-blueprint" data-blueprint-form>
+		<div class="lb-blueprint-toolbar">
+			<label for="lb-provider-picker">افزودن سرویس‌دهنده</label>
+			<select id="lb-provider-picker">
+				<option value="">انتخاب سرویس‌دهنده</option>
+				for _, provider := range providers {
+					<option value={ strconv.FormatInt(provider.ID, 10) } data-config-type={ strconv.FormatInt(provider.ConfigType, 10) }>{ provider.Name } — { typeLabel(provider.ConfigType) }</option>
+				}
+			</select>
+			<button type="button" id="lb-provider-add" class="admin-button">افزودن گره</button>
+			<button type="button" id="lb-node-remove" class="admin-link is-danger">حذف گره انتخاب‌شده</button>
+			<span class="lb-blueprint-hint">گره را بکشید تا جابه‌جا شود؛ اتصال‌ها با کشیدن از پورت خروجی ساخته می‌شوند.</span>
+		</div>
+		<div class="lb-blueprint-board">
+			<div class="lb-blueprint-canvas-wrap"><canvas id="lb-blueprint-canvas" aria-label="ویرایشگر مسیرهای جایگزین"></canvas></div>
+			<aside id="lb-node-inspector" class="lb-node-inspector">برای تغییر وزن و شرط، گره سرویس‌دهنده را انتخاب کنید.</aside>
+		</div>
+		<input type="hidden" name="edges_json" id="lb-edges-json" value="[]"/>
+	</div>
+	<details class="lb-native-controls">
+		<summary>فهرست اعضا و کنترل‌های دستی</summary>
+		<p class="admin-muted">این فیلدها با نقشه همگام می‌شوند و برای دسترسی صفحه‌کلید هم در دسترس هستند.</p>
 	<div class="lb-member-list">
 		for index, provider := range providers {
 			{{ member, selected := memberInput(input.Members, provider.ID) }}
@@ -308,11 +334,16 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 					<input type="number" min="0" max="1000" name={ fmt.Sprintf("order_%d", provider.ID) } value={ strconv.FormatInt(order, 10) }/>
 				</label>
 				<label class="admin-check"><input type="checkbox" name={ fmt.Sprintf("enabled_%d", provider.ID) } checked?={ enabled }/> عضو فعال</label>
+				<input type="hidden" name={ fmt.Sprintf("canvas_x_%d", provider.ID) } value={ strconv.FormatInt(member.CanvasX, 10) }/>
+				<input type="hidden" name={ fmt.Sprintf("canvas_y_%d", provider.ID) } value={ strconv.FormatInt(member.CanvasY, 10) }/>
 			</div>
 		}
 	</div>
+	</details>
 	<div class="admin-form-actions">
 		<a class="admin-link" href="/dashboard/providers/load-balancing">انصراف</a>
 		<button type="submit" class="admin-button">ذخیره</button>
 	</div>
+	@templ.JSONScript("lb-blueprint-data", blueprintData(input, providers, consumerCount))
+	<script>window.dispatchEvent(new Event("avan:dashboard-content-loaded"));</script>
 }

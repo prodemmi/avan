@@ -162,7 +162,7 @@ func (q *Queries) GetLoadBalancingGroupPostgresql(ctx context.Context, arg GetLo
 }
 
 const listLoadBalancingGroupMembersPostgresql = `-- name: ListLoadBalancingGroupMembersPostgresql :many
-SELECT m.group_id, m.provider_id, m.weight, m.fallback_order, m.enabled,
+SELECT m.group_id, m.provider_id, m.weight, m.fallback_order, m.enabled, m.canvas_x, m.canvas_y,
        p.name AS provider_name, p.config_type AS provider_config_type, p.enabled AS provider_enabled
 FROM load_balancing_group_members m
          JOIN providers p ON p.id = m.provider_id
@@ -176,6 +176,8 @@ type ListLoadBalancingGroupMembersPostgresqlRow struct {
 	Weight             int64  `db:"weight" json:"weight"`
 	FallbackOrder      int64  `db:"fallback_order" json:"fallback_order"`
 	Enabled            bool   `db:"enabled" json:"enabled"`
+	CanvasX            int64  `db:"canvas_x" json:"canvas_x"`
+	CanvasY            int64  `db:"canvas_y" json:"canvas_y"`
 	ProviderName       string `db:"provider_name" json:"provider_name"`
 	ProviderConfigType int64  `db:"provider_config_type" json:"provider_config_type"`
 	ProviderEnabled    bool   `db:"provider_enabled" json:"provider_enabled"`
@@ -196,6 +198,8 @@ func (q *Queries) ListLoadBalancingGroupMembersPostgresql(ctx context.Context, g
 			&i.Weight,
 			&i.FallbackOrder,
 			&i.Enabled,
+			&i.CanvasX,
+			&i.CanvasY,
 			&i.ProviderName,
 			&i.ProviderConfigType,
 			&i.ProviderEnabled,
@@ -297,10 +301,11 @@ func (q *Queries) UpdateLoadBalancingGroupPostgresql(ctx context.Context, arg Up
 }
 
 const upsertLoadBalancingGroupMemberPostgresql = `-- name: UpsertLoadBalancingGroupMemberPostgresql :exec
-INSERT INTO load_balancing_group_members (group_id, provider_id, weight, fallback_order, enabled)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO load_balancing_group_members (group_id, provider_id, weight, fallback_order, enabled, canvas_x, canvas_y)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (group_id, provider_id)
-    DO UPDATE SET weight = excluded.weight, fallback_order = excluded.fallback_order, enabled = excluded.enabled, updated_at = CURRENT_TIMESTAMP
+    DO UPDATE SET weight = excluded.weight, fallback_order = excluded.fallback_order, enabled = excluded.enabled,
+                  canvas_x = excluded.canvas_x, canvas_y = excluded.canvas_y, updated_at = CURRENT_TIMESTAMP
 `
 
 type UpsertLoadBalancingGroupMemberPostgresqlParams struct {
@@ -309,6 +314,8 @@ type UpsertLoadBalancingGroupMemberPostgresqlParams struct {
 	Weight        int64 `db:"weight" json:"weight"`
 	FallbackOrder int64 `db:"fallback_order" json:"fallback_order"`
 	Enabled       bool  `db:"enabled" json:"enabled"`
+	CanvasX       int64 `db:"canvas_x" json:"canvas_x"`
+	CanvasY       int64 `db:"canvas_y" json:"canvas_y"`
 }
 
 func (q *Queries) UpsertLoadBalancingGroupMemberPostgresql(ctx context.Context, arg UpsertLoadBalancingGroupMemberPostgresqlParams) error {
@@ -318,6 +325,8 @@ func (q *Queries) UpsertLoadBalancingGroupMemberPostgresql(ctx context.Context, 
 		arg.Weight,
 		arg.FallbackOrder,
 		arg.Enabled,
+		arg.CanvasX,
+		arg.CanvasY,
 	)
 	return err
 }

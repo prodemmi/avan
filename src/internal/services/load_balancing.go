@@ -5,6 +5,7 @@ import (
 	errlog "avan/internal/errorlog"
 	"avan/internal/repositories"
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"time"
@@ -20,6 +21,14 @@ type LoadBalancingMemberInput struct {
 	Weight        int64
 	FallbackOrder int64
 	Enabled       bool
+	CanvasX       int64
+	CanvasY       int64
+}
+
+type LoadBalancingFallbackEdgeInput struct {
+	FromProviderID int64
+	ToProviderID   int64
+	Condition      string
 }
 
 type LoadBalancingGroupInput struct {
@@ -33,6 +42,7 @@ type LoadBalancingGroupInput struct {
 	OverallTimeoutSeconds int64
 	Enabled               bool
 	Members               []LoadBalancingMemberInput
+	Edges                 []LoadBalancingFallbackEdgeInput
 }
 
 func (w LoadBalancingService) List(workspaceID int64) ([]repositories.LoadBalancingGroupWithMembers, error) {
@@ -46,6 +56,9 @@ func (w LoadBalancingService) Get(workspaceID, id int64) (repositories.LoadBalan
 func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalancingGroupInput) (repositories.LoadBalancingGroupWithMembers, error) {
 	ctx := context.Background()
 	input = normalizeGroupInput(input)
+	if err := validateBlueprint(input); err != nil {
+		return repositories.LoadBalancingGroupWithMembers{}, err
+	}
 	group, err := w.Repo.Create(ctx, sqlc.CreateLoadBalancingGroupPostgresqlParams{
 		WorkspaceID:           workspaceID,
 		AppID:                 appID,
@@ -62,7 +75,7 @@ func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalanci
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
-	if err := w.Repo.ReplaceMembers(ctx, group.ID, memberParams(input.Members)); err != nil {
+	if err := w.Repo.ReplaceBlueprint(ctx, group.ID, memberParams(input.Members), edgeParams(input.Edges)); err != nil {
 		errlog.Error(err)
 		_ = w.Repo.Delete(ctx, workspaceID, group.ID)
 		return repositories.LoadBalancingGroupWithMembers{}, err
@@ -73,6 +86,9 @@ func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalanci
 func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingGroupInput) (repositories.LoadBalancingGroupWithMembers, error) {
 	ctx := context.Background()
 	input = normalizeGroupInput(input)
+	if err := validateBlueprint(input); err != nil {
+		return repositories.LoadBalancingGroupWithMembers{}, err
+	}
 	existing, err := w.Repo.Get(ctx, workspaceID, id)
 	if err != nil {
 		errlog.Error(err)
@@ -93,7 +109,7 @@ func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingG
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
-	if err := w.Repo.ReplaceMembers(ctx, existing.Group.ID, memberParams(input.Members)); err != nil {
+	if err := w.Repo.ReplaceBlueprint(ctx, existing.Group.ID, memberParams(input.Members), edgeParams(input.Edges)); err != nil {
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
@@ -115,6 +131,10 @@ func (w LoadBalancingService) Health() (map[int64]sqlc.ProviderHealthPostgresqlR
 		health[row.ProviderID] = row
 	}
 	return health, nil
+}
+
+func (w LoadBalancingService) LiveEvents(workspaceID int64) ([]repositories.LiveDeliveryAttempt, error) {
+	return w.Attempts.Recent(context.Background(), workspaceID)
 }
 
 func normalizeGroupInput(input LoadBalancingGroupInput) LoadBalancingGroupInput {
@@ -159,9 +179,78 @@ func memberParams(members []LoadBalancingMemberInput) []sqlc.UpsertLoadBalancing
 			Weight:        weight,
 			FallbackOrder: order,
 			Enabled:       member.Enabled,
+			CanvasX:       member.CanvasX,
+			CanvasY:       member.CanvasY,
 		})
 	}
 	return params
+}
+
+func edgeParams(edges []LoadBalancingFallbackEdgeInput) []sqlc.UpsertLoadBalancingFallbackEdgePostgresqlParams {
+	params := make([]sqlc.UpsertLoadBalancingFallbackEdgePostgresqlParams, 0, len(edges))
+	for _, edge := range edges {
+		from := sql.NullInt64{}
+		if edge.FromProviderID > 0 {
+			from = sql.NullInt64{Int64: edge.FromProviderID, Valid: true}
+		}
+		params = append(params, sqlc.UpsertLoadBalancingFallbackEdgePostgresqlParams{
+			FromProviderID: from,
+			ToProviderID:   edge.ToProviderID,
+			Condition:      edge.Condition,
+		})
+	}
+	return params
+}
+
+func validateBlueprint(input LoadBalancingGroupInput) error {
+	members := make(map[int64]bool, len(input.Members))
+	for _, member := range input.Members {
+		if member.ProviderID > 0 {
+			members[member.ProviderID] = true
+		}
+	}
+	adjacency := make(map[int64][]int64)
+	incoming := make(map[int64]bool, len(input.Edges))
+	validConditions := map[string]bool{"on_error": true, "on_timeout": true, "on_rate_limit": true, "always": true}
+	for _, edge := range input.Edges {
+		if edge.FromProviderID < 0 || !members[edge.ToProviderID] || (edge.FromProviderID > 0 && !members[edge.FromProviderID]) {
+			return errors.New("fallback edges must connect providers in this blueprint")
+		}
+		if edge.FromProviderID == edge.ToProviderID || !validConditions[edge.Condition] {
+			return errors.New("fallback edge is invalid")
+		}
+		if incoming[edge.ToProviderID] {
+			return errors.New("a provider node can have only one incoming connection")
+		}
+		incoming[edge.ToProviderID] = true
+		if edge.FromProviderID > 0 {
+			adjacency[edge.FromProviderID] = append(adjacency[edge.FromProviderID], edge.ToProviderID)
+		}
+	}
+	state := make(map[int64]uint8, len(members))
+	var visit func(int64) bool
+	visit = func(id int64) bool {
+		if state[id] == 1 {
+			return false
+		}
+		if state[id] == 2 {
+			return true
+		}
+		state[id] = 1
+		for _, next := range adjacency[id] {
+			if !visit(next) {
+				return false
+			}
+		}
+		state[id] = 2
+		return true
+	}
+	for id := range members {
+		if !visit(id) {
+			return errors.New("fallback connections cannot contain a loop")
+		}
+	}
+	return nil
 }
 
 var ErrLoadBalancingGroupNotFound = errors.New("load balancing group not found")

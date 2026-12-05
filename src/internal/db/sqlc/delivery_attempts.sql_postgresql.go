@@ -12,17 +12,18 @@ import (
 )
 
 const createDeliveryAttemptPostgresql = `-- name: CreateDeliveryAttemptPostgresql :one
-INSERT INTO delivery_attempts (message_id, provider_id, attempt_number, is_retry, is_fallback)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO delivery_attempts (message_id, provider_id, attempt_number, is_retry, is_fallback, consumer_id)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
 type CreateDeliveryAttemptPostgresqlParams struct {
-	MessageID     int64 `db:"message_id" json:"message_id"`
-	ProviderID    int64 `db:"provider_id" json:"provider_id"`
-	AttemptNumber int64 `db:"attempt_number" json:"attempt_number"`
-	IsRetry       bool  `db:"is_retry" json:"is_retry"`
-	IsFallback    bool  `db:"is_fallback" json:"is_fallback"`
+	MessageID     int64  `db:"message_id" json:"message_id"`
+	ProviderID    int64  `db:"provider_id" json:"provider_id"`
+	AttemptNumber int64  `db:"attempt_number" json:"attempt_number"`
+	IsRetry       bool   `db:"is_retry" json:"is_retry"`
+	IsFallback    bool   `db:"is_fallback" json:"is_fallback"`
+	ConsumerID    string `db:"consumer_id" json:"consumer_id"`
 }
 
 func (q *Queries) CreateDeliveryAttemptPostgresql(ctx context.Context, arg CreateDeliveryAttemptPostgresqlParams) (int64, error) {
@@ -32,6 +33,7 @@ func (q *Queries) CreateDeliveryAttemptPostgresql(ctx context.Context, arg Creat
 		arg.AttemptNumber,
 		arg.IsRetry,
 		arg.IsFallback,
+		arg.ConsumerID,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -68,7 +70,7 @@ func (q *Queries) FinishDeliveryAttemptPostgresql(ctx context.Context, arg Finis
 }
 
 const listDeliveryAttemptsPostgresql = `-- name: ListDeliveryAttemptsPostgresql :many
-SELECT a.id, a.message_id, a.provider_id, a.attempt_number, a.started_at, a.finished_at, a.outcome, a.error_code, a.error_message, a.provider_response, a.is_retry, a.is_fallback, p.name AS provider_name, p.config_type AS provider_config_type
+SELECT a.id, a.message_id, a.provider_id, a.attempt_number, a.started_at, a.finished_at, a.outcome, a.error_code, a.error_message, a.provider_response, a.is_retry, a.is_fallback, a.consumer_id, p.name AS provider_name, p.config_type AS provider_config_type
 FROM delivery_attempts a
          JOIN providers p ON p.id = a.provider_id
 WHERE a.message_id = $1
@@ -88,6 +90,7 @@ type ListDeliveryAttemptsPostgresqlRow struct {
 	ProviderResponse   sql.NullString `db:"provider_response" json:"provider_response"`
 	IsRetry            bool           `db:"is_retry" json:"is_retry"`
 	IsFallback         bool           `db:"is_fallback" json:"is_fallback"`
+	ConsumerID         string         `db:"consumer_id" json:"consumer_id"`
 	ProviderName       string         `db:"provider_name" json:"provider_name"`
 	ProviderConfigType int64          `db:"provider_config_type" json:"provider_config_type"`
 }
@@ -114,6 +117,7 @@ func (q *Queries) ListDeliveryAttemptsPostgresql(ctx context.Context, messageID 
 			&i.ProviderResponse,
 			&i.IsRetry,
 			&i.IsFallback,
+			&i.ConsumerID,
 			&i.ProviderName,
 			&i.ProviderConfigType,
 		); err != nil {

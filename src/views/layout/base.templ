@@ -48,8 +48,11 @@ templ Layout(content templ.Component, baseMenu string, menuItems []MenuItem) {
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<title>Avan</title>
 			<link href="/public/styles.css" rel="stylesheet"/>
+			<link href="/public/vendor/litegraph.css" rel="stylesheet"/>
 			<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet"/>
 			<script src="/public/admin.js" defer></script>
+			<script src="/public/vendor/litegraph.js" defer></script>
+			<script src="/public/load-balancing.js" defer></script>
 		</head>
 		<body class="admin-shell text-gray-900 dark:text-gray-200">
 			@Sidebar()
@@ -112,6 +115,7 @@ templ Layout(content templ.Component, baseMenu string, menuItems []MenuItem) {
 			</script>
 
 			<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.min.js" integrity="sha512-L0Shl7nXXzIlBSUUPpxrokqq4ojqgZFQczTYlGjzONGTDAcLremjwaWv5A+EDLnxhQzY5xUZPWLOLqYRkY0Cbw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
 		</body>
 	</html>
 }

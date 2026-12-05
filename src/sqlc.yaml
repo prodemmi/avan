@@ -10,6 +10,7 @@ sql:
       - "internal/db/migrations/postgresql/007_provider_security_policy.sql"
       - "internal/db/migrations/postgresql/008_dashboard_messaging_overhaul.sql"
       - "internal/db/migrations/postgresql/009_hashed_provider_keys.sql"
+      - "internal/db/migrations/postgresql/010_load_balancing_blueprints.sql"
     queries: "internal/db/queries/postgresql/"
     engine: "postgresql"
     gen:

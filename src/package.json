@@ -13,6 +13,7 @@
     "@tailwindcss/cli": "^4.0.16",
     "@tailwindcss/forms": "^0.5.10",
     "@tailwindcss/typography": "^0.5.16",
+    "litegraph.js": "^0.7.18",
     "tailwindcss": "^4.0.16"
   }
 }
