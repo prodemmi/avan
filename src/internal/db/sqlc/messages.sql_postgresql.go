@@ -43,7 +43,7 @@ func (q *Queries) AddMessageFallbackPostgresql(ctx context.Context, id int64) er
 
 const createIdempotentMessagePostgresql = `-- name: CreateIdempotentMessagePostgresql :one
 INSERT INTO messages (workspace_id, provider_id, api_key_id, recipient, content, title, status, retry, quick_send, schedule_at, queued_at, payload, idempotency_key, request_hash)
-VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, CASE WHEN $9 IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END, $10, $11, $12)
+VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, CASE WHEN $9::timestamp IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END, $10, $11, $12)
 ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
 RETURNING id, workspace_id, provider_id, recipient, content, status, error, payload, schedule_at, sent_at, created_at, updated_at, retry, idempotency_key, request_hash, title, quick_send, api_key_id, queued_at, delivered_at, failed_at, error_count, fallback_provider_count
 `

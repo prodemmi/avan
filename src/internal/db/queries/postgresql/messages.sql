@@ -28,7 +28,7 @@ WHERE workspace_id = sqlc.arg('workspace_id')
 
 -- name: CreateIdempotentMessagePostgresql :one
 INSERT INTO messages (workspace_id, provider_id, api_key_id, recipient, content, title, status, retry, quick_send, schedule_at, queued_at, payload, idempotency_key, request_hash)
-VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, CASE WHEN $9 IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END, $10, $11, $12)
+VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, CASE WHEN $9::timestamp IS NULL THEN CURRENT_TIMESTAMP ELSE NULL END, $10, $11, $12)
 ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
 RETURNING *;
 
