@@ -28,23 +28,23 @@ func WorkspacesCreate() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex justify-between\"><b>Create Workspace</b><div></div></div><div class=\"w-full\"><form class=\"bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 dark:bg-gray-900\" action=\"/dashboard/workspaces\" method=\"POST\"><div class=\"mb-4\"><label class=\"block text-gray-700 text-sm font-bold mb-2 dark:text-gray-100\" for=\"name\">Name</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"admin-page\"><header class=\"page-heading\"><div class=\"page-heading-copy\"><span class=\"dashboard-kicker\">فضای کاری جدید</span><h1>ایجاد فضای کاری</h1><p>برای یک تیم یا محیط، فضای کاری مستقل بسازید.</p></div></header><form class=\"resource-form\" action=\"/dashboard/workspaces\" method=\"POST\"><div class=\"resource-form-field\"><label for=\"name\">نام فضای کاری</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Input("name", "Workspace name", "").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Input("name", "برای نمونه: تیم پشتیبانی", "").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div class=\"resource-form-actions\"><a class=\"resource-cancel\" href=\"/dashboard/workspaces\">انصراف</a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.SubmitButton("Create").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.SubmitButton("ایجاد فضای کاری").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</form></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></form></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

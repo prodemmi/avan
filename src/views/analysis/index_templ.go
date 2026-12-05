@@ -51,7 +51,7 @@ func Index(data AnalysisData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form action=\"/dashboard/analysis\" method=\"GET\"><div class=\"flex flex-col gap-4 p-2 dark:bg-gray-800 dark:text-gray-200\"><div class=\"flex justify-between items-center\"><b class=\"text-2xl\">تحلیل</b><!-- Filters and Timestamp Range Dropdown with Custom Range --><div class=\"p-4 gap-4 flex justify-between items-center\"><div class=\"flex items-baseline gap-4\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form action=\"/dashboard/analysis\" method=\"GET\"><div class=\"analysis-dashboard flex flex-col gap-4 p-2 dark:bg-gray-800 dark:text-gray-200\"><div class=\"analysis-heading flex justify-between items-center\"><div class=\"page-heading-copy\"><span class=\"dashboard-kicker\">گزارش عملکرد</span><h1>تحلیل و سلامت سرویس</h1><p>میزان ارسال، نتیجهٔ سرویس\u200cدهنده\u200cها و سلامت زیرساخت را بررسی کنید.</p></div><!-- Filters and Timestamp Range Dropdown with Custom Range --><div class=\"analysis-filter-control p-4 gap-4 flex justify-between items-center\"><div class=\"flex items-baseline gap-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -83,7 +83,7 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div><!-- First Section with Title --><div class=\"p-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><h3 class=\"text-xl font-bold mb-3\">Message Summary</h3><div class=\"grid grid-cols-3 gap-4 mt-4 w-full text-sm\"><div class=\"p-4 bg-blue-300 rounded text-center w-full dark:bg-blue-600\"><p class=\"font-semibold text-black dark:text-white\">Total</p><p class=\"font-bold\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div><!-- First Section with Title --><div class=\"analysis-section analysis-summary p-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><h3 class=\"text-xl font-bold mb-3\">Message Summary</h3><div class=\"grid grid-cols-3 gap-4 mt-4 w-full text-sm\"><div class=\"p-4 bg-blue-300 rounded text-center w-full dark:bg-blue-600\"><p class=\"font-semibold text-black dark:text-white\">Total</p><p class=\"font-bold\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -161,7 +161,7 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</p></div></div></div><!-- Providers Statistics Table --><div class=\"p-4 flex w-full gap-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><div class=\"w-full mt-3\"><h3 class=\"text-xl font-bold mb-3\">Providers Statistics</h3><div class=\"overflow-x-auto\"><table class=\"min-w-full table-auto border-collapse dark:bg-gray-600\"><thead><tr class=\"bg-gray-200 dark:bg-gray-700\"><th class=\"px-3 py-2 text-start font-bold\">Provider</th><th class=\"px-3 py-2 text-center font-bold\">Total</th><th class=\"px-3 py-2 text-center font-bold\">Success</th><th class=\"px-3 py-2 text-center font-bold\">Failed</th><th class=\"px-3 py-2 text-center font-bold\">Success Rate</th><th class=\"px-3 py-2 text-center font-bold\">Error Rate</th><th class=\"px-3 py-2 text-end font-bold\">Avg Send Time</th></tr></thead> <tbody>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</p></div></div></div><!-- Providers Statistics Table --><div class=\"analysis-section analysis-provider-breakdown p-4 flex w-full gap-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><div class=\"w-full mt-3\"><h3 class=\"text-xl font-bold mb-3\">Providers Statistics</h3><div class=\"overflow-x-auto\"><table class=\"min-w-full table-auto border-collapse dark:bg-gray-600\"><thead><tr class=\"bg-gray-200 dark:bg-gray-700\"><th class=\"px-3 py-2 text-start font-bold\">Provider</th><th class=\"px-3 py-2 text-center font-bold\">Total</th><th class=\"px-3 py-2 text-center font-bold\">Success</th><th class=\"px-3 py-2 text-center font-bold\">Failed</th><th class=\"px-3 py-2 text-center font-bold\">Success Rate</th><th class=\"px-3 py-2 text-center font-bold\">Error Rate</th><th class=\"px-3 py-2 text-end font-bold\">Avg Send Time</th></tr></thead> <tbody>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -262,7 +262,7 @@ func Index(data AnalysisData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</tbody></table></div></div><!-- Providers Usage Pie Chart --><div class=\"flex flex-col w-1/2 mt-3\"><h3 class=\"text-xl font-bold mb-3\">Providers Usage</h3><div><canvas id=\"providersChart\"></canvas></div></div></div><!-- Message Distribution Over Time --><div class=\"p-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><div class=\"flex justify-between\"><h3 class=\"text-xl font-bold mb-3\">Message Distribution Over Time</h3></div><canvas id=\"timeDistributionChart\" class=\"w-full h-48\"></canvas></div><!-- Service Health Section --><div class=\"p-4 bg-white rounded-lg shadow-md mt-4 dark:bg-gray-700\"><b class=\"text-xl font-bold mb-3\">Service Health</b><div class=\"grid grid-cols-3 gap-4 mt-4 w-full text-sm\"><div class=\"p-4 bg-gray-300 rounded text-center w-full dark:bg-gray-600\"><p class=\"font-semibold text-black dark:text-white\">Total Nodes</p><p class=\"font-bold\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</tbody></table></div></div><!-- Providers Usage Pie Chart --><div class=\"flex flex-col w-1/2 mt-3\"><h3 class=\"text-xl font-bold mb-3\">Providers Usage</h3><div><canvas id=\"providersChart\"></canvas></div></div></div><!-- Message Distribution Over Time --><div class=\"analysis-section analysis-time-series p-4 bg-white rounded-lg shadow-md dark:bg-gray-700\"><div class=\"flex justify-between\"><h3 class=\"text-xl font-bold mb-3\">Message Distribution Over Time</h3></div><canvas id=\"timeDistributionChart\" class=\"w-full h-48\"></canvas></div><!-- Service Health Section --><div class=\"analysis-section analysis-health p-4 bg-white rounded-lg shadow-md mt-4 dark:bg-gray-700\"><b class=\"text-xl font-bold mb-3\">Service Health</b><div class=\"grid grid-cols-3 gap-4 mt-4 w-full text-sm\"><div class=\"p-4 bg-gray-300 rounded text-center w-full dark:bg-gray-600\"><p class=\"font-semibold text-black dark:text-white\">Total Nodes</p><p class=\"font-bold\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -301,7 +301,7 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</p></div></div></div><!-- System Status --><div class=\"bg-white shadow-md rounded-lg p-6 mt-4 dark:bg-gray-700\"><h2 class=\"text-xl font-bold mb-4\">System Status</h2><div class=\"grid grid-cols-2 gap-4\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</p></div></div></div><!-- System Status --><div class=\"analysis-section analysis-system-status bg-white shadow-md rounded-lg p-6 mt-4 dark:bg-gray-700\"><h2 class=\"text-xl font-bold mb-4\">System Status</h2><div class=\"grid grid-cols-2 gap-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

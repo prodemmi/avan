@@ -13,17 +13,22 @@ templ Home(status HomeStatus) {
 	<div class="dashboard-home">
 		<section class="dashboard-hero">
 			<div class="dashboard-hero-copy">
-			<span class="dashboard-kicker">فضای پیام‌رسانی شما</span>
-			<h1>به آوان خوش آمدید</h1>
-			<p>پیام‌ها را از طریق سرویس‌دهنده‌های پیامک، ایمیل و پیام‌رسان ارسال کنید.</p>
-			<a class="dashboard-primary-link" href="/dashboard/messages?page=0"><i class="ri-chat-new-line"></i> مشاهده پیام‌ها <i class="ri-arrow-left-line"></i></a>
+				<span class="dashboard-kicker">کنترل پیام‌رسانی</span>
+				<h1>همه مسیرهای پیام، یکجا</h1>
+				<p>اتصال‌ها را مدیریت کنید، جریان ارسال را ببینید و قبل از اختلال، سلامت سرویس‌ها را بررسی کنید.</p>
+				<div class="dashboard-hero-actions">
+					<a class="dashboard-primary-link" href="/dashboard/providers/create/sms"><i class="ri-add-line" aria-hidden="true"></i> اتصال سرویس‌دهنده</a>
+					<a class="dashboard-secondary-link" href="/dashboard/messages?page=0">رفتن به پیام‌ها <i class="ri-arrow-left-line" aria-hidden="true"></i></a>
+				</div>
 			</div>
-			<div class="dashboard-hero-art" aria-hidden="true"><i class="ri-send-plane-2-line"></i></div>
+			<div class="dashboard-hero-signal" aria-hidden="true">
+				<span></span><span></span><span></span><i class="ri-send-plane-2-line"></i>
+			</div>
 		</section>
 		<section class="dashboard-section">
 			<div class="dashboard-section-heading">
-				<div><span class="dashboard-kicker">چند قدم ساده</span><h2>شروع کنید</h2></div>
-				<p>فضای کاری را راه‌اندازی و ارسال پیام را آغاز کنید.</p>
+				<div><span class="dashboard-kicker">میان‌برها</span><h2>بخش‌های پرکاربرد</h2></div>
+				<p>تنظیم اتصال‌ها و دسترسی‌ها از همین‌جا انجام می‌شود.</p>
 			</div>
 			<div class="dashboard-grid">
 				@QuickActionCard("ri-router-line", "مدیریت سرویس‌دهنده‌ها", "اتصال سرویس‌های پیامک، ایمیل و گفت‌وگو.", "/dashboard/providers")
@@ -34,13 +39,13 @@ templ Home(status HomeStatus) {
 		</section>
 		<section class="dashboard-section">
 			<div class="dashboard-section-heading">
-				<div><span class="dashboard-kicker">نمای کلی زنده</span><h2>وضعیت سیستم و سلامت سرویس‌ها</h2></div>
+				<div><span class="dashboard-kicker">اکنون</span><h2>سلامت زیرساخت</h2></div>
 				<a class="dashboard-health-link" href="/dashboard/analysis">مشاهده جزئیات سلامت</a>
 			</div>
 			<div class="dashboard-health-grid">
-				<div class="dashboard-health-card"><strong>پایگاه داده (PostgreSQL)</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل</span></div>
-				<div class="dashboard-health-card"><strong>صف Redis</strong><span><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل · { fmt.Sprint(status.Consumers) } مصرف‌کننده</span></div>
-				<div class="dashboard-health-card"><strong>گره‌های خوشه</strong><span>{ fmt.Sprintf("%d سالم · %d ناسالم از %d", status.Healthy, status.Unhealthy, status.Nodes) }</span></div>
+				<div class="dashboard-health-card"><span class="dashboard-health-icon"><i class="ri-database-2-line" aria-hidden="true"></i></span><span class="dashboard-health-copy"><strong>پایگاه داده</strong><small>PostgreSQL</small></span><span class="dashboard-health-state is-online"><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل</span></div>
+				<div class="dashboard-health-card"><span class="dashboard-health-icon"><i class="ri-stack-line" aria-hidden="true"></i></span><span class="dashboard-health-copy"><strong>صف پیام</strong><small>Redis · { fmt.Sprint(status.Consumers) } مصرف‌کننده</small></span><span class="dashboard-health-state is-online"><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> متصل</span></div>
+				<div class="dashboard-health-card"><span class="dashboard-health-icon"><i class="ri-node-tree" aria-hidden="true"></i></span><span class="dashboard-health-copy"><strong>گره‌های خوشه</strong><small>{ fmt.Sprintf("%d گره در مجموع", status.Nodes) }</small></span><span class="dashboard-health-state is-nodes">{ fmt.Sprintf("%d سالم · %d ناسالم", status.Healthy, status.Unhealthy) }</span></div>
 			</div>
 		</section>
 	</div>

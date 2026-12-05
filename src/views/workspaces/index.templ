@@ -8,17 +8,13 @@ import (
 )
 
 templ Index(workspaceList []sqlc.Workspace, page components.PageData, ownerID int64) {
-	<div class="flex justify-between">
-		<b>Workspaces</b>
-		if len(workspaceList) > 0 {
-			@components.Button("Create", "/dashboard/workspaces/create")
-		} else {
-			<div></div>
-		}
-	</div>
+	<section class="admin-page">
+		<header class="page-heading">
+			<div class="page-heading-copy"><span class="dashboard-kicker">مدیریت دسترسی</span><h1>فضاهای کاری</h1><p>محیط‌های کاری و فضای پیش‌فرض اعضا را مدیریت کنید.</p></div>
+			@components.Button("ایجاد فضای کاری", "/dashboard/workspaces/create")
+		</header>
 	if len(workspaceList) == 0 || workspaceList == nil {
-		{{ btn := components.Button("Create", "/dashboard/workspaces/create") }}
-		@components.EmptyState("No workspaces has created", "Get started by creating a new workspace.", btn)
+		<div class="admin-empty"><span class="provider-empty-icon"><i class="ri-building-2-line" aria-hidden="true"></i></span><strong>فضای کاری‌ای ساخته نشده است</strong><p>با ساخت فضای کاری، تنظیمات و سرویس‌دهنده‌های هر تیم را جدا نگه دارید.</p></div>
 	} else {
 		{{ workspaces := table.ToTableMapList(workspaceList) }}
 		{{selectAction := func(row map[string]any) (string, string, string) {
@@ -56,4 +52,5 @@ templ Index(workspaceList []sqlc.Workspace, page components.PageData, ownerID in
 		}}
 		@components.Table(workspaces, []string{"ID", "Name", "IsDefault"}, actions, resolver, page)
 	}
+	</section>
 }

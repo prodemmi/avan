@@ -505,6 +505,80 @@
   }
 
   translate();
+
+  const sidebar = document.getElementById("admin-sidebar");
+  const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
+  const sidebarClose = document.querySelectorAll("[data-sidebar-close]");
+  const setSidebarOpen = (open) => {
+    document.body.classList.toggle("admin-nav-open", open);
+    sidebarToggle?.setAttribute("aria-expanded", String(open));
+    if (open) sidebar?.querySelector(".admin-nav-link")?.focus();
+    else sidebarToggle?.focus();
+  };
+  sidebarToggle?.addEventListener("click", () => {
+    setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+  });
+  sidebarClose.forEach((button) => button.addEventListener("click", () => setSidebarOpen(false)));
+  sidebar?.querySelectorAll(".admin-nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && document.body.classList.contains("admin-nav-open")) setSidebarOpen(false);
+  });
+
+  const providerFilters = document.querySelector("[data-provider-filters]");
+  if (providerFilters) {
+    const body = document.querySelector("[data-provider-table-body]");
+    const rows = [...(body?.querySelectorAll("[data-provider-row]") || [])];
+    const noMatches = body?.querySelector("[data-provider-empty]");
+    const search = providerFilters.querySelector("[data-provider-search]");
+    const type = providerFilters.querySelector("[data-provider-type]");
+    const status = providerFilters.querySelector("[data-provider-status]");
+    const resultCount = providerFilters.querySelector("[data-provider-results]");
+    const normalize = (value) => value.normalize("NFKC").trim().toLocaleLowerCase("fa");
+    const applyProviderFilters = () => {
+      const query = normalize(search?.value || "");
+      let visible = 0;
+      rows.forEach((row) => {
+        const matchesName = normalize(row.dataset.name || "").includes(query);
+        const matchesType = !type?.value || row.dataset.type === type.value;
+        const matchesStatus = !status?.value || row.dataset.enabled === status.value;
+        const show = matchesName && matchesType && matchesStatus;
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (noMatches) noMatches.hidden = visible > 0;
+      if (resultCount) resultCount.textContent = `${visible} از ${rows.length} سرویس‌دهنده در این صفحه`;
+    };
+    search?.addEventListener("input", applyProviderFilters);
+    type?.addEventListener("change", applyProviderFilters);
+    status?.addEventListener("change", applyProviderFilters);
+    applyProviderFilters();
+  }
+
+  const memberFilters = document.querySelector("[data-member-filters]");
+  if (memberFilters) {
+    const rows = [...document.querySelectorAll("[data-member-row]")];
+    const noMatches = document.querySelector("[data-member-empty]");
+    const search = memberFilters.querySelector("[data-member-search]");
+    const resultCount = memberFilters.querySelector("[data-member-results]");
+    const applyMemberFilter = () => {
+      const query = (search?.value || "").normalize("NFKC").trim().toLocaleLowerCase("fa");
+      let visible = 0;
+      rows.forEach((row) => {
+        const show = row.textContent.normalize("NFKC").toLocaleLowerCase("fa").includes(query);
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (noMatches) noMatches.hidden = visible > 0;
+      if (resultCount) resultCount.textContent = `${visible} از ${rows.length} عضو`;
+    };
+    search?.addEventListener("input", applyMemberFilter);
+    applyMemberFilter();
+  }
+
   document.querySelectorAll("[data-workspace-search]").forEach((input) => {
     input.addEventListener("input", () => {
       const select = input.form?.querySelector("select[name='workspace-id']");

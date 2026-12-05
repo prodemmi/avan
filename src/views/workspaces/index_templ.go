@@ -33,28 +33,20 @@ func Index(workspaceList []sqlc.Workspace, page components.PageData, ownerID int
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex justify-between\"><b>Workspaces</b> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"admin-page\"><header class=\"page-heading\"><div class=\"page-heading-copy\"><span class=\"dashboard-kicker\">مدیریت دسترسی</span><h1>فضاهای کاری</h1><p>محیط\u200cهای کاری و فضای پیش\u200cفرض اعضا را مدیریت کنید.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if len(workspaceList) > 0 {
-			templ_7745c5c3_Err = components.Button("Create", "/dashboard/workspaces/create").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
+		templ_7745c5c3_Err = components.Button("ایجاد فضای کاری", "/dashboard/workspaces/create").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</header>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(workspaceList) == 0 || workspaceList == nil {
-			btn := components.Button("Create", "/dashboard/workspaces/create")
-			templ_7745c5c3_Err = components.EmptyState("No workspaces has created", "Get started by creating a new workspace.", btn).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"admin-empty\"><span class=\"provider-empty-icon\"><i class=\"ri-building-2-line\" aria-hidden=\"true\"></i></span><strong>فضای کاری\u200cای ساخته نشده است</strong><p>با ساخت فضای کاری، تنظیمات و سرویس\u200cدهنده\u200cهای هر تیم را جدا نگه دارید.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -93,6 +85,10 @@ func Index(workspaceList []sqlc.Workspace, page components.PageData, ownerID int
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</section>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		return nil
 	})

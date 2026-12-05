@@ -14,9 +14,14 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 			<span class="provider-form-icon"><i class="ri-plug-2-line" aria-hidden="true"></i></span>
 			<div><span class="admin-eyebrow">اتصال جدید</span><h1>ایجاد سرویس‌دهنده</h1><p>یک سرویس را برای ارسال پیام از این فضای کاری متصل کنید.</p></div>
 		</div>
-		<form class="provider-config-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/create/%s", configType)) } method="POST">
+		<form class="provider-config-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/create/%s", configType)) } method="POST" data-provider-wizard>
 			<input type="hidden" name="mode" value={ mode }/>
 			<input type="hidden" name="template" value={ template.ID }/>
+			<ol class="provider-wizard-steps" data-wizard-nav aria-label="مراحل اتصال سرویس‌دهنده">
+				<li data-wizard-nav-step="1" aria-current="step"><span>۱</span><div><strong>روش راه‌اندازی</strong><small>انتخاب الگو</small></div></li>
+				<li data-wizard-nav-step="2"><span>۲</span><div><strong>جزئیات</strong><small>نام و کانال</small></div></li>
+				<li data-wizard-nav-step="3"><span>۳</span><div><strong>تنظیم اتصال</strong><small>اطلاعات سرویس</small></div></li>
+			</ol>
 			<section class="provider-form-card" data-wizard-step="1">
 				<div class="provider-form-section-heading"><span class="provider-form-step">1</span><div><h2>روش راه‌اندازی را انتخاب کنید</h2><p>از پیکربندی خالی شروع کنید یا از الگوی سرویس استفاده کنید.</p></div></div>
 				<div class="provider-fields">
@@ -35,7 +40,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 					if mode == "template" {
 						<div class="provider-field">
 							<label for="provider-template">الگوی سرویس‌دهنده</label>
-							<select id="provider-template">
+							<select id="provider-template" required?={ mode == "template" }>
 								<option value="">یک سرویس انتخاب کنید</option>
 								for _, option := range AllProviderTemplates() {
 									<option value={ option.ID } data-type={ option.ConfigType } selected?={ option.ID == template.ID }>{ option.Region } · { option.Name }</option>
@@ -55,12 +60,12 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 					}
 				</div>
 			</section>
-			<section class="provider-form-card" data-wizard-step="2">
+			<section class="provider-form-card" data-wizard-step="2" hidden>
 				<div class="provider-form-section-heading"><span class="provider-form-step">2</span><div><h2>جزئیات سرویس‌دهنده</h2><p>برای این اتصال نام بگذارید و کانال آن را انتخاب کنید.</p></div></div>
 				<div class="provider-fields">
 					<div class="provider-field">
 						<label for="name">نام سرویس‌دهنده</label>
-						@components.Input("name", "نام سرویس‌دهنده را وارد کنید", template.Name)
+						<input id="name" name="name" type="text" maxlength="100" autocomplete="organization" placeholder="نام سرویس‌دهنده را وارد کنید" value={ template.Name } required/>
 						<p>نام کوتاهی انتخاب کنید که تیمتان به‌راحتی تشخیص دهد.</p>
 					</div>
 					<div class="provider-field">
@@ -73,7 +78,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 					</div>
 				</div>
 			</section>
-			<section class="provider-form-card" data-wizard-step="3">
+			<section class="provider-form-card" data-wizard-step="3" hidden>
 				<div class="provider-form-section-heading"><span class="provider-form-step">3</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود و نشانی‌های لازم را وارد کنید. مقادیر محرمانه هرگز از پیش نمایش داده نمی‌شوند.</p></div></div>
 					switch configType {
 					case "test":
@@ -99,21 +104,37 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 		</form>
 	</div>
 	<script>
+		(() => {
 		const modeSelect = document.getElementById("provider-mode");
 		const templateSelect = document.getElementById("provider-template");
 		const typeSelect = document.querySelector("[name=type]");
 		const panels = [...document.querySelectorAll("[data-wizard-step]")];
+		const navSteps = [...document.querySelectorAll("[data-wizard-nav-step]")];
 		const back = document.getElementById("wizard-back");
 		const next = document.getElementById("wizard-next");
 		const submit = document.getElementById("wizard-submit");
+		const nameField = document.querySelector('[data-provider-wizard] [name="name"]');
 		let step = 1;
+		const savedName = sessionStorage.getItem("avan-provider-draft-name");
+		if (nameField && savedName !== null) {
+			nameField.value = savedName;
+			sessionStorage.removeItem("avan-provider-draft-name");
+		}
 		const showStep = () => {
 			panels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);
+			navSteps.forEach((item) => {
+				const navStep = Number(item.dataset.wizardNavStep);
+				item.classList.toggle("is-active", navStep === step);
+				item.classList.toggle("is-complete", navStep < step);
+				if (navStep === step) item.setAttribute("aria-current", "step");
+				else item.removeAttribute("aria-current");
+			});
 			back.hidden = step === 1;
 			next.hidden = step === panels.length;
 			submit.hidden = step !== panels.length;
 		};
 		const openSelection = (type, mode, template) => {
+			if (nameField) sessionStorage.setItem("avan-provider-draft-name", nameField.value);
 			const query = new URLSearchParams({ mode });
 			if (template) query.set("template", template);
 			location.href = "/dashboard/providers/create/" + type + "?" + query.toString();
@@ -129,10 +150,19 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 				templateSelect?.focus();
 				return;
 			}
+			const currentPanel = panels.find((panel) => Number(panel.dataset.wizardStep) === step);
+			const invalidField = [...(currentPanel?.querySelectorAll("input, select, textarea") || [])]
+				.find((field) => !field.disabled && field.willValidate && !field.checkValidity());
+			if (invalidField) {
+				invalidField.reportValidity();
+				invalidField.focus();
+				return;
+			}
 			step = Math.min(step + 1, panels.length);
 			showStep();
 		});
 		back?.addEventListener("click", () => { step = Math.max(step - 1, 1); showStep(); });
 		showStep();
+		})();
     </script>
 }

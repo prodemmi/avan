@@ -7,19 +7,11 @@ import (
 )
 
 templ Edit(workspace sqlc.Workspace) {
-	<div class="flex justify-between">
-		<b>Edit Workspace { workspace.Name }</b>
-		<div></div>
-	</div>
-	<div class="w-full">
-		<form class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 dark:bg-gray-900" action={ templ.URL(fmt.Sprintf("/dashboard/workspaces/%d/edit", workspace.ID)) } method="POST">
-			<div class="mb-4">
-				<label class="block text-gray-700 text-sm font-bold mb-2 dark:text-gray-100" for="name">
-					Name
-				</label>
-				@components.Input("name", "Workspace name", workspace.Name)
-			</div>
-			@components.SubmitButton("Update Workspace")
+	<section class="admin-page">
+		<header class="page-heading"><div class="page-heading-copy"><span class="dashboard-kicker">تنظیمات فضای کاری</span><h1>ویرایش فضا</h1><p>نامی مشخص انتخاب کنید تا اعضا و اتصال‌ها را سریع‌تر پیدا کنند.</p></div></header>
+		<form class="resource-form" action={ templ.URL(fmt.Sprintf("/dashboard/workspaces/%d/edit", workspace.ID)) } method="POST">
+			<div class="resource-form-field"><label for="name">نام فضای کاری</label>@components.Input("name", "نام فضای کاری", workspace.Name)</div>
+			<div class="resource-form-actions"><a class="resource-cancel" href="/dashboard/workspaces">انصراف</a>@components.SubmitButton("ذخیره تغییرات")</div>
 		</form>
-	</div>
+	</section>
 }

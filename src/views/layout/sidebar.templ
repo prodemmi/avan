@@ -12,10 +12,9 @@ templ SidebarItem(title string, url string, icon string) {
 }
 
 templ Sidebar() {
-	{{ primaryColor := safePrimaryColor(ctx.Value("primaryColor").(string))}}
-
-	<aside class="admin-sidebar text-white dark:text-gray-300" style={ fmt.Sprintf("background-color: %s", primaryColor) }>
+	<aside class="admin-sidebar text-white dark:text-gray-300" id="admin-sidebar" tabindex="-1" aria-label="ناوبری اصلی">
 		<a href="/dashboard/" class="admin-brand" aria-label="Avan home">
+			<span class="admin-brand-mark"><i class="ri-send-plane-2-fill" aria-hidden="true"></i></span>
 			<span class="admin-brand-name">Avan</span>
 		</a>
 		<div class="admin-nav-wrap">
@@ -35,5 +34,6 @@ templ Sidebar() {
 			</nav>
 		</div>
 		<a class="admin-logout" href="/auth/logout"><i class="ri-logout-box-r-line" aria-hidden="true"></i><span>خروج</span></a>
+		<div class="admin-sidebar-footer"><span class="admin-sidebar-pulse"></span><span>کنترل پیام‌رسانی</span></div>
 	</aside>
 }

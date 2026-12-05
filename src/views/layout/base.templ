@@ -53,11 +53,17 @@ templ Layout(content templ.Component, baseMenu string, menuItems []MenuItem) {
 		</head>
 		<body class="admin-shell text-gray-900 dark:text-gray-200">
 			@Sidebar()
+			<button class="admin-sidebar-scrim" type="button" data-sidebar-close aria-label="بستن منو"></button>
 			<div class="admin-main bg-gray-100 dark:bg-gray-900">
 				<header class="admin-topbar">
-					<div class="admin-topbar-title">
-						<span class="admin-eyebrow">فضای کاری</span>
-						<strong>پنل مدیریت</strong>
+					<div class="admin-topbar-leading">
+						<button class="admin-menu-toggle" type="button" data-sidebar-toggle aria-expanded="false" aria-controls="admin-sidebar" aria-label="بازکردن منو">
+							<i class="ri-menu-2-line" aria-hidden="true"></i>
+						</button>
+						<div class="admin-topbar-title">
+							<span class="admin-eyebrow">فضای کاری فعال</span>
+							<strong>مدیریت مسیرهای پیام</strong>
+						</div>
 					</div>
 					<div class="admin-topbar-actions">
 						if workspaces, ok := ctx.Value("workspaces").([]sqlc.Workspace); ok && len(workspaces) > 1 {

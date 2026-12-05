@@ -191,7 +191,7 @@ func Layout(content templ.Component, baseMenu string, menuItems []MenuItem) temp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"admin-main bg-gray-100 dark:bg-gray-900\"><header class=\"admin-topbar\"><div class=\"admin-topbar-title\"><span class=\"admin-eyebrow\">فضای کاری</span> <strong>پنل مدیریت</strong></div><div class=\"admin-topbar-actions\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<button class=\"admin-sidebar-scrim\" type=\"button\" data-sidebar-close aria-label=\"بستن منو\"></button><div class=\"admin-main bg-gray-100 dark:bg-gray-900\"><header class=\"admin-topbar\"><div class=\"admin-topbar-leading\"><button class=\"admin-menu-toggle\" type=\"button\" data-sidebar-toggle aria-expanded=\"false\" aria-controls=\"admin-sidebar\" aria-label=\"بازکردن منو\"><i class=\"ri-menu-2-line\" aria-hidden=\"true\"></i></button><div class=\"admin-topbar-title\"><span class=\"admin-eyebrow\">فضای کاری فعال</span> <strong>مدیریت مسیرهای پیام</strong></div></div><div class=\"admin-topbar-actions\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -222,7 +222,7 @@ func Layout(content templ.Component, baseMenu string, menuItems []MenuItem) temp
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(message)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/layout/base.templ`, Line: 77, Col: 21}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/layout/base.templ`, Line: 83, Col: 21}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 				if templ_7745c5c3_Err != nil {
@@ -243,7 +243,7 @@ func Layout(content templ.Component, baseMenu string, menuItems []MenuItem) temp
 				var templ_7745c5c3_Var9 string
 				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(errorMessage)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/layout/base.templ`, Line: 89, Col: 26}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/layout/base.templ`, Line: 95, Col: 26}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 				if templ_7745c5c3_Err != nil {

@@ -151,21 +151,7 @@ func Sidebar() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		primaryColor := safePrimaryColor(ctx.Value("primaryColor").(string))
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<aside class=\"admin-sidebar text-white dark:text-gray-300\" style=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var9 string
-		templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("background-color: %s", primaryColor))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/layout/sidebar.templ`, Line: 17, Col: 117}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"><a href=\"/dashboard/\" class=\"admin-brand\" aria-label=\"Avan home\"><span class=\"admin-brand-name\">Avan</span></a><div class=\"admin-nav-wrap\"><span class=\"admin-sidebar-caption\">نمای کلی</span><nav class=\"admin-nav\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<aside class=\"admin-sidebar text-white dark:text-gray-300\" id=\"admin-sidebar\" tabindex=\"-1\" aria-label=\"ناوبری اصلی\"><a href=\"/dashboard/\" class=\"admin-brand\" aria-label=\"Avan home\"><span class=\"admin-brand-mark\"><i class=\"ri-send-plane-2-fill\" aria-hidden=\"true\"></i></span> <span class=\"admin-brand-name\">Avan</span></a><div class=\"admin-nav-wrap\"><span class=\"admin-sidebar-caption\">نمای کلی</span><nav class=\"admin-nav\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -185,15 +171,11 @@ func Sidebar() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</nav><span class=\"admin-sidebar-caption admin-sidebar-caption-manage\">مدیریت</span><nav class=\"admin-nav\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</nav><span class=\"admin-sidebar-caption admin-sidebar-caption-manage\">مدیریت</span><nav class=\"admin-nav\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = SidebarItem("کاربران", "/dashboard/users", "ri-user-3-line").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = SidebarItem("کلیدهای API", "/dashboard/api-keys", "ri-key-2-line").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -209,7 +191,7 @@ func Sidebar() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</nav></div><a class=\"admin-logout\" href=\"/auth/logout\"><i class=\"ri-logout-box-r-line\" aria-hidden=\"true\"></i><span>خروج</span></a></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</nav></div><a class=\"admin-logout\" href=\"/auth/logout\"><i class=\"ri-logout-box-r-line\" aria-hidden=\"true\"></i><span>خروج</span></a><div class=\"admin-sidebar-footer\"><span class=\"admin-sidebar-pulse\"></span><span>کنترل پیام\u200cرسانی</span></div></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

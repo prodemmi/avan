@@ -35,36 +35,43 @@ templ Tabs(active string) {
 templ Index(providerList []sqlc.Provider, page components.PageData) {
 	<section class="admin-page">
 		<header class="page-heading">
-			<div><span class="dashboard-kicker">اتصال‌ها</span><h1>سرویس‌دهنده‌ها</h1></div>
-			@components.Button("افزودن سرویس‌دهنده", "/dashboard/providers/create/sms")
+			<div class="page-heading-copy"><span class="dashboard-kicker">اتصال‌ها</span><h1>سرویس‌دهنده‌ها</h1><p>کانال‌های ارسال و اعتبارنامه‌های فضای کاری را مدیریت کنید.</p></div>
+			<a class="dashboard-primary-link" href="/dashboard/providers/create/sms"><i class="ri-add-line" aria-hidden="true"></i> افزودن سرویس‌دهنده</a>
 		</header>
 		@Tabs("providers")
 		if len(providerList) == 0 {
-			<div class="admin-empty">هنوز سرویس‌دهنده‌ای ساخته نشده است.</div>
+			<div class="admin-empty provider-empty"><span class="provider-empty-icon"><i class="ri-plug-2-line" aria-hidden="true"></i></span><strong>هنوز سرویسی متصل نیست</strong><p>یک پیامک، ایمیل یا وب‌هوک اضافه کنید تا ارسال پیام را شروع کنید.</p><a class="dashboard-primary-link" href="/dashboard/providers/create/sms"><i class="ri-add-line" aria-hidden="true"></i> اتصال اولین سرویس‌دهنده</a></div>
 		} else {
-			<div class="admin-table-wrap">
-				<table class="admin-table">
+			<div class="provider-list-panel">
+				<div class="provider-filter-toolbar" data-provider-filters>
+					<label class="provider-search-field"><span class="sr-only">جستجو در سرویس‌دهنده‌های این صفحه</span><i class="ri-search-line" aria-hidden="true"></i><input type="search" placeholder="جستجو در سرویس‌دهنده‌ها" data-provider-search autocomplete="off"/></label>
+					<label class="provider-filter-select"><span>کانال</span><select data-provider-type aria-label="فیلتر بر اساس کانال"><option value="">همهٔ کانال‌ها</option><option value="0">پیامک</option><option value="1">ایمیل</option><option value="2">تلگرام</option><option value="3">اسلک</option><option value="4">وب‌هوک</option><option value="5">آزمایشی</option></select></label>
+					<label class="provider-filter-select"><span>وضعیت</span><select data-provider-status aria-label="فیلتر بر اساس وضعیت"><option value="">همهٔ وضعیت‌ها</option><option value="true">فعال</option><option value="false">غیرفعال</option></select></label>
+					<output class="provider-filter-count" data-provider-results aria-live="polite"></output>
+				</div>
+				<div class="admin-table-wrap provider-table-wrap">
+				<table class="admin-table provider-table">
 					<thead>
 						<tr>
-							<th>شناسه</th>
-							<th>نام</th>
-							<th>نوع</th>
-							<th>وضعیت</th>
-							<th>کلیدها</th>
-							<th>عملیات</th>
+							<th scope="col">شناسه</th>
+							<th scope="col">نام سرویس‌دهنده</th>
+							<th scope="col">کانال</th>
+							<th scope="col">وضعیت</th>
+							<th scope="col">کلیدهای API</th>
+							<th scope="col">عملیات</th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody data-provider-table-body>
 						for _, provider := range providerList {
-							<tr>
+							<tr data-provider-row data-name={ provider.Name } data-type={ strconv.FormatInt(provider.ConfigType, 10) } data-enabled={ fmt.Sprint(provider.Enabled) }>
 								<td>{ strconv.FormatInt(provider.ID, 10) }</td>
-								<td>{ provider.Name }</td>
-								<td>{ typeLabel(provider.ConfigType) }</td>
+								<th scope="row" class="provider-name-cell"><span>{ provider.Name }</span></th>
+								<td><span class="provider-type-label"><i class="ri-send-plane-line" aria-hidden="true"></i>{ typeLabel(provider.ConfigType) }</span></td>
 								<td>
 									if provider.Enabled {
-										<span class="admin-badge is-success">فعال</span>
+										<span class="admin-badge is-success"><i class="ri-checkbox-circle-fill" aria-hidden="true"></i> فعال</span>
 									} else {
-										<span class="admin-badge is-danger">غیرفعال</span>
+										<span class="admin-badge is-danger"><i class="ri-pause-circle-line" aria-hidden="true"></i> غیرفعال</span>
 									}
 								</td>
 								<td><a class="admin-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/api-keys", provider.ID)) }>مدیریت کلیدها</a></td>
@@ -78,8 +85,10 @@ templ Index(providerList []sqlc.Provider, page components.PageData) {
 								</td>
 							</tr>
 						}
+						<tr data-provider-empty hidden><td colspan="6"><span class="provider-no-match">سرویس‌دهنده‌ای با این فیلترها پیدا نشد.</span></td></tr>
 					</tbody>
 				</table>
+			</div>
 			</div>
 			if page.MaxResults > page.Bucket {
 				@components.Pagination(page)

@@ -86,9 +86,10 @@ func providerTypeLabel(configType int64) string {
 templ Index(messageList []sqlc.Message, providerList []sqlc.Provider, filters FilterData, page components.PageData) {
 	<section class="admin-page">
 		<header class="page-heading">
-			<div><span class="dashboard-kicker">پیام‌ها</span><h1>پیام‌های ارسال‌شده</h1></div>
+			<div class="page-heading-copy"><span class="dashboard-kicker">گزارش ارسال</span><h1>پیام‌ها</h1><p>وضعیت تحویل، گیرنده و خطاهای هر پیام را بررسی کنید.</p></div>
 		</header>
-		<form class="admin-filter-bar" action="/dashboard/messages" method="GET">
+		<form class="admin-filter-bar message-filter-panel" action="/dashboard/messages" method="GET">
+			<div class="admin-filter-heading"><span class="admin-filter-icon"><i class="ri-equalizer-2-line" aria-hidden="true"></i></span><div><strong>فیلتر پیام‌ها</strong><p>برای دیدن نتیجه‌های دقیق‌تر، یک یا چند معیار انتخاب کنید.</p></div></div>
 			<input type="hidden" name="page" value="0"/>
 			<label>سرویس‌دهنده
 				{{ providerOptions := []components.SelectOption{{Value: "", Label: "همه"}} }}
@@ -109,16 +110,20 @@ templ Index(messageList []sqlc.Message, providerList []sqlc.Provider, filters Fi
 				@components.Select("status", statusOptions, selectedStatus(filters.Status))
 			</label>
 			<label>گیرنده
-				@components.OptionalInput("recipient", "گیرنده", value(filters.Recipient))
+				@components.OptionalInput("recipient", "شماره یا نشانی گیرنده", value(filters.Recipient))
 			</label>
 			<label>متن
 				@components.OptionalInput("content", "بخشی از متن", value(filters.Content))
 			</label>
 			@components.PersianDateRangePicker(filters.StartDate, filters.EndDate)
-			<label class="admin-check"><input type="checkbox" name="has_errors" value="1" checked?={ filters.HasErrors }/> دارای خطا</label>
-			<label class="admin-check"><input type="checkbox" name="used_fallback" value="1" checked?={ filters.UsedFallback }/> استفاده از جایگزین</label>
-			@components.SubmitButton("اعمال فیلتر")
-			<a class="admin-link" href="/dashboard/messages">پاک‌کردن</a>
+			<div class="admin-filter-flags">
+				<label class="admin-check"><input type="checkbox" name="has_errors" value="1" checked?={ filters.HasErrors }/> دارای خطا</label>
+				<label class="admin-check"><input type="checkbox" name="used_fallback" value="1" checked?={ filters.UsedFallback }/> استفاده از مسیر جایگزین</label>
+			</div>
+			<div class="admin-filter-actions">
+				@components.SubmitButton("اعمال فیلترها")
+				<a class="admin-filter-reset" href="/dashboard/messages"><i class="ri-refresh-line" aria-hidden="true"></i> پاک‌کردن فیلترها</a>
+			</div>
 		</form>
 
 		if len(messageList) == 0 {

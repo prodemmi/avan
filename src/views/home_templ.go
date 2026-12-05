@@ -35,7 +35,7 @@ func Home(status HomeStatus) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"dashboard-home\"><section class=\"dashboard-hero\"><div class=\"dashboard-hero-copy\"><span class=\"dashboard-kicker\">فضای پیام\u200cرسانی شما</span><h1>به آوان خوش آمدید</h1><p>پیام\u200cها را از طریق سرویس\u200cدهنده\u200cهای پیامک، ایمیل و پیام\u200cرسان ارسال کنید.</p><a class=\"dashboard-primary-link\" href=\"/dashboard/messages?page=0\"><i class=\"ri-chat-new-line\"></i> مشاهده پیام\u200cها <i class=\"ri-arrow-left-line\"></i></a></div><div class=\"dashboard-hero-art\" aria-hidden=\"true\"><i class=\"ri-send-plane-2-line\"></i></div></section><section class=\"dashboard-section\"><div class=\"dashboard-section-heading\"><div><span class=\"dashboard-kicker\">چند قدم ساده</span><h2>شروع کنید</h2></div><p>فضای کاری را راه\u200cاندازی و ارسال پیام را آغاز کنید.</p></div><div class=\"dashboard-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"dashboard-home\"><section class=\"dashboard-hero\"><div class=\"dashboard-hero-copy\"><span class=\"dashboard-kicker\">کنترل پیام\u200cرسانی</span><h1>همه مسیرهای پیام، یکجا</h1><p>اتصال\u200cها را مدیریت کنید، جریان ارسال را ببینید و قبل از اختلال، سلامت سرویس\u200cها را بررسی کنید.</p><div class=\"dashboard-hero-actions\"><a class=\"dashboard-primary-link\" href=\"/dashboard/providers/create/sms\"><i class=\"ri-add-line\" aria-hidden=\"true\"></i> اتصال سرویس\u200cدهنده</a> <a class=\"dashboard-secondary-link\" href=\"/dashboard/messages?page=0\">رفتن به پیام\u200cها <i class=\"ri-arrow-left-line\" aria-hidden=\"true\"></i></a></div></div><div class=\"dashboard-hero-signal\" aria-hidden=\"true\"><span></span><span></span><span></span><i class=\"ri-send-plane-2-line\"></i></div></section><section class=\"dashboard-section\"><div class=\"dashboard-section-heading\"><div><span class=\"dashboard-kicker\">میان\u200cبرها</span><h2>بخش\u200cهای پرکاربرد</h2></div><p>تنظیم اتصال\u200cها و دسترسی\u200cها از همین\u200cجا انجام می\u200cشود.</p></div><div class=\"dashboard-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -55,33 +55,46 @@ func Home(status HomeStatus) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div></section><section class=\"dashboard-section\"><div class=\"dashboard-section-heading\"><div><span class=\"dashboard-kicker\">نمای کلی زنده</span><h2>وضعیت سیستم و سلامت سرویس\u200cها</h2></div><a class=\"dashboard-health-link\" href=\"/dashboard/analysis\">مشاهده جزئیات سلامت</a></div><div class=\"dashboard-health-grid\"><div class=\"dashboard-health-card\"><strong>پایگاه داده (PostgreSQL)</strong><span><i class=\"ri-checkbox-circle-fill\" aria-hidden=\"true\"></i> متصل</span></div><div class=\"dashboard-health-card\"><strong>صف Redis</strong><span><i class=\"ri-checkbox-circle-fill\" aria-hidden=\"true\"></i> متصل · ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div></section><section class=\"dashboard-section\"><div class=\"dashboard-section-heading\"><div><span class=\"dashboard-kicker\">اکنون</span><h2>سلامت زیرساخت</h2></div><a class=\"dashboard-health-link\" href=\"/dashboard/analysis\">مشاهده جزئیات سلامت</a></div><div class=\"dashboard-health-grid\"><div class=\"dashboard-health-card\"><span class=\"dashboard-health-icon\"><i class=\"ri-database-2-line\" aria-hidden=\"true\"></i></span><span class=\"dashboard-health-copy\"><strong>پایگاه داده</strong><small>PostgreSQL</small></span><span class=\"dashboard-health-state is-online\"><i class=\"ri-checkbox-circle-fill\" aria-hidden=\"true\"></i> متصل</span></div><div class=\"dashboard-health-card\"><span class=\"dashboard-health-icon\"><i class=\"ri-stack-line\" aria-hidden=\"true\"></i></span><span class=\"dashboard-health-copy\"><strong>صف پیام</strong><small>Redis · ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(status.Consumers))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 42, Col: 173}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 47, Col: 242}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " مصرف\u200cکننده</span></div><div class=\"dashboard-health-card\"><strong>گره\u200cهای خوشه</strong><span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " مصرف\u200cکننده</small></span><span class=\"dashboard-health-state is-online\"><i class=\"ri-checkbox-circle-fill\" aria-hidden=\"true\"></i> متصل</span></div><div class=\"dashboard-health-card\"><span class=\"dashboard-health-icon\"><i class=\"ri-node-tree\" aria-hidden=\"true\"></i></span><span class=\"dashboard-health-copy\"><strong>گره\u200cهای خوشه</strong><small>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var3 string
-		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d سالم · %d ناسالم از %d", status.Healthy, status.Unhealthy, status.Nodes))
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d گره در مجموع", status.Nodes))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 43, Col: 189}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 48, Col: 269}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</span></div></div></section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</small></span><span class=\"dashboard-health-state is-nodes\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d سالم · %d ناسالم", status.Healthy, status.Unhealthy))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 48, Col: 413}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></div></div></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -106,20 +119,20 @@ func QuickActionCard(icon string, title string, description string, link string)
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(link)).ResolveURL(ctx)
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(link)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 50, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 55, Col: 26}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" class=\"dashboard-card\"><span class=\"dashboard-card-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"dashboard-card\"><span class=\"dashboard-card-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -127,25 +140,25 @@ func QuickActionCard(icon string, title string, description string, link string)
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<i class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<i class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var6 = []any{icon}
-			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var6...)
+			var templ_7745c5c3_Var7 = []any{icon}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var7...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var7 string
-			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var6).String()).Resolve(ctx)
+			var templ_7745c5c3_Var8 string
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var7).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 1, Col: 0}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" aria-hidden=\"true\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" aria-hidden=\"true\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -159,33 +172,33 @@ func QuickActionCard(icon string, title string, description string, link string)
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "></i></span> <span class=\"dashboard-card-copy\"><strong>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var8 string
-		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(title)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 52, Col: 51}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</strong><span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "></i></span> <span class=\"dashboard-card-copy\"><strong>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var9 string
-		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(description)
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 52, Col: 81}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 57, Col: 51}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></span> <i class=\"ri-arrow-right-up-line dashboard-card-arrow\" aria-hidden=\"true\"></i></a>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</strong><span>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var10 string
+		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(description)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/home.templ`, Line: 57, Col: 81}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span></span> <i class=\"ri-arrow-right-up-line dashboard-card-arrow\" aria-hidden=\"true\"></i></a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
