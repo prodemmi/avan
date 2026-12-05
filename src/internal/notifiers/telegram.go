@@ -23,7 +23,7 @@ func (n Notifier) HandleTelegramNotifier(provider sqlc.Provider, message sqlc.Me
 		return err
 	}
 
-	token := telegramConfig.BotToken // فرض بر این که توکن نیز در message وجود دارد
+	token := telegramConfig.BotToken
 
 	// ساختن payload پیام
 	telegramMessage := TelegramMessage{
@@ -36,8 +36,8 @@ func (n Notifier) HandleTelegramNotifier(provider sqlc.Provider, message sqlc.Me
 		return err
 	}
 
-	// تنظیم URL API تلگرام
-	url := fmt.Sprintf("https://telegram-api-proxy-anonymous.pages.dev/api/bot%s/sendMessage", token)
+	// Send directly to Telegram so the bot token is not disclosed to a third-party proxy.
+	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", token)
 
 	// ارسال درخواست HTTP
 	client := &http.Client{Timeout: 10 * time.Second}

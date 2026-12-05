@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"avan/internal/db/sqlc"
 	errlog "avan/internal/errorlog"
@@ -43,7 +44,7 @@ func (n Notifier) HandleWebhookNotifier(provider sqlc.Provider, message sqlc.Mes
 	req.Header.Set("Content-Type", "application/json")
 
 	// ارسال درخواست
-	client := &http.Client{}
+	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		errlog.Error(err)
@@ -52,7 +53,7 @@ func (n Notifier) HandleWebhookNotifier(provider sqlc.Provider, message sqlc.Mes
 	defer resp.Body.Close()
 
 	// بررسی وضعیت پاسخ
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return fmt.Errorf("failed to send message to webhook, status: %d", resp.StatusCode)
 	}
 

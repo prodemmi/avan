@@ -4,7 +4,9 @@ import (
 	"avan/internal/db/sqlc"
 	errlog "avan/internal/errorlog"
 	"fmt"
+	"mime"
 	"net/smtp"
+	"strings"
 )
 
 func (n Notifier) HandleEmailNotifier(provider sqlc.Provider, message sqlc.Message) error {
@@ -24,9 +26,15 @@ func (n Notifier) HandleEmailNotifier(provider sqlc.Provider, message sqlc.Messa
 		auth = smtp.PlainAuth("", username, password, emailConfig.SmtpHost)
 	}
 
-	// قالب ایمیل
-	subject := "\n"
-	msg := []byte(subject + "Content-Type: text/html; charset=\"UTF-8\"\n\n" + message.Content)
+	// Keep provider titles in the email header and encode Persian subjects safely.
+	subject := strings.NewReplacer("\r", " ", "\n", " ").Replace(message.Title)
+	encodedSubject := mime.QEncoding.Encode("UTF-8", subject)
+	msg := []byte(fmt.Sprintf(
+		"From: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=\"UTF-8\"\r\n\r\n%s",
+		emailConfig.FromEmail,
+		encodedSubject,
+		message.Content,
+	))
 
 	// ارسال ایمیل
 	err = smtp.SendMail(

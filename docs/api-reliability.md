@@ -2,11 +2,30 @@
 
 ## Idempotent sends
 
-`POST /api/send` and `POST /api/quick-send` require an `Idempotency-Key` header
-(1–255 bytes). Keys are unique within the API key's workspace. Reuse a key
-only for a retry of the same logical request; reusing it with a different
-provider, recipient, content, schedule, retry option, template, or payload
-returns `409 Conflict`.
+`POST /api/messages/send` requires an `X-API-KEY` header for an enabled provider
+and an `Idempotency-Key` header (1–255 bytes). The API key selects the provider;
+it cannot be overridden in the request body. Keys are unique within the API
+key's workspace. Reuse a key only for a retry of the same logical request;
+reusing it with a different recipient, content, schedule, retry option, or
+payload returns `409 Conflict`.
+
+The body fields depend on the provider configured for that API key:
+
+```json
+{"recipient":"09120000000","text":"Message body"}
+```
+
+```json
+{"recipient":"person@example.com","title":"Subject","description":"HTML or text body"}
+```
+
+```json
+{"recipient_id":"123456789","description":"Telegram message"}
+```
+
+Webhook providers accept `{"description":"Webhook body"}`. Set
+`"quick_send": true` to call the provider before responding; otherwise Avan
+queues the message for dispatch.
 
 The first request creates one message row. Replays do not enqueue or invoke the
 provider again. Responses identify the existing `message_id`, current `status`,
