@@ -270,6 +270,17 @@ func (w MessageService) MarkMessageAsPending(messageID int64) error {
 	return w.Repo.UpdateMessageStatus(ctx, messageID, 1)
 }
 
+func (w MessageService) DeleteScheduledMessage(messageID, workspaceID int64) (bool, error) {
+	deleted, err := w.Repo.DeleteScheduledMessage(context.Background(), messageID, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	if deleted {
+		w.invalidate(messageID)
+	}
+	return deleted, nil
+}
+
 func (w MessageService) MarkMessageAsError(messageID int64) error {
 	ctx := context.Background()
 	w.invalidate(messageID)

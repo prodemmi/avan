@@ -35,16 +35,30 @@ func (a ApiHandler) Send(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if body.ProviderID <= 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "a positive provider_id is required"})
+		return
+	}
+	if body.ScheduleAt != nil && !body.ScheduleAt.After(time.Now()) {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "schedule_at must be in the future"})
+		return
+	}
 
 	apiKey, ok := apiKeyFromContext(c)
 	if !ok {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 		return
 	}
-	provider, err := a.ProviderService.GetProvider(apiKey.ProviderID)
-	if err != nil || provider.WorkspaceID != GetWorkspaceIDFromContext(c) {
+	workspaceID := GetWorkspaceIDFromContext(c)
+	apiKeyProvider, err := a.ProviderService.GetProvider(apiKey.ProviderID)
+	if err != nil || apiKeyProvider.WorkspaceID != workspaceID {
 		errlog.Error(err)
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "API key provider is not available"})
+		return
+	}
+	provider, err := a.ProviderService.GetProvider(body.ProviderID)
+	if err != nil || provider.WorkspaceID != workspaceID {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "provider not found in API key workspace"})
 		return
 	}
 	if !provider.Enabled {
@@ -192,6 +206,40 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 		"updated_at":   message.UpdatedAt,
 		"attempts":     history,
 	}})
+}
+
+func (a ApiHandler) DeleteScheduledMessage(c *gin.Context) {
+	messageID, err := ConvertToInt64(c.Param("id"))
+	if err != nil || messageID <= 0 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "invalid message ID"})
+		return
+	}
+	workspaceID := GetWorkspaceIDFromContext(c)
+	message, _, err := a.MessageService.GetMessageDetail(messageID, workspaceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "message not found"})
+		return
+	}
+	if err != nil {
+		errlog.Error(err)
+		SendError(c, err)
+		return
+	}
+	if !a.providerPolicyAllows(c, message.ProviderID) {
+		return
+	}
+
+	deleted, err := a.MessageService.DeleteScheduledMessage(messageID, workspaceID)
+	if err != nil {
+		errlog.Error(err)
+		SendError(c, err)
+		return
+	}
+	if !deleted {
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{"error": "message is no longer scheduled and cannot be removed"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{"message_id": messageID, "deleted": true}})
 }
 
 func (a ApiHandler) providerPolicyAllows(c *gin.Context, providerID int64) bool {

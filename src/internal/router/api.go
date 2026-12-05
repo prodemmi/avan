@@ -12,5 +12,6 @@ func (r Router) GenerateApiRoutes(engine *gin.Engine) {
 	{
 		api.POST("/messages/send", r.ApiHandler.Send)
 		api.GET("/messages/:id", r.ApiHandler.Inquiry)
+		api.DELETE("/messages/:id", r.ApiHandler.DeleteScheduledMessage)
 	}
 }

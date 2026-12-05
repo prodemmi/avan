@@ -173,15 +173,17 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 	boolField := func(description string) gin.H {
 		return gin.H{"type": "boolean", "description": description, "default": false}
 	}
-	scheduleField := gin.H{"type": "string", "format": "date-time", "description": "Optional RFC 3339 send time. Scheduled messages are queued when due."}
+	scheduleField := gin.H{"type": "string", "format": "date-time", "description": "Optional future RFC 3339 send time. Scheduled messages are queued for dispatch when due."}
+	providerIDField := gin.H{"type": "integer", "format": "int64", "description": "Enabled provider ID in the workspace authorized by the API key.", "example": selectedProvider.ID}
 	retryField := boolField("Retry provider delivery and use the provider's load-balancing fallback chain.")
 	quickField := boolField("When true the message is sent synchronously during this request and the response contains the final delivery result. When false the message is queued.")
 	payloadField := gin.H{"type": "object", "additionalProperties": true, "description": "Opaque provider-specific metadata stored with the message."}
 
 	requestSchemas := gin.H{
 		"SendSMS": gin.H{
-			"type": "object", "required": []string{"recipient", "text"},
+			"type": "object", "required": []string{"provider_id", "recipient", "text"},
 			"properties": gin.H{
+				"provider_id": providerIDField,
 				"recipient":   stringField("Destination phone number in E.164 format.", "+989120000000"),
 				"text":        stringField("SMS body.", "سلام از آوان"),
 				"description": stringField("Alias for text.", ""),
@@ -189,8 +191,9 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			},
 		},
 		"SendEmail": gin.H{
-			"type": "object", "required": []string{"title", "description"},
+			"type": "object", "required": []string{"provider_id", "title", "description"},
 			"properties": gin.H{
+				"provider_id": providerIDField,
 				"recipient":   stringField("Single email recipient.", "user@example.com"),
 				"recipients":  gin.H{"type": "array", "items": gin.H{"type": "string", "format": "email"}, "description": "One or more recipients. Use instead of or together with recipient."},
 				"title":       stringField("Email subject.", "فاکتور شما"),
@@ -203,8 +206,9 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			},
 		},
 		"SendTelegram": gin.H{
-			"type": "object", "required": []string{"recipient_id", "description"},
+			"type": "object", "required": []string{"provider_id", "recipient_id", "description"},
 			"properties": gin.H{
+				"provider_id":  providerIDField,
 				"recipient_id": stringField("Telegram chat ID.", "123456789"),
 				"description":  stringField("Message text.", "سلام از آوان"),
 				"text":         stringField("Alias for description.", ""),
@@ -213,8 +217,9 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			},
 		},
 		"SendSlack": gin.H{
-			"type": "object", "required": []string{"text"},
+			"type": "object", "required": []string{"provider_id", "text"},
 			"properties": gin.H{
+				"provider_id": providerIDField,
 				"text":        stringField("Message text.", "سلام از آوان"),
 				"description": stringField("Alias for text.", ""),
 				"payload":     payloadField,
@@ -222,18 +227,20 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			},
 		},
 		"SendWebhook": gin.H{
-			"type": "object", "required": []string{"text"},
+			"type": "object", "required": []string{"provider_id"},
 			"properties": gin.H{
-				"text":        stringField("Message text.", "سلام از آوان"),
-				"description": stringField("Alias for text.", ""),
+				"provider_id": providerIDField,
+				"text":        stringField("Message text; alias for description.", "سلام از آوان"),
+				"description": stringField("Message text; alias for text.", ""),
 				"recipient":   stringField("Optional destination identifier.", ""),
 				"payload":     payloadField,
 				"retry":       retryField, "quick_send": quickField, "schedule_at": scheduleField,
 			},
 		},
 		"SendTest": gin.H{
-			"type": "object", "required": []string{"text"},
+			"type": "object", "required": []string{"provider_id", "text"},
 			"properties": gin.H{
+				"provider_id": providerIDField,
 				"text":        stringField("Message text saved for review without external delivery.", "کد ورود شما ۱۲۳۴۵۶ است"),
 				"description": stringField("Alias for text.", ""),
 				"recipient":   stringField("Optional recipient identifier shown in the dashboard.", "+989120000000"),
@@ -243,16 +250,16 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 		},
 	}
 	requestExamples := gin.H{
-		"sms":      gin.H{"summary": "SMS", "value": gin.H{"recipient": "+989120000000", "text": "سلام از آوان", "quick_send": true}},
-		"email":    gin.H{"summary": "Email", "value": gin.H{"recipients": []string{"user@example.com"}, "title": "فاکتور شما", "description": "<p>سلام</p>", "reply_to": "support@example.com"}},
-		"telegram": gin.H{"summary": "Telegram", "value": gin.H{"recipient_id": "123456789", "description": "سلام از آوان", "keyboards": gin.H{"inline_keyboard": []any{}}}},
-		"slack":    gin.H{"summary": "Slack", "value": gin.H{"text": "سلام از آوان"}},
-		"webhook":  gin.H{"summary": "Webhook", "value": gin.H{"text": "سلام از آوان", "payload": gin.H{"event": "welcome"}}},
-		"test":     gin.H{"summary": "آزمایشی", "value": gin.H{"recipient": "+989120000000", "text": "کد ورود شما ۱۲۳۴۵۶ است", "quick_send": true}},
+		"sms":      gin.H{"summary": "SMS", "value": gin.H{"provider_id": selectedProvider.ID, "recipient": "+989120000000", "text": "سلام از آوان", "quick_send": true}},
+		"email":    gin.H{"summary": "Email", "value": gin.H{"provider_id": selectedProvider.ID, "recipients": []string{"user@example.com"}, "title": "فاکتور شما", "description": "<p>سلام</p>", "reply_to": "support@example.com"}},
+		"telegram": gin.H{"summary": "Telegram", "value": gin.H{"provider_id": selectedProvider.ID, "recipient_id": "123456789", "description": "سلام از آوان", "keyboards": gin.H{"inline_keyboard": []any{}}}},
+		"slack":    gin.H{"summary": "Slack", "value": gin.H{"provider_id": selectedProvider.ID, "text": "سلام از آوان"}},
+		"webhook":  gin.H{"summary": "Webhook", "value": gin.H{"provider_id": selectedProvider.ID, "text": "سلام از آوان", "payload": gin.H{"event": "welcome"}}},
+		"test":     gin.H{"summary": "آزمایشی", "value": gin.H{"provider_id": selectedProvider.ID, "recipient": "+989120000000", "text": "کد ورود شما ۱۲۳۴۵۶ است", "quick_send": true}},
 	}
 	sendOperation := gin.H{
-		"summary":     "Send a message through the API key's provider",
-		"description": fmt.Sprintf("The API key belongs to provider %s (%s, ID %d). Avan validates the payload for that provider type, then routes through the provider's load-balancing group with retries and fallbacks. Schema variants: SMS, Email, Telegram, Slack, Webhook, Test.", selectedProvider.Name, providerType, selectedProvider.ID),
+		"summary":     "Send a message through a workspace provider",
+		"description": fmt.Sprintf("The API key authorizes workspace %s. Set provider_id in the body to select an enabled provider in that workspace; Avan validates its payload and applies its load-balancing retries and fallbacks. Example provider: %s (%s, ID %d). Schema variants: SMS, Email, Telegram, Slack, Webhook, Test.", selected.Name, selectedProvider.Name, providerType, selectedProvider.ID),
 		"security":    []gin.H{{"ApiKey": []string{}}},
 		"parameters":  []gin.H{{"name": "Idempotency-Key", "in": "header", "required": true, "schema": gin.H{"type": "string", "maxLength": 255}, "description": "Unique per logical send within the workspace. Reuse it only for retries of the same request."}},
 		"requestBody": gin.H{"required": true, "content": gin.H{"application/json": gin.H{
@@ -262,12 +269,27 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 		"responses": gin.H{
 			"200": response("Send completed synchronously (quick_send) or the idempotent message was already processed.", success, gin.H{"data": gin.H{"message_id": 123, "status": "sent", "duplicate": false, "error_count": 0, "fallback_provider_count": 0}}),
 			"202": response("Message is pending or scheduled. Replaying an Idempotency-Key returns the existing state without sending again.", success, gin.H{"data": gin.H{"message_id": 123, "status": "pending", "duplicate": false}}),
-			"400": response("Malformed JSON, a missing/invalid provider-specific field, or a missing Idempotency-Key.", failure, gin.H{"error": "email payload requires `title` (subject)"}),
+			"400": response("Malformed JSON, a missing/invalid provider_id or provider-specific field, a past schedule_at, or a missing Idempotency-Key.", failure, gin.H{"error": "email payload requires `title` (subject)"}),
 			"401": response("Missing, invalid, or expired API key.", failure, gin.H{"error": "invalid or expired API key"}),
-			"403": response("The provider or workspace security policy denied the request.", failure, gin.H{"error": "request rejected by provider security policy"}),
+			"403": response("The provider is disabled or its provider/workspace security policy denied the request.", failure, gin.H{"error": "request rejected by provider security policy"}),
+			"404": response("The requested provider is not in the API key's workspace.", failure, gin.H{"error": "provider not found in API key workspace"}),
 			"409": response("The Idempotency-Key was already used with a different request.", failure, gin.H{"error": "idempotency key was already used with a different request"}),
 			"502": response("Synchronous send failed on every eligible provider. The message is marked failed.", success, gin.H{"data": gin.H{"message_id": 123, "status": "failed", "duplicate": false, "error_count": 4, "fallback_provider_count": 1}}),
 			"500": response("Provider, database, or queue failure.", failure, gin.H{"error": "description"}),
+		},
+	}
+	deleteScheduledOperation := gin.H{
+		"summary":     "Remove a future scheduled message",
+		"description": "Deletes a scheduled message before dispatch. Messages that are due, queued, or already sent cannot be removed with this endpoint.",
+		"security":    []gin.H{{"ApiKey": []string{}}},
+		"parameters":  []gin.H{{"name": "id", "in": "path", "required": true, "schema": gin.H{"type": "integer", "format": "int64"}}},
+		"responses": gin.H{
+			"200": response("Scheduled message removed.", success, gin.H{"data": gin.H{"message_id": 123, "deleted": true}}),
+			"400": response("Invalid message ID.", failure, gin.H{"error": "invalid message ID"}),
+			"401": response("Missing, invalid, or expired API key.", failure, gin.H{"error": "invalid or expired API key"}),
+			"403": response("Provider security policy denied the request.", failure, gin.H{"error": "request rejected by provider security policy"}),
+			"404": response("Message does not exist in the API key's workspace.", failure, gin.H{"error": "message not found"}),
+			"409": response("Message is no longer scheduled for a future time.", failure, gin.H{"error": "message is no longer scheduled and cannot be removed"}),
 		},
 	}
 	attemptSchema := gin.H{
@@ -333,7 +355,7 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 			}}),
 			"401": response("Missing, invalid, or expired API key.", failure, gin.H{"error": "invalid or expired API key"}),
 			"403": response("Provider security policy denied the request.", failure, gin.H{"error": "request rejected by provider security policy"}),
-			"404": response("Message does not exist in the API key's provider workspace.", failure, gin.H{"error": "message not found"}),
+			"404": response("Message does not exist in the API key's workspace.", failure, gin.H{"error": "message not found"}),
 		},
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -341,12 +363,12 @@ func (r Router) developerOpenAPI(c *gin.Context) {
 		"info": gin.H{
 			"title":       "Avan API",
 			"version":     "2.0.0",
-			"description": fmt.Sprintf("Provider-scoped messaging API for workspace %s, provider %s (%s, ID %d). An API key can only send through the provider it belongs to; load balancing then applies retries and fallbacks inside that provider's group. Supported provider payloads: SMS, Email, Telegram, Slack, Webhook.", selected.Name, selectedProvider.Name, providerType, selectedProvider.ID),
+			"description": fmt.Sprintf("Workspace-scoped messaging API for %s. A valid API key authorizes its workspace; each send request selects an enabled provider in that workspace with provider_id. Example provider: %s (%s, ID %d). Supported provider payloads: SMS, Email, Telegram, Slack, Webhook.", selected.Name, selectedProvider.Name, providerType, selectedProvider.ID),
 		},
 		"servers": []gin.H{{"url": "/"}},
 		"paths": gin.H{
 			"/api/messages/send": gin.H{"post": sendOperation},
-			"/api/messages/{id}": gin.H{"get": inquiryOperation},
+			"/api/messages/{id}": gin.H{"get": inquiryOperation, "delete": deleteScheduledOperation},
 			"/health":            gin.H{"get": gin.H{"summary": "Service health", "responses": gin.H{"200": response("Service is running.", gin.H{"type": "object", "properties": gin.H{"status": gin.H{"type": "string"}}}, gin.H{"status": "ok"})}}},
 		},
 		"components": gin.H{

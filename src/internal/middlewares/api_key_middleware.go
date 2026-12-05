@@ -30,10 +30,6 @@ func ApiKeyMiddleware(apiKeyService services.ApiKeyService, providerService serv
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired API key"})
 			return
 		}
-		if !provider.Enabled {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "provider is disabled"})
-			return
-		}
 		workspace, err := workspaceService.GetWorkspace(provider.WorkspaceID)
 		if err != nil {
 			errlog.Error(err)

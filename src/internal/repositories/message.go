@@ -124,6 +124,25 @@ func (w MessageRepository) UpdateMessageStatus(ctx context.Context, messageID in
 	})
 }
 
+func (w MessageRepository) DeleteScheduledMessage(ctx context.Context, messageID, workspaceID int64) (bool, error) {
+	result, err := w.Base.DB.DB.ExecContext(ctx, `
+		DELETE FROM messages
+		WHERE id = $1 AND workspace_id = $2 AND status = 1
+		  AND schedule_at IS NOT NULL AND schedule_at > CURRENT_TIMESTAMP`,
+		messageID, workspaceID,
+	)
+	if err != nil {
+		errlog.Error(err)
+		return false, err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		errlog.Error(err)
+		return false, err
+	}
+	return rowsAffected > 0, nil
+}
+
 func (w MessageRepository) UpdateMessageSentAt(ctx context.Context, messageID int64, sentAt *time.Time) error {
 	return w.Base.DB.Queries.UpdateMessageSentAtPostgresql(ctx, sqlc.UpdateMessageSentAtPostgresqlParams{
 		ID:     messageID,

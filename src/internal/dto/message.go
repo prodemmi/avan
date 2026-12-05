@@ -26,6 +26,7 @@ type Attachment struct {
 // SendRequest is the union of every supported provider payload. The active
 // provider type decides which fields are required.
 type SendRequest struct {
+	ProviderID int64      `json:"provider_id"`
 	QuickSend  bool       `json:"quick_send"`
 	Retry      bool       `json:"retry"`
 	ScheduleAt *time.Time `json:"schedule_at"`
@@ -41,9 +42,9 @@ type SendRequest struct {
 	ReplyTo     string       `json:"reply_to"`
 	Attachments []Attachment `json:"attachments"`
 
-	RecipientID string          `json:"recipient_id"`
-	Keyboards   any             `json:"keyboards"`
-	Payload     any             `json:"payload"`
+	RecipientID string `json:"recipient_id"`
+	Keyboards   any    `json:"keyboards"`
+	Payload     any    `json:"payload"`
 }
 
 // NormalizedSend is the provider-agnostic result of validating a SendRequest.
