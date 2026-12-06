@@ -62,6 +62,10 @@ func (a ApiHandler) Send(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "provider not found in API key workspace"})
 		return
 	}
+	if provider.ID != apiKey.ProviderID {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "API key is not valid for this provider"})
+		return
+	}
 	if !provider.Enabled {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "provider is disabled"})
 		return
@@ -162,6 +166,11 @@ func (a ApiHandler) Inquiry(c *gin.Context) {
 		SendError(c, err)
 		return
 	}
+	apiKey, ok := apiKeyFromContext(c)
+	if !ok || apiKey.ProviderID != providerID {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "API key is not valid for this provider"})
+		return
+	}
 	if !a.providerPolicyAllows(c, message.ProviderID) {
 		return
 	}
@@ -234,6 +243,11 @@ func (a ApiHandler) DeleteScheduledMessage(c *gin.Context) {
 	if err != nil {
 		errlog.Error(err)
 		SendError(c, err)
+		return
+	}
+	apiKey, ok := apiKeyFromContext(c)
+	if !ok || apiKey.ProviderID != providerID {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "API key is not valid for this provider"})
 		return
 	}
 	if !a.providerPolicyAllows(c, message.ProviderID) {

@@ -4,6 +4,7 @@ import (
 	"avan/internal/db/sqlc"
 	"avan/internal/repositories"
 	"context"
+	"errors"
 	"time"
 
 	errlog "avan/internal/errorlog"
@@ -55,7 +56,7 @@ func (a AuthService) LoginUser(ctx context.Context, email string, password strin
 		return user, nil
 	}
 
-	return sqlc.User{}, nil
+	return sqlc.User{}, errors.New("invalid email or password")
 }
 
 func NewAuthService(repo repositories.UserRepository) AuthService {
