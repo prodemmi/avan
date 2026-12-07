@@ -703,12 +703,15 @@
       }
       window.history.pushState({}, "", url);
       initRangePickers();
+      initChipLists();
       restorePickers();
       document.dispatchEvent(new Event("avan:dashboard-content-loaded"));
     } catch (_) {
       window.location.assign(url);
     }
   };
+
+  window.avanSubmitFilterForm = submitFilterForm;
 
   window.addEventListener("popstate", () => window.location.reload());
 
@@ -918,6 +921,99 @@
     });
   };
 
+  const isValidChipValue = (value, validate) => {
+    if (validate === "number") return /^[0-9]+$/.test(value);
+    if (validate !== "ip") return true;
+    const parts = value.split("/");
+    if (parts.length > 2) return false;
+    const address = parts[0];
+    const ipv4 = address.split(".");
+    const isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);
+    const isV6 = address.includes(":") && /^[0-9a-fA-F:]+$/.test(address);
+    const maxMask = isV4 ? 32 : 128;
+    return (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));
+  };
+
+  const initChipLists = (root = document) => {
+    root.querySelectorAll("[data-chip-list]").forEach((list) => {
+      if (list.dataset.ready === "1") return;
+      list.dataset.ready = "1";
+      const targetName = list.dataset.target;
+      const form = list.closest("form");
+      const hidden = form?.querySelector(`input[name="${targetName}"]`);
+      const validate = list.dataset.validate || "";
+      let values = [];
+      if (hidden) {
+        values = [...new Set(hidden.value.split(/[\n,]+/).map((entry) => entry.trim()).filter(Boolean))];
+      }
+      const items = document.createElement("div");
+      items.className = "chip-list-items";
+      const row = document.createElement("div");
+      row.className = "chip-list-add";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "chip-list-input";
+      input.placeholder = list.dataset.placeholder || "مقدار جدید…";
+      input.setAttribute("aria-label", "افزودن مقدار");
+      if (validate === "ip" || validate === "number") input.dir = "ltr";
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "chip-list-add-btn";
+      addButton.textContent = "افزودن";
+      row.append(input, addButton);
+      list.append(items, row);
+
+      const sync = () => {
+        if (hidden) hidden.value = values.join("\n");
+      };
+      const render = () => {
+        items.replaceChildren(...values.map((value) => {
+          const chip = document.createElement("span");
+          chip.className = "chip-list-chip";
+          const text = document.createElement("span");
+          text.className = "chip-list-value";
+          text.dir = "ltr";
+          text.textContent = value;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "chip-list-remove";
+          remove.setAttribute("aria-label", `حذف ${value}`);
+          remove.textContent = "×";
+          remove.addEventListener("click", () => {
+            values = values.filter((entry) => entry !== value);
+            render();
+          });
+          chip.append(text, remove);
+          return chip;
+        }));
+        sync();
+      };
+      const add = () => {
+        const value = input.value.trim();
+        if (!value) return;
+        input.classList.remove("is-invalid");
+        if (!isValidChipValue(value, validate)) {
+          input.classList.add("is-invalid");
+          input.focus();
+          return;
+        }
+        if (!values.includes(value)) values.push(value);
+        input.value = "";
+        render();
+        input.focus();
+      };
+      addButton.addEventListener("click", add);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          add();
+        }
+      });
+      render();
+    });
+  };
+  window.avanInitChipLists = initChipLists;
+
   document.addEventListener("click", (event) => {
     if (event.target.closest?.(".jalali-range-picker")) return;
     document.querySelectorAll("[data-range-popover]").forEach((popover) => {
@@ -929,6 +1025,7 @@
   });
 
   initRangePickers();
+  initChipLists();
 
   const showToast = (message, isError = false) => {
     const toast = document.createElement("div");
@@ -974,7 +1071,7 @@
     drawer = document.createElement("dialog");
     drawer.id = "avan-detail-drawer";
     drawer.className = "avan-drawer";
-    drawer.innerHTML = `<header class="avan-drawer-header"><h2>جزئیات</h2><button type="button" class="avan-drawer-close" aria-label="بستن">×</button></header><div class="avan-drawer-actions"></div><div class="avan-drawer-content" aria-live="polite"></div>`;
+    drawer.innerHTML = `<header class="avan-drawer-header"><h2>جزئیات</h2><button type="button" class="avan-drawer-close" aria-label="بستن">×</button></header><div class="avan-drawer-content" aria-live="polite"></div><div class="avan-drawer-actions"></div>`;
     drawer.querySelector(".avan-drawer-close").addEventListener("click", () => drawer.close());
     drawer.addEventListener("click", (event) => {
       if (event.target === drawer) drawer.close();
@@ -1001,6 +1098,7 @@
       script.textContent = oldScript.textContent;
       oldScript.replaceWith(script);
     }
+    window.avanInitChipLists?.(content);
   };
 
   const openDetailDrawer = async (url, row) => {

@@ -89,7 +89,7 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>سرویس\u200cدهنده\u200cهای غیرفعال در توزیع بار نادیده گرفته می\u200cشوند.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس\u200cدهندهٔ این فضای کاری ذخیره می\u200cشود.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>وقتی غیرفعال باشد، این سرویس\u200cدهنده در توزیع بار استفاده نمی\u200cشود.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس\u200cدهندهٔ این فضای کاری ذخیره می\u200cشود.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -125,15 +125,33 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-shield-check-line\" aria-hidden=\"true\"></i></span><div><h2>امنیت API سرویس\u200cدهنده</h2><p>محدودیت\u200cهای اختیاری با سیاست امنیت API این فضای کاری ترکیب می\u200cشوند.</p></div></div><div class=\"provider-field provider-field-wide\"><label for=\"security_policy\">سیاست امنیتی (JSON)</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\"><i class=\"ri-shield-check-line\" aria-hidden=\"true\"></i></span><div><h2>امنیت API سرویس\u200cدهنده</h2><p>محدودیت\u200cهای اختیاری با سیاست امنیت API این فضای کاری ترکیب می\u200cشوند.</p></div></div><div class=\"provider-field provider-field-wide\"><span class=\"settings-label\">نشانی\u200cهای IP مجاز</span> <input type=\"hidden\" name=\"ip_allowlist\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.Textarea("security_policy", `{"ip_allowlist":["203.0.113.0/24"],"api_key_allowlist":[12]}`, securityPolicy).Render(ctx, templ_7745c5c3_Buffer)
+		var templ_7745c5c3_Var5 string
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(PolicyListText(securityPolicy, "ip_allowlist")).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 48, Col: 100}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p>از این موارد استفاده کنید: <code>ip_allowlist</code> و <code>api_key_allowlist</code>. فهرست\u200cهای خالی محدودیتی اضافه نمی\u200cکنند.</p></div></section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">لغو</a> <button class=\"provider-save-button\" type=\"submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>ذخیره تغییرات</button></div></form></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"><div class=\"chip-list\" data-chip-list data-target=\"ip_allowlist\" data-validate=\"ip\" data-placeholder=\"مثلاً 192.0.2.10 یا 2001:db8::/32\"></div><span class=\"settings-label\">شناسه کلیدهای API مجاز</span> <input type=\"hidden\" name=\"api_key_allowlist\" value=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(PolicyListText(securityPolicy, "api_key_allowlist")).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/edit.templ`, Line: 51, Col: 110}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\"><div class=\"chip-list\" data-chip-list data-target=\"api_key_allowlist\" data-validate=\"number\" data-placeholder=\"شناسه عددی کلید\"></div><p>هر مورد را باEnter اضافه کنید. فهرست\u200cهای خالی محدودیتی اضافه نمی\u200cکنند و با سیاست امنیت API این فضای کاری ترکیب می\u200cشوند.</p></div></section><div class=\"provider-form-actions\"><a class=\"provider-cancel-button\" href=\"/dashboard/providers/\">لغو</a> <button class=\"provider-save-button\" type=\"submit\"><i class=\"ri-check-line\" aria-hidden=\"true\"></i>ذخیره تغییرات</button></div></form></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -72,6 +72,7 @@ templ Layout(content templ.Component, baseMenu string, menuItems []MenuItem) {
 						if workspaces, ok := ctx.Value("workspaces").([]sqlc.Workspace); ok && len(workspaces) > 1 {
 							@WorkspaceSwitcher(workspaces, ctx.Value("workspace").(sqlc.Workspace))
 						}
+						<a class="admin-topbar-logout" href="/auth/logout" title="خروج"><i class="ri-logout-box-r-line" aria-hidden="true"></i><span>خروج</span></a>
 					</div>
 				</header>
 				@MenuBar(baseMenu, menuItems)

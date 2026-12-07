@@ -25,28 +25,30 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 			<section class="provider-form-card" data-wizard-step="1">
 				<div class="provider-form-section-heading"><span class="provider-form-step">1</span><div><h2>روش راه‌اندازی را انتخاب کنید</h2><p>از پیکربندی خالی شروع کنید یا از الگوی سرویس استفاده کنید.</p></div></div>
 				<div class="provider-fields">
-					<div class="provider-field">
-						<label for="provider-mode">روش پیکربندی</label>
-						<select id="provider-mode" aria-label="روش پیکربندی">
-							if mode == "template" {
-								<option value="blank">پیکربندی خالی</option>
-								<option value="template" selected>استفاده از الگو</option>
-							} else {
-								<option value="blank" selected>پیکربندی خالی</option>
-								<option value="template">استفاده از الگو</option>
-							}
-						</select>
-					</div>
-					if mode == "template" {
+					if template.ID == "" {
 						<div class="provider-field">
-							<label for="provider-template">الگوی سرویس‌دهنده</label>
-							<select id="provider-template" required?={ mode == "template" }>
-								<option value="">یک سرویس انتخاب کنید</option>
-								for _, option := range AllProviderTemplates() {
-									<option value={ option.ID } data-type={ option.ConfigType } selected?={ option.ID == template.ID }>{ option.Region } · { option.Name }</option>
+							<label for="provider-mode">روش پیکربندی</label>
+							<select id="provider-mode" aria-label="روش پیکربندی">
+								if mode == "template" {
+									<option value="blank">پیکربندی خالی</option>
+									<option value="template" selected>استفاده از الگو</option>
+								} else {
+									<option value="blank" selected>پیکربندی خالی</option>
+									<option value="template">استفاده از الگو</option>
 								}
 							</select>
 						</div>
+						if mode == "template" {
+							<div class="provider-field">
+								<label for="provider-template">الگوی سرویس‌دهنده</label>
+								<select id="provider-template" required?={ mode == "template" }>
+									<option value="">یک سرویس انتخاب کنید</option>
+									for _, option := range AllProviderTemplates() {
+										<option value={ option.ID } data-type={ option.ConfigType } selected?={ option.ID == template.ID }>{ option.Region } · { option.Name }</option>
+									}
+								</select>
+							</div>
+						}
 					}
 					if template.ID != "" {
 						<div class="provider-field provider-field-wide">
@@ -166,12 +168,12 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 			const option = templateSelect.options[templateSelect.selectedIndex];
 			if (option?.value) openSelection(option.dataset.type, "template", option.value);
 		});
-		typeSelect?.addEventListener("change", () => openSelection(typeSelect.value, modeSelect.value, ""));
+		typeSelect?.addEventListener("change", () => openSelection(typeSelect.value, modeSelect?.value || "blank", ""));
 		form?.addEventListener("input", saveDraft);
 		form?.addEventListener("change", saveDraft);
 		form?.addEventListener("submit", () => sessionStorage.removeItem(draftKey));
 		next?.addEventListener("click", () => {
-			if (step === 1 && modeSelect.value === "template" && !templateSelect?.value) {
+			if (step === 1 && modeSelect?.value === "template" && templateSelect && !templateSelect.value) {
 				templateSelect?.focus();
 				return;
 			}

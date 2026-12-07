@@ -77,12 +77,32 @@
 		this.addInput("درخواست", "route");
 		this.addOutput("مسیر", "route");
 		this.properties = { kind: "group", groupID: 0, enabled: true, label: "گروه مسیریابی", stats: null };
+		this.addWidget("text", "نام گروه", this.properties.label, (value) => {
+			this.properties.label = value;
+			this.title = value;
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
+		});
+		this.addWidget("toggle", "مسیریابی فعال", true, (value) => {
+			this.properties.enabled = value;
+			this.color = statusColor(this);
+			this.setDirtyCanvas(true, true);
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
+		});
 		this.size = [228, 100];
 		this.color = palette().primary;
 		this.bgcolor = palette().dark ? "#2a2028" : "#fff8f8";
 		this.shape = LiteGraph.ROUND_SHAPE;
 	}
 	GroupNode.title = "مسیریاب";
+	GroupNode.prototype.onConfigure = function () {
+		this.properties = this.properties || {};
+		this.properties.kind = "group";
+		this.properties.enabled = this.properties.enabled !== false;
+		for (const widget of this.widgets || []) {
+			if (widget.name === "نام گروه") widget.value = this.properties.label || "گروه مسیریابی";
+			if (widget.name === "مسیریابی فعال") widget.value = this.properties.enabled;
+		}
+	};
 	GroupNode.prototype.onDrawForeground = function (ctx) {
 		drawStatsLine(this, ctx, statLine(this.properties.stats));
 		drawNodeStatus(this, ctx, this.properties.enabled ? "مسیریابی فعال" : "مسیریابی متوقف");
@@ -110,6 +130,11 @@
 			this.properties.condition = conditionValues.find((value) => conditionLabels[value] === label) || "on_error";
 			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
 		}, { values: Object.values(conditionLabels) });
+		this.addWidget("text", "نام", "", (value) => {
+			this.properties.label = value;
+			this.title = value;
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
+		});
 		this.size = [254, 168];
 		this.color = palette().primary;
 		this.bgcolor = palette().dark ? "#26242b" : "#ffffff";
@@ -131,6 +156,7 @@
 			if (widget.name === "عضو فعال") widget.value = enabled;
 			if (widget.name === "وزن") widget.value = weight;
 			if (widget.name === "شرط ورودی") widget.value = conditionLabels[condition] || conditionLabels.on_error;
+			if (widget.name === "نام") widget.value = this.properties.label || this.title || "";
 		}
 	};
 	ProviderNode.prototype.onWidgetChanged = function (name, value) {
@@ -140,6 +166,10 @@
 			this.properties.enabled = Boolean(value) && this.properties.providerEnabled !== false;
 		}
 		if (name === "شرط ورودی") this.properties.condition = conditionValues.find((key) => conditionLabels[key] === value) || "on_error";
+		if (name === "نام") {
+			this.properties.label = value;
+			this.title = value;
+		}
 		if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
 	};
 	ProviderNode.prototype.onDrawForeground = function (ctx) {
@@ -198,7 +228,7 @@
 			liveConsumerNode = node;
 		}
 		graph.add(node);
-		if (item.kind === "provider") node.onConfigure?.({});
+		if (item.kind === "provider" || item.kind === "group") node.onConfigure?.({});
 		node.color = statusColor(node);
 		return node;
 	}
@@ -247,6 +277,8 @@
 		graphCanvas.read_only = !editable;
 		graphCanvas.render_shadows = false;
 		graphCanvas.show_info = false;
+		graphCanvas.highquality_render = false;
+		graphCanvas.render_connection_arrows = false;
 		graphCanvas.ds.scale = editable ? 0.9 : 0.82;
 		trackLinkGeometry(graphCanvas);
 		graphCanvas.startRendering();

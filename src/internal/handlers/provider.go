@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	errlog "avan/internal/errorlog"
@@ -385,11 +386,31 @@ func (w ProviderHandler) Edit(c *gin.Context) {
 	}
 }
 
+func securityPolicyFromLists(ipRaw, keyRaw string) (string, error) {
+	ips := splitSettingsList(ipRaw)
+	keyValues := splitSettingsList(keyRaw)
+	keys := make([]int64, 0, len(keyValues))
+	for _, raw := range keyValues {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			return "", fmt.Errorf("شناسه کلید API باید عددی مثبت باشد")
+		}
+		keys = append(keys, id)
+	}
+	encoded, err := json.Marshal(services.SecurityPolicy{IPAllowlist: ips, APIKeyAllowlist: keys})
+	if err != nil {
+		return "", err
+	}
+	return string(encoded), nil
+}
+
 func (w ProviderHandler) Update(c *gin.Context) {
 	var body struct {
 		Name           string `form:"name"`
 		Enabled        bool   `form:"enabled"`
 		SecurityPolicy string `form:"security_policy"`
+		IPAllowlist    string `form:"ip_allowlist"`
+		KeyAllowlist   string `form:"api_key_allowlist"`
 		// Sms Input
 		SmsURL            *string `form:"sms_url"`
 		SmsMethod         *int    `form:"sms_method"`
@@ -471,7 +492,18 @@ func (w ProviderHandler) Update(c *gin.Context) {
 		w.Edit(c)
 		return
 	}
-	if _, err := services.ParseSecurityPolicy(body.SecurityPolicy); err != nil {
+	securityPolicy := body.SecurityPolicy
+	if _, hasListFields := c.Request.Form["ip_allowlist"]; hasListFields {
+		built, buildErr := securityPolicyFromLists(body.IPAllowlist, body.KeyAllowlist)
+		if buildErr != nil {
+			errlog.Error(buildErr)
+			c = ContextWithError(c, buildErr.Error())
+			w.Edit(c)
+			return
+		}
+		securityPolicy = built
+	}
+	if _, err := services.ParseSecurityPolicy(securityPolicy); err != nil {
 		errlog.Error(err)
 		c = ContextWithError(c, err.Error())
 		w.Edit(c)
@@ -525,7 +557,7 @@ func (w ProviderHandler) Update(c *gin.Context) {
 		errlog.Error(err)
 		return
 	}
-	if err = w.ProviderService.UpdateProviderSecurityPolicy(provider.WorkspaceID, provider.ID, body.SecurityPolicy); err != nil {
+	if err = w.ProviderService.UpdateProviderSecurityPolicy(provider.WorkspaceID, provider.ID, securityPolicy); err != nil {
 		errlog.Error(err)
 		sendError(err)
 		return

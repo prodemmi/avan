@@ -191,7 +191,7 @@ func Sidebar() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</nav></div><a class=\"admin-logout\" href=\"/auth/logout\"><i class=\"ri-logout-box-r-line\" aria-hidden=\"true\"></i><span>خروج</span></a><div class=\"admin-sidebar-footer\"><span class=\"admin-sidebar-pulse\"></span><span>کنترل پیام\u200cرسانی</span></div></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</nav></div><div class=\"admin-sidebar-footer\"><span class=\"admin-sidebar-pulse\"></span><span>کنترل پیام\u200cرسانی</span></div></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

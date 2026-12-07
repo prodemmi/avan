@@ -3,8 +3,33 @@ package settings
 import (
 	"avan/internal/db/sqlc"
 	"avan/views/components"
+	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 )
+
+func policyListText(policy, key string) string {
+	var parsed struct {
+		IPAllowlist     []string `json:"ip_allowlist"`
+		APIKeyAllowlist []int64  `json:"api_key_allowlist"`
+	}
+	if err := json.Unmarshal([]byte(policy), &parsed); err != nil {
+		return ""
+	}
+	var entries []string
+	switch key {
+	case "ip_allowlist":
+		entries = parsed.IPAllowlist
+	case "api_key_allowlist":
+		for _, id := range parsed.APIKeyAllowlist {
+			entries = append(entries, strconv.FormatInt(id, 10))
+		}
+	default:
+		return ""
+	}
+	return strings.Join(entries, "\n")
+}
 
 func GetSettingValue(settings []sqlc.Setting, key string) string {
 	for _, setting := range settings {
@@ -35,13 +60,14 @@ templ Index(settings []sqlc.Setting) {
 			<h2>امنیت API</h2>
 			<p>هر نشانی IP و شناسه کلید را در یک خط وارد کنید. فهرست خالی محدودیت اضافه نمی‌کند.</p>
 			{{ policy := GetSettingValue(settings, "api-security-policy") }}
-			<form action="/dashboard/settings" method="POST" id="api-security-policy-form" data-policy-value={ policy }>
+			<form action="/dashboard/settings" method="POST" id="api-security-policy-form">
 				<input type="hidden" name="key" value="api-security-policy"/>
-				<input type="hidden" name="value" id="api-security-policy-value"/>
-				<label for="ip-allowlist">نشانی‌های IP مجاز</label>
-				<textarea id="ip-allowlist" name="ip_allowlist" rows="3" placeholder="192.0.2.10&#10;2001:db8::/32" dir="ltr"></textarea>
-				<label for="api-key-allowlist">شناسه کلیدهای API مجاز</label>
-				<textarea id="api-key-allowlist" name="api_key_allowlist" rows="3" placeholder="شناسه کلید، هر مورد در یک خط" dir="ltr"></textarea>
+				<span class="settings-label">نشانی‌های IP مجاز</span>
+				<input type="hidden" name="ip_allowlist" id="ip-allowlist" value={ policyListText(policy, "ip_allowlist") }/>
+				<div class="chip-list" data-chip-list data-target="ip_allowlist" data-validate="ip" data-placeholder="مثلاً 192.0.2.10 یا 2001:db8::/32"></div>
+				<span class="settings-label">شناسه کلیدهای API مجاز</span>
+				<input type="hidden" name="api_key_allowlist" id="api-key-allowlist" value={ policyListText(policy, "api_key_allowlist") }/>
+				<div class="chip-list" data-chip-list data-target="api_key_allowlist" data-validate="number" data-placeholder="شناسه عددی کلید"></div>
 				<p class="form-error hidden" id="api-security-policy-error" role="alert"></p>
 				@components.SubmitButton("ذخیره سیاست امنیتی")
 			</form>
@@ -87,29 +113,20 @@ templ Index(settings []sqlc.Setting) {
 		const ipField = document.getElementById("ip-allowlist");
 		const keyField = document.getElementById("api-key-allowlist");
 		const error = document.getElementById("api-security-policy-error");
-		const valueField = document.getElementById("api-security-policy-value");
-		try {
-			const policy = JSON.parse(form.dataset.policyValue || "{}");
-			ipField.value = (policy.ip_allowlist || []).join("\n");
-			keyField.value = (policy.api_key_allowlist || []).join("\n");
-		} catch (_) {
-			error.textContent = "سیاست ذخیره‌شده قابل خواندن نیست؛ برای اصلاح آن فهرست‌ها را وارد و ذخیره کنید.";
-			error.classList.remove("hidden");
-		}
+		const splitList = (value) => (value || "").split(/[\n,]+/).map((entry) => entry.trim()).filter(Boolean);
+		const isIP = (value) => {
+			const parts = value.split("/");
+			if (parts.length > 2) return false;
+			const address = parts[0];
+			const ipv4 = address.split(".");
+			const isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);
+			const isV6 = address.includes(":") && /^[0-9a-fA-F:]+$/.test(address);
+			const maxMask = isV4 ? 32 : 128;
+			return (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));
+		};
 		form.addEventListener("submit", (event) => {
-			const splitList = (value) => value.split(String.fromCharCode(10)).flatMap((line) => line.split(",")).map((entry) => entry.trim()).filter(Boolean);
 			const ips = splitList(ipField.value);
 			const keys = splitList(keyField.value);
-			const isIP = (value) => {
-				const parts = value.split("/");
-				if (parts.length > 2) return false;
-				const address = parts[0];
-				const ipv4 = address.split(".");
-				const isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);
-				const isV6 = address.includes(":") && /^[0-9a-fA-F:]+$/.test(address);
-				const maxMask = isV4 ? 32 : 128;
-				return (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));
-			};
 			const invalidIP = ips.find((value) => !isIP(value));
 			if (invalidIP) {
 				event.preventDefault();
@@ -117,7 +134,12 @@ templ Index(settings []sqlc.Setting) {
 				error.classList.remove("hidden");
 				return;
 			}
-			valueField.value = JSON.stringify({ ip_allowlist: ips, api_key_allowlist: keys });
+			const invalidKey = keys.find((value) => !/^[0-9]+$/.test(value));
+			if (invalidKey) {
+				event.preventDefault();
+				error.textContent = `شناسه کلید API باید عددی باشد: ${invalidKey}`;
+				error.classList.remove("hidden");
+			}
 		});
 	});
 	</script>

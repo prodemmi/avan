@@ -28,7 +28,7 @@ templ Index(keyList []sqlc.ApiKey, providerID int64, providerName string, page c
 			<div class="admin-table-wrap">
 				<table class="admin-table">
 					<thead>
-						<tr><th>شناسه</th><th>نام</th><th>پیشوند</th><th>چهار رقم آخر</th><th>انقضا</th><th>ساخت</th><th>عملیات</th></tr>
+						<tr><th>شناسه</th><th>نام</th><th>پیشوند</th><th>انقضا</th><th>ساخت</th><th>عملیات</th></tr>
 					</thead>
 					<tbody>
 						for _, key := range keyList {
@@ -36,7 +36,6 @@ templ Index(keyList []sqlc.ApiKey, providerID int64, providerName string, page c
 								<td>{ strconv.FormatInt(key.ID, 10) }</td>
 								<td>{ key.Name }</td>
 								<td class="admin-ltr">{ key.KeyPrefix }…</td>
-								<td class="admin-ltr">{ key.KeyLast4 }</td>
 								<td>@expiryCell(key.ExpireAt)</td>
 								<td>@expiryCell(key.CreatedAt)</td>
 								<td class="admin-actions">

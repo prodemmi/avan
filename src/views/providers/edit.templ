@@ -21,7 +21,7 @@ templ Edit(provider sqlc.Provider, configType string, config interface{}, securi
 				<div class="provider-fields">
 					<div class="provider-field"><label for="name">نام سرویس‌دهنده</label>@components.Input("name", "نام سرویس‌دهنده را وارد کنید", provider.Name)</div>
 					<div class="provider-field provider-channel-summary"><span>کانال</span><strong>{ strings.ToUpper(configType) }</strong></div>
-					<div class="provider-field provider-field-inline"><label for="enabled">فعال</label>@components.Checkbox("enabled", provider.Enabled)<p>سرویس‌دهنده‌های غیرفعال در توزیع بار نادیده گرفته می‌شوند.</p></div>
+					<div class="provider-field provider-field-inline"><label for="enabled">فعال</label>@components.Checkbox("enabled", provider.Enabled)<p>وقتی غیرفعال باشد، این سرویس‌دهنده در توزیع بار استفاده نمی‌شود.</p></div>
 				</div>
 			</section>
 			<section class="provider-form-card">
@@ -44,9 +44,13 @@ templ Edit(provider sqlc.Provider, configType string, config interface{}, securi
 			<section class="provider-form-card">
 				<div class="provider-form-section-heading"><span class="provider-form-step"><i class="ri-shield-check-line" aria-hidden="true"></i></span><div><h2>امنیت API سرویس‌دهنده</h2><p>محدودیت‌های اختیاری با سیاست امنیت API این فضای کاری ترکیب می‌شوند.</p></div></div>
 				<div class="provider-field provider-field-wide">
-					<label for="security_policy">سیاست امنیتی (JSON)</label>
-					@components.Textarea("security_policy", `{"ip_allowlist":["203.0.113.0/24"],"api_key_allowlist":[12]}`, securityPolicy)
-					<p>از این موارد استفاده کنید: <code>ip_allowlist</code> و <code>api_key_allowlist</code>. فهرست‌های خالی محدودیتی اضافه نمی‌کنند.</p>
+					<span class="settings-label">نشانی‌های IP مجاز</span>
+					<input type="hidden" name="ip_allowlist" value={ PolicyListText(securityPolicy, "ip_allowlist") }/>
+					<div class="chip-list" data-chip-list data-target="ip_allowlist" data-validate="ip" data-placeholder="مثلاً 192.0.2.10 یا 2001:db8::/32"></div>
+					<span class="settings-label">شناسه کلیدهای API مجاز</span>
+					<input type="hidden" name="api_key_allowlist" value={ PolicyListText(securityPolicy, "api_key_allowlist") }/>
+					<div class="chip-list" data-chip-list data-target="api_key_allowlist" data-validate="number" data-placeholder="شناسه عددی کلید"></div>
+					<p>هر مورد را باEnter اضافه کنید. فهرست‌های خالی محدودیتی اضافه نمی‌کنند و با سیاست امنیت API این فضای کاری ترکیب می‌شوند.</p>
 				</div>
 			</section>
 			<div class="provider-form-actions">

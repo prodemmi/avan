@@ -12,8 +12,33 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"avan/internal/db/sqlc"
 	"avan/views/components"
+	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 )
+
+func policyListText(policy, key string) string {
+	var parsed struct {
+		IPAllowlist     []string `json:"ip_allowlist"`
+		APIKeyAllowlist []int64  `json:"api_key_allowlist"`
+	}
+	if err := json.Unmarshal([]byte(policy), &parsed); err != nil {
+		return ""
+	}
+	var entries []string
+	switch key {
+	case "ip_allowlist":
+		entries = parsed.IPAllowlist
+	case "api_key_allowlist":
+		for _, id := range parsed.APIKeyAllowlist {
+			entries = append(entries, strconv.FormatInt(id, 10))
+		}
+	default:
+		return ""
+	}
+	return strings.Join(entries, "\n")
+}
 
 func GetSettingValue(settings []sqlc.Setting, key string) string {
 	for _, setting := range settings {
@@ -67,20 +92,33 @@ func Index(settings []sqlc.Setting) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		policy := GetSettingValue(settings, "api-security-policy")
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<form action=\"/dashboard/settings\" method=\"POST\" id=\"api-security-policy-form\" data-policy-value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<form action=\"/dashboard/settings\" method=\"POST\" id=\"api-security-policy-form\"><input type=\"hidden\" name=\"key\" value=\"api-security-policy\"> <span class=\"settings-label\">نشانی\u200cهای IP مجاز</span> <input type=\"hidden\" name=\"ip_allowlist\" id=\"ip-allowlist\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(policy).Resolve(ctx)
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(policyListText(policy, "ip_allowlist")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 38, Col: 108}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 109}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"><input type=\"hidden\" name=\"key\" value=\"api-security-policy\"> <input type=\"hidden\" name=\"value\" id=\"api-security-policy-value\"> <label for=\"ip-allowlist\">نشانی\u200cهای IP مجاز</label> <textarea id=\"ip-allowlist\" name=\"ip_allowlist\" rows=\"3\" placeholder=\"192.0.2.10&#10;2001:db8::/32\" dir=\"ltr\"></textarea> <label for=\"api-key-allowlist\">شناسه کلیدهای API مجاز</label> <textarea id=\"api-key-allowlist\" name=\"api_key_allowlist\" rows=\"3\" placeholder=\"شناسه کلید، هر مورد در یک خط\" dir=\"ltr\"></textarea><p class=\"form-error hidden\" id=\"api-security-policy-error\" role=\"alert\"></p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"><div class=\"chip-list\" data-chip-list data-target=\"ip_allowlist\" data-validate=\"ip\" data-placeholder=\"مثلاً 192.0.2.10 یا 2001:db8::/32\"></div><span class=\"settings-label\">شناسه کلیدهای API مجاز</span> <input type=\"hidden\" name=\"api_key_allowlist\" id=\"api-key-allowlist\" value=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(policyListText(policy, "api_key_allowlist")).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 69, Col: 124}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\"><div class=\"chip-list\" data-chip-list data-target=\"api_key_allowlist\" data-validate=\"number\" data-placeholder=\"شناسه عددی کلید\"></div><p class=\"form-error hidden\" id=\"api-security-policy-error\" role=\"alert\"></p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -88,7 +126,7 @@ func Index(settings []sqlc.Setting) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</form></section><section class=\"settings-card\"><h2>نمایش</h2><label for=\"theme\">پوسته</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</form></section><section class=\"settings-card\"><h2>نمایش</h2><label for=\"theme\">پوسته</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -103,25 +141,25 @@ func Index(settings []sqlc.Setting) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		primaryColor := GetSettingValue(settings, "primary-color")
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<label class=\"settings-label\">رنگ اصلی</label><div class=\"settings-color-options\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<label class=\"settings-label\">رنگ اصلی</label><div class=\"settings-color-options\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for _, color := range []string{"#780C28", "#210F37", "#522546", "#183B4E", "#5F8B4C", "#EF9651"} {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<form action=\"/dashboard/settings\" method=\"POST\"><input type=\"hidden\" name=\"key\" value=\"primary-color\"> <input type=\"hidden\" name=\"value\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<form action=\"/dashboard/settings\" method=\"POST\"><input type=\"hidden\" name=\"key\" value=\"primary-color\"> <input type=\"hidden\" name=\"value\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 65, Col: 53}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 91, Col: 53}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\"> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -129,64 +167,64 @@ func Index(settings []sqlc.Setting) templ.Component {
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 				templ_7745c5c3_Buffer := templ.GetBuffer()
 				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button type=\"submit\" class=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button type=\"submit\" class=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var4 = []any{"color-swatch", templ.KV("is-selected", color == primaryColor)}
-				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var4...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				var templ_7745c5c3_Var5 string
-				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var4).String()).Resolve(ctx)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 1, Col: 0}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" style=\"")
+				var templ_7745c5c3_Var5 = []any{"color-swatch", templ.KV("is-selected", color == primaryColor)}
+				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var5...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("background-color: %s", color))
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var5).String()).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 151}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 1, Col: 0}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" aria-label=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" style=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var7 string
-				templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("انتخاب رنگ %s", color)).Resolve(ctx)
+				templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(fmt.Sprintf("background-color: %s", color))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 211}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 92, Col: 151}
 				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" title=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" aria-label=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var8 string
-				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
+				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("انتخاب رنگ %s", color)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 66, Col: 227}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 92, Col: 211}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" title=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var9 string
+				templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(color).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/settings/index.templ`, Line: 92, Col: 227}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -200,12 +238,12 @@ func Index(settings []sqlc.Setting) templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "></button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "></button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></section></section><script>\n\tdocument.addEventListener(\"DOMContentLoaded\", () => {\n\t\tconst theme = document.getElementById(\"theme\");\n\t\tif (theme) theme.addEventListener(\"change\", () => {\n\t\t\tconst form = document.createElement(\"form\");\n\t\t\tform.method = \"POST\";\n\t\t\tform.action = \"/dashboard/settings\";\n\t\t\tform.innerHTML = `<input name=\"key\" value=\"theme\"><input name=\"value\">`;\n\t\t\tform.elements.value.value = theme.value;\n\t\t\tdocument.body.append(form);\n\t\t\tform.submit();\n\t\t});\n\n\t\tconst form = document.getElementById(\"api-security-policy-form\");\n\t\tif (!form) return;\n\t\tconst ipField = document.getElementById(\"ip-allowlist\");\n\t\tconst keyField = document.getElementById(\"api-key-allowlist\");\n\t\tconst error = document.getElementById(\"api-security-policy-error\");\n\t\tconst valueField = document.getElementById(\"api-security-policy-value\");\n\t\ttry {\n\t\t\tconst policy = JSON.parse(form.dataset.policyValue || \"{}\");\n\t\t\tipField.value = (policy.ip_allowlist || []).join(\"\\n\");\n\t\t\tkeyField.value = (policy.api_key_allowlist || []).join(\"\\n\");\n\t\t} catch (_) {\n\t\t\terror.textContent = \"سیاست ذخیره\u200cشده قابل خواندن نیست؛ برای اصلاح آن فهرست\u200cها را وارد و ذخیره کنید.\";\n\t\t\terror.classList.remove(\"hidden\");\n\t\t}\n\t\tform.addEventListener(\"submit\", (event) => {\n\t\t\tconst splitList = (value) => value.split(String.fromCharCode(10)).flatMap((line) => line.split(\",\")).map((entry) => entry.trim()).filter(Boolean);\n\t\t\tconst ips = splitList(ipField.value);\n\t\t\tconst keys = splitList(keyField.value);\n\t\t\tconst isIP = (value) => {\n\t\t\t\tconst parts = value.split(\"/\");\n\t\t\t\tif (parts.length > 2) return false;\n\t\t\t\tconst address = parts[0];\n\t\t\t\tconst ipv4 = address.split(\".\");\n\t\t\t\tconst isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);\n\t\t\t\tconst isV6 = address.includes(\":\") && /^[0-9a-fA-F:]+$/.test(address);\n\t\t\t\tconst maxMask = isV4 ? 32 : 128;\n\t\t\t\treturn (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));\n\t\t\t};\n\t\t\tconst invalidIP = ips.find((value) => !isIP(value));\n\t\t\tif (invalidIP) {\n\t\t\t\tevent.preventDefault();\n\t\t\t\terror.textContent = `نشانی IP معتبر نیست: ${invalidIP}`;\n\t\t\t\terror.classList.remove(\"hidden\");\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tvalueField.value = JSON.stringify({ ip_allowlist: ips, api_key_allowlist: keys });\n\t\t});\n\t});\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div></section></section><script>\n\tdocument.addEventListener(\"DOMContentLoaded\", () => {\n\t\tconst theme = document.getElementById(\"theme\");\n\t\tif (theme) theme.addEventListener(\"change\", () => {\n\t\t\tconst form = document.createElement(\"form\");\n\t\t\tform.method = \"POST\";\n\t\t\tform.action = \"/dashboard/settings\";\n\t\t\tform.innerHTML = `<input name=\"key\" value=\"theme\"><input name=\"value\">`;\n\t\t\tform.elements.value.value = theme.value;\n\t\t\tdocument.body.append(form);\n\t\t\tform.submit();\n\t\t});\n\n\t\tconst form = document.getElementById(\"api-security-policy-form\");\n\t\tif (!form) return;\n\t\tconst ipField = document.getElementById(\"ip-allowlist\");\n\t\tconst keyField = document.getElementById(\"api-key-allowlist\");\n\t\tconst error = document.getElementById(\"api-security-policy-error\");\n\t\tconst splitList = (value) => (value || \"\").split(/[\\n,]+/).map((entry) => entry.trim()).filter(Boolean);\n\t\tconst isIP = (value) => {\n\t\t\tconst parts = value.split(\"/\");\n\t\t\tif (parts.length > 2) return false;\n\t\t\tconst address = parts[0];\n\t\t\tconst ipv4 = address.split(\".\");\n\t\t\tconst isV4 = ipv4.length === 4 && ipv4.every((part) => /^[0-9]+$/.test(part) && Number(part) <= 255);\n\t\t\tconst isV6 = address.includes(\":\") && /^[0-9a-fA-F:]+$/.test(address);\n\t\t\tconst maxMask = isV4 ? 32 : 128;\n\t\t\treturn (isV4 || isV6) && (parts.length === 1 || (/^[0-9]+$/.test(parts[1]) && Number(parts[1]) <= maxMask));\n\t\t};\n\t\tform.addEventListener(\"submit\", (event) => {\n\t\t\tconst ips = splitList(ipField.value);\n\t\t\tconst keys = splitList(keyField.value);\n\t\t\tconst invalidIP = ips.find((value) => !isIP(value));\n\t\t\tif (invalidIP) {\n\t\t\t\tevent.preventDefault();\n\t\t\t\terror.textContent = `نشانی IP معتبر نیست: ${invalidIP}`;\n\t\t\t\terror.classList.remove(\"hidden\");\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tconst invalidKey = keys.find((value) => !/^[0-9]+$/.test(value));\n\t\t\tif (invalidKey) {\n\t\t\t\tevent.preventDefault();\n\t\t\t\terror.textContent = `شناسه کلید API باید عددی باشد: ${invalidKey}`;\n\t\t\t\terror.classList.remove(\"hidden\");\n\t\t\t}\n\t\t});\n\t});\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

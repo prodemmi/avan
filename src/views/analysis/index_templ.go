@@ -90,15 +90,7 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = components.SubmitButton("اعمال").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div><!-- KPI cards --><div class=\"analysis-kpi-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div></div></div><!-- KPI cards --><div class=\"analysis-kpi-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -126,108 +118,108 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div><!-- Charts row --><div class=\"analysis-charts-row\"><!-- Time distribution --><div class=\"analysis-card analysis-timeseries-card\"><div class=\"analysis-card-head\"><strong>توزیع پیام\u200cها در طول زمان</strong></div><div class=\"analysis-chart-wrap\"><canvas id=\"timeDistributionChart\"></canvas></div></div><!-- Provider usage pie --><div class=\"analysis-card analysis-pie-card\"><div class=\"analysis-card-head\"><strong>سهم سرویس\u200cدهنده\u200cها</strong></div><div class=\"analysis-pie-wrap\"><canvas id=\"providersChart\"></canvas></div></div></div><!-- Provider stats table --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>آمار سرویس\u200cدهنده\u200cها</strong></div><div class=\"admin-table-wrap analysis-table-wrap\"><table class=\"admin-table analysis-table\"><thead><tr><th>سرویس\u200cدهنده</th><th class=\"text-center\">مجموع</th><th class=\"text-center\">موفق</th><th class=\"text-center\">ناموفق</th><th class=\"text-center\">نرخ موفقیت</th><th class=\"text-center\">نرخ خطا</th><th class=\"text-end\">میانگین ارسال</th></tr></thead> <tbody>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><!-- Charts row --><div class=\"analysis-charts-row\"><!-- Time distribution --><div class=\"analysis-card analysis-timeseries-card\"><div class=\"analysis-card-head\"><strong>توزیع پیام\u200cها در طول زمان</strong></div><div class=\"analysis-chart-wrap\"><canvas id=\"timeDistributionChart\"></canvas></div></div><!-- Provider usage pie --><div class=\"analysis-card analysis-pie-card\"><div class=\"analysis-card-head\"><strong>سهم سرویس\u200cدهنده\u200cها</strong></div><div class=\"analysis-pie-wrap\"><canvas id=\"providersChart\"></canvas></div></div></div><!-- Provider stats table --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>آمار سرویس\u200cدهنده\u200cها</strong></div><div class=\"admin-table-wrap analysis-table-wrap\"><table class=\"admin-table analysis-table\"><thead><tr><th>سرویس\u200cدهنده</th><th class=\"text-center\">مجموع</th><th class=\"text-center\">موفق</th><th class=\"text-center\">ناموفق</th><th class=\"text-center\">نرخ موفقیت</th><th class=\"text-center\">نرخ خطا</th><th class=\"text-end\">میانگین ارسال</th></tr></thead> <tbody>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for provider, value := range data.ProvidersStats {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<tr><td class=\"provider-name-cell\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<tr><td class=\"provider-name-cell\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(provider))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 125, Col: 62}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 124, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</td><td class=\"text-center\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</td><td class=\"text-center\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(value.Total))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 126, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 125, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</td><td class=\"text-center\"><span class=\"admin-badge is-success\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</td><td class=\"text-center\"><span class=\"admin-badge is-success\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(value.Success))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 127, Col: 97}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 126, Col: 97}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-danger\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-danger\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(value.Failed))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 128, Col: 95}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 127, Col: 95}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-success\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-success\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%.1f%%", value.SuccessRate))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 129, Col: 112}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 128, Col: 112}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-danger\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span></td><td class=\"text-center\"><span class=\"admin-badge is-danger\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%.1f%%", value.ErrorRate))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 130, Col: 109}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 129, Col: 109}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span></td><td class=\"text-end admin-muted\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></td><td class=\"text-end admin-muted\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(formatSeconds(value.AvgSendTime))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 131, Col: 76}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 130, Col: 76}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " s</td></tr>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " s</td></tr>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</tbody></table></div></div><!-- Infrastructure health --><div class=\"analysis-bottom-row\"><!-- Node health --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>سلامت زیرساخت</strong></div><div class=\"analysis-health-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</tbody></table></div></div><!-- Infrastructure health --><div class=\"analysis-bottom-row\"><!-- Node health --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>سلامت زیرساخت</strong></div><div class=\"analysis-health-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -243,7 +235,7 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div></div><!-- System status --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>وضعیت سیستم</strong></div><div class=\"analysis-status-list\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div></div><!-- System status --><div class=\"analysis-card\"><div class=\"analysis-card-head\"><strong>وضعیت سیستم</strong></div><div class=\"analysis-status-list\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -263,20 +255,20 @@ func Index(data AnalysisData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></div></div><!-- Hidden data bridge for JS --><div id=\"data\" data-value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div></div></div><!-- Hidden data bridge for JS --><div id=\"data\" data-value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.JSONString(data)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 167, Col: 53}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 166, Col: 53}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" hidden></div></div></form><script>\n\t(function initAnalysisCharts() {\n\t\tif (!window.Chart) {\n\t\t\tdocument.addEventListener(\"DOMContentLoaded\", initAnalysisCharts, { once: true });\n\t\t\treturn;\n\t\t}\n\t\tconst dataEl = document.getElementById(\"data\");\n\t\tif (!dataEl || dataEl.dataset.chartsInitialized === \"1\") return;\n\t\tdataEl.dataset.chartsInitialized = \"1\";\n\t\tconst data = JSON.parse(dataEl.getAttribute(\"data-value\"));\n\n\t\tconst timeCtx = document.getElementById(\"timeDistributionChart\").getContext(\"2d\");\n\t\tconst pieCtx  = document.getElementById(\"providersChart\").getContext(\"2d\");\n\n\t\tconst series = data.TimeDistribution || {};\n\t\tconst providers = Object.keys(series);\n\t\tconst buckets = [...new Set(providers.flatMap(p => (series[p] || []).map(r => r.time_bucket)))].sort();\n\t\tconst rangeDays = (Date.parse(`${data.EndDate}T00:00:00Z`) - Date.parse(`${data.StartDate}T00:00:00Z`)) / 86400000;\n\t\tconst bucketOptions = rangeDays > 365\n\t\t\t? { year: \"numeric\", month: \"short\" }\n\t\t\t: rangeDays > 30\n\t\t\t\t? { year: \"numeric\", month: \"short\", day: \"numeric\" }\n\t\t\t\t: { year: \"numeric\", month: \"short\", day: \"numeric\", hour: \"2-digit\" };\n\t\tconst labels = buckets.map(b => {\n\t\t\tconst d = new Date(`${b.replace(\" \", \"T\")}Z`);\n\t\t\treturn Number.isNaN(d.getTime()) ? b\n\t\t\t\t: new Intl.DateTimeFormat(\"fa-IR-u-ca-persian\", { ...bucketOptions, timeZone: \"Asia/Tehran\" }).format(d);\n\t\t});\n\n\t\tconst palette = [\"#5985b4\",\"#7baa68\",\"#c47d55\",\"#9b6bbf\",\"#b75b6d\",\"#5ba3a0\"];\n\t\tconst datasets = providers.map((p, i) => ({\n\t\t\tlabel: p,\n\t\t\tdata: buckets.map(b => (series[p] || []).find(r => r.time_bucket === b)?.message_count ?? 0),\n\t\t\tbackgroundColor: palette[i % palette.length],\n\t\t\tborderRadius: 4,\n\t\t}));\n\n\t\tconst isDark = document.documentElement.classList.contains(\"dark\");\n\t\tconst gridColor = isDark ? \"rgba(255,255,255,.07)\" : \"rgba(0,0,0,.06)\";\n\t\tconst labelColor = isDark ? \"#a5b8b7\" : \"#687e82\";\n\n\t\tnew Chart(timeCtx, {\n\t\t\ttype: \"bar\",\n\t\t\tdata: { labels, datasets },\n\t\t\toptions: {\n\t\t\t\tresponsive: true,\n\t\t\t\tmaintainAspectRatio: false,\n\t\t\t\tplugins: { legend: { labels: { color: labelColor, font: { family: \"IRANSans, Tahoma, sans-serif\", size: 11 } } } },\n\t\t\t\tscales: {\n\t\t\t\t\tx: { grid: { color: gridColor }, ticks: { color: labelColor } },\n\t\t\t\t\ty: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: labelColor } },\n\t\t\t\t},\n\t\t\t},\n\t\t});\n\n\t\tconst stats = data.ProvidersStats || {};\n\t\tconst pieLabels = Object.keys(stats);\n\t\tconst piePalette = [\"#5985b4\",\"#7baa68\",\"#c47d55\",\"#9b6bbf\",\"#b75b6d\",\"#5ba3a0\"];\n\t\tnew Chart(pieCtx, {\n\t\t\ttype: \"doughnut\",\n\t\t\tdata: {\n\t\t\t\tlabels: pieLabels,\n\t\t\t\tdatasets: [{ data: Object.values(stats).map(v => v.total), backgroundColor: piePalette, borderWidth: 2 }],\n\t\t\t},\n\t\t\toptions: {\n\t\t\t\tresponsive: true,\n\t\t\t\tmaintainAspectRatio: false,\n\t\t\t\tplugins: { legend: { position: \"bottom\", labels: { color: labelColor, font: { family: \"IRANSans, Tahoma, sans-serif\", size: 11 } } } },\n\t\t\t},\n\t\t});\n\n\t\tconst rangeSelect = document.getElementById(\"range\");\n\t\tconst customRange = document.getElementById(\"custom_range\");\n\t\tconst sync = () => customRange.classList.toggle(\"hidden\", rangeSelect.value !== \"custom\");\n\t\tsync();\n\t\trangeSelect.addEventListener(\"change\", sync);\n\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" hidden></div></div></form><script>\n\t(function initAnalysisCharts() {\n\t\tif (!window.Chart) {\n\t\t\tdocument.addEventListener(\"DOMContentLoaded\", initAnalysisCharts, { once: true });\n\t\t\treturn;\n\t\t}\n\t\tconst dataEl = document.getElementById(\"data\");\n\t\tif (!dataEl || dataEl.dataset.chartsInitialized === \"1\") return;\n\t\tdataEl.dataset.chartsInitialized = \"1\";\n\t\tconst data = JSON.parse(dataEl.getAttribute(\"data-value\"));\n\n\t\tconst timeCtx = document.getElementById(\"timeDistributionChart\").getContext(\"2d\");\n\t\tconst pieCtx  = document.getElementById(\"providersChart\").getContext(\"2d\");\n\n\t\tconst series = data.TimeDistribution || {};\n\t\tconst providers = Object.keys(series);\n\t\tconst buckets = [...new Set(providers.flatMap(p => (series[p] || []).map(r => r.time_bucket)))].sort();\n\t\tconst rangeDays = (Date.parse(`${data.EndDate}T00:00:00Z`) - Date.parse(`${data.StartDate}T00:00:00Z`)) / 86400000;\n\t\tconst bucketOptions = rangeDays > 365\n\t\t\t? { year: \"numeric\", month: \"short\" }\n\t\t\t: rangeDays > 30\n\t\t\t\t? { year: \"numeric\", month: \"short\", day: \"numeric\" }\n\t\t\t\t: { year: \"numeric\", month: \"short\", day: \"numeric\", hour: \"2-digit\" };\n\t\tconst labels = buckets.map(b => {\n\t\t\tconst d = new Date(`${b.replace(\" \", \"T\")}Z`);\n\t\t\treturn Number.isNaN(d.getTime()) ? b\n\t\t\t\t: new Intl.DateTimeFormat(\"fa-IR-u-ca-persian\", { ...bucketOptions, timeZone: \"Asia/Tehran\" }).format(d);\n\t\t});\n\n\t\tconst palette = [\"#5985b4\",\"#7baa68\",\"#c47d55\",\"#9b6bbf\",\"#b75b6d\",\"#5ba3a0\"];\n\t\tconst datasets = providers.map((p, i) => ({\n\t\t\tlabel: p,\n\t\t\tdata: buckets.map(b => (series[p] || []).find(r => r.time_bucket === b)?.message_count ?? 0),\n\t\t\tbackgroundColor: palette[i % palette.length],\n\t\t\tborderRadius: 4,\n\t\t}));\n\n\t\tconst isDark = document.documentElement.classList.contains(\"dark\");\n\t\tconst gridColor = isDark ? \"rgba(255,255,255,.07)\" : \"rgba(0,0,0,.06)\";\n\t\tconst labelColor = isDark ? \"#a5b8b7\" : \"#687e82\";\n\n\t\tnew Chart(timeCtx, {\n\t\t\ttype: \"bar\",\n\t\t\tdata: { labels, datasets },\n\t\t\toptions: {\n\t\t\t\tresponsive: true,\n\t\t\t\tmaintainAspectRatio: false,\n\t\t\t\tplugins: { legend: { labels: { color: labelColor, font: { family: \"IRANSans, Tahoma, sans-serif\", size: 11 } } } },\n\t\t\t\tscales: {\n\t\t\t\t\tx: { grid: { color: gridColor }, ticks: { color: labelColor } },\n\t\t\t\t\ty: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: labelColor } },\n\t\t\t\t},\n\t\t\t},\n\t\t});\n\n\t\tconst stats = data.ProvidersStats || {};\n\t\tconst pieLabels = Object.keys(stats);\n\t\tconst piePalette = [\"#5985b4\",\"#7baa68\",\"#c47d55\",\"#9b6bbf\",\"#b75b6d\",\"#5ba3a0\"];\n\t\tnew Chart(pieCtx, {\n\t\t\ttype: \"doughnut\",\n\t\t\tdata: {\n\t\t\t\tlabels: pieLabels,\n\t\t\t\tdatasets: [{ data: Object.values(stats).map(v => v.total), backgroundColor: piePalette, borderWidth: 2 }],\n\t\t\t},\n\t\t\toptions: {\n\t\t\t\tresponsive: true,\n\t\t\t\tmaintainAspectRatio: false,\n\t\t\t\tplugins: { legend: { position: \"bottom\", labels: { color: labelColor, font: { family: \"IRANSans, Tahoma, sans-serif\", size: 11 } } } },\n\t\t\t},\n\t\t});\n\n\t\tconst rangeSelect = document.getElementById(\"range\");\n\t\tconst customRange = document.getElementById(\"custom_range\");\n\t\tconst form = rangeSelect.closest(\"form\");\n\t\tconst sync = (autoApply = false) => {\n\t\t\tconst isCustom = rangeSelect.value === \"custom\";\n\t\t\tcustomRange.classList.toggle(\"hidden\", !isCustom);\n\t\t\tif (autoApply && !isCustom && window.avanSubmitFilterForm) window.avanSubmitFilterForm(form);\n\t\t};\n\t\tsync();\n\t\trangeSelect.addEventListener(\"change\", () => sync(true));\n\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -305,7 +297,7 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -323,7 +315,7 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -337,7 +329,7 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "><span class=\"analysis-kpi-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "><span class=\"analysis-kpi-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -345,7 +337,7 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<i class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<i class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -363,7 +355,7 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" aria-hidden=\"true\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" aria-hidden=\"true\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -377,33 +369,33 @@ func kpiCard(icon string, label string, value string, modifier string) templ.Com
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "></i></span> <span class=\"analysis-kpi-value\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "></i></span> <span class=\"analysis-kpi-value\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var15 string
 		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 254, Col: 42}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 258, Col: 42}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</span> <span class=\"analysis-kpi-label\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</span> <span class=\"analysis-kpi-label\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 255, Col: 42}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 259, Col: 42}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -432,7 +424,7 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -450,7 +442,7 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -464,7 +456,7 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -472,7 +464,7 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<i class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<i class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -490,7 +482,7 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" aria-hidden=\"true\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" aria-hidden=\"true\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -504,33 +496,33 @@ func healthStat(icon string, label string, value string, modifier string) templ.
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "></i> <strong>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "></i> <strong>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 262, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 266, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</strong> <span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</strong> <span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var23 string
 		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 263, Col: 15}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 267, Col: 15}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -555,7 +547,7 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<div class=\"analysis-status-row\"><span class=\"analysis-status-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"analysis-status-row\"><span class=\"analysis-status-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -563,7 +555,7 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<i class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<i class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -581,7 +573,7 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\" aria-hidden=\"true\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\" aria-hidden=\"true\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -595,20 +587,20 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "></i></span> <span class=\"analysis-status-service\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "></i></span> <span class=\"analysis-status-service\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var27 string
 		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(service)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 270, Col: 49}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 274, Col: 49}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -616,7 +608,7 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<span class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<span class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -634,7 +626,7 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -648,20 +640,20 @@ func statusRow(icon string, service string, status string, ok bool) templ.Compon
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, ">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var30 string
 		templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(status)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 271, Col: 98}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/analysis/index.templ`, Line: 275, Col: 98}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

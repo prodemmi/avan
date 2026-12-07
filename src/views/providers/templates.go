@@ -1,5 +1,11 @@
 package providers
 
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
+
 type ProviderTemplate struct {
 	ID             string
 	Name           string
@@ -77,4 +83,26 @@ func FindProviderTemplate(id string) (ProviderTemplate, bool) {
 		}
 	}
 	return ProviderTemplate{}, false
+}
+
+func PolicyListText(securityPolicy, key string) string {
+	var policy struct {
+		IPAllowlist     []string `json:"ip_allowlist"`
+		APIKeyAllowlist []int64  `json:"api_key_allowlist"`
+	}
+	if err := json.Unmarshal([]byte(securityPolicy), &policy); err != nil {
+		return ""
+	}
+	var entries []string
+	switch key {
+	case "ip_allowlist":
+		entries = policy.IPAllowlist
+	case "api_key_allowlist":
+		for _, id := range policy.APIKeyAllowlist {
+			entries = append(entries, strconv.FormatInt(id, 10))
+		}
+	default:
+		return ""
+	}
+	return strings.Join(entries, "\n")
 }

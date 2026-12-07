@@ -65,7 +65,6 @@ templ Index(data AnalysisData) {
 					<div id="custom_range" class="analysis-custom-range hidden">
 						@components.PersianDateRangePicker(data.StartDate, data.EndDate)
 					</div>
-					@components.SubmitButton("اعمال")
 				</div>
 			</div>
 
@@ -241,9 +240,14 @@ templ Index(data AnalysisData) {
 
 		const rangeSelect = document.getElementById("range");
 		const customRange = document.getElementById("custom_range");
-		const sync = () => customRange.classList.toggle("hidden", rangeSelect.value !== "custom");
+		const form = rangeSelect.closest("form");
+		const sync = (autoApply = false) => {
+			const isCustom = rangeSelect.value === "custom";
+			customRange.classList.toggle("hidden", !isCustom);
+			if (autoApply && !isCustom && window.avanSubmitFilterForm) window.avanSubmitFilterForm(form);
+		};
 		sync();
-		rangeSelect.addEventListener("change", sync);
+		rangeSelect.addEventListener("change", () => sync(true));
 	})();
 	</script>
 }
