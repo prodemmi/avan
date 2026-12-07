@@ -66,7 +66,7 @@ func providerExample(configType int64, providerID int64) string {
 	}
 }
 
-templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sqlc.Provider, selectedProvider sqlc.Provider) {
+templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sqlc.Provider, selectedProvider sqlc.Provider, origin string) {
 	<div class="developer-page-heading">
 		<div>
 			<span class="admin-eyebrow">فضای کاری</span>
@@ -119,11 +119,11 @@ templ Index(workspaces []sqlc.Workspace, selected sqlc.Workspace, providers []sq
 			} else {
 				<a class="developer-api-keys-link" href="/dashboard/providers">ابتدا یک سرویس‌دهنده بسازید</a>
 			}
-			<pre>{ fmt.Sprintf(`curl -X POST "https://your-avan-host/api/providers/%d/send" \
+			<pre>{ fmt.Sprintf(`curl -X POST "%s/api/providers/%d/send" \
   -H "Content-Type: application/json" \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "Idempotency-Key: unique-key-for-this-message" \
-  -d '%s'`, selectedProvider.ID, providerExample(selectedProvider.ConfigType, selectedProvider.ID)) }</pre>
+  -d '%s'`, origin, selectedProvider.ID, providerExample(selectedProvider.ConfigType, selectedProvider.ID)) }</pre>
 		</section>
 		<section>
 			<h2 class="text-lg font-semibold">ارسال پیام</h2>

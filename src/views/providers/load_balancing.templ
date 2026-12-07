@@ -136,9 +136,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 	<section class="admin-page">
 		<header class="page-heading">
 			<div><span class="dashboard-kicker">مسیریابی</span><h1>توزیع بار و جایگزین</h1></div>
-			<form action="/dashboard/providers/load-balancing/create" method="GET" data-drawer-enabled>
-				<button type="submit" class="admin-button">گروه جدید</button>
-			</form>
+			<a class="admin-button" href="/dashboard/providers/load-balancing/create">گروه جدید</a>
 		</header>
 		@Tabs("load-balancing")
 		<p class="admin-muted">مسیر درخواست را از مصرف‌کننده تا سرویس‌دهنده دنبال کنید. نقطه‌های متحرک نشان‌دهندهٔ تلاش‌های زنده هستند و هر گره آمار تلاش، خطا و موفقیت خود را در زمان واقعی نشان می‌دهد.</p>
@@ -154,7 +152,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 						<tbody>
 							for _, group := range groups {
 								<tr>
-									<td><button type="button" class="provider-name-link" data-drawer-url={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) }>{ group.Group.Name }</button></td>
+									<td><a class="provider-name-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) }>{ group.Group.Name }</a></td>
 									<td>{ typeLabel(group.Group.ConfigType) }</td>
 									<td>{ groupMembersLabel(group) }</td>
 									<td>{ strconv.FormatInt(group.Group.MaxRetries, 10) } بار / { strconv.FormatInt(group.Group.RetryDelayMs, 10) } میلی‌ثانیه</td>
@@ -166,9 +164,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 										}
 									</td>
 									<td class="admin-actions">
-										<form id={ "lb-edit-" + strconv.FormatInt(group.Group.ID, 10) } action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) } method="GET" data-drawer-enabled>
-											<button type="submit" class="admin-link">ویرایش</button>
-										</form>
+										<a class="admin-link" href={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) }>ویرایش</a>
 										<form action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/delete", group.Group.ID)) } method="POST">
 											<button type="submit" class="admin-link is-danger">حذف</button>
 										</form>
@@ -286,10 +282,10 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 			<input type="number" min="1" max="600" name="overall_timeout_seconds" value={ strconv.FormatInt(input.OverallTimeoutSeconds, 10) }/>
 		</label>
 	</div>
-	<p class="admin-muted">تلاش‌های هر سرویس‌دهنده ابتدا با همین تعداد تکرار می‌شوند؛ سپس مسیر جایگزینِ تعریف‌شده در نقشه دنبال می‌شود. ضریب backoff تأخیر هر تلاش بعدی را می‌کند.</p>
+	<p class="admin-muted">تلاش‌های هر سرویس‌دهنده با همین تعداد تکرار می‌شوند؛ سپس مسیر جایگزینِ تعریف‌شده در نقشه دنبال می‌شود. ضریب backoff تأخیر هر تلاش بعدی را می‌کند.</p>
 	</fieldset>
-	<h2 class="admin-form-heading">نقشه بلوپرینت</h2>
-	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید؛ این اتصال‌ها همان وابستگی‌های مسیر هستند. وزن، ترتیب و شرط هر گره را از بازرس گره (کلیک روی آن) ویرایش کنید. کلید API سرویس‌دهنده آغازین مسیر را تعیین می‌کند؛ شرط گره مقصد مشخص می‌کند چه خطایی مسیر جایگزین را فعال کند.</p>
+	<h2 class="admin-form-heading">نقشه مسیر جایگزین</h2>
+	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید. وزن، ترتیب، فعال‌بودن و شرط هر گره را با کلیک روی آن در پنل کناری ویرایش کنید.</p>
 	<div class="lb-blueprint" data-blueprint-form>
 		<div class="lb-blueprint-toolbar">
 			<label for="lb-provider-picker">افزودن سرویس‌دهنده</label>
@@ -301,7 +297,7 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 			</select>
 			<button type="button" id="lb-provider-add" class="admin-button">افزودن گره</button>
 			<button type="button" id="lb-node-remove" class="admin-link is-danger">حذف گره انتخاب‌شده</button>
-			<span class="lb-blueprint-hint">گره را بکشید تا جابه‌جا شود؛ اتصال‌ها با کشیدن از پورت خروجی ساخته می‌شوند و با کلیک روی گره از پنل کناری ویرایش می‌شوند.</span>
+			<span class="lb-blueprint-hint">گره را بکشید؛ اتصال‌ها با کشیدن از پورت خروجی ساخته و با کلیک روی گره ویرایش می‌شوند.</span>
 		</div>
 		<div class="lb-blueprint-board">
 			<div class="lb-blueprint-canvas-wrap"><canvas id="lb-blueprint-canvas" aria-label="ویرایشگر مسیرهای جایگزین"></canvas></div>

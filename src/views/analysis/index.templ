@@ -2,9 +2,24 @@ package analysis
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"avan/views/components"
 	"avan/internal/db/sqlc"
 )
+
+func formatSeconds(value interface{}) string {
+	seconds, ok := value.(float64)
+	if !ok {
+		return fmt.Sprint(value)
+	}
+	formatted := strconv.FormatFloat(seconds, 'f', 3, 64)
+	formatted = strings.TrimRight(strings.TrimRight(formatted, "0"), ".")
+	if formatted == "" || formatted == "-0" {
+		return "0"
+	}
+	return formatted
+}
 
 type AnalysisData struct {
 	TotalMessages    interface{}
@@ -61,7 +76,7 @@ templ Index(data AnalysisData) {
 				@kpiCard("ri-close-circle-line","ارسال ناموفق",          fmt.Sprint(data.FailedMessages),                   "is-danger")
 				@kpiCard("ri-percent-line",     "نرخ موفقیت",            fmt.Sprintf("%v%%", data.SuccessRate),             "is-success")
 				@kpiCard("ri-bug-line",         "نرخ خطا",               fmt.Sprintf("%.2f%%", data.ErrorRate),             "is-danger")
-				@kpiCard("ri-timer-2-line",     "میانگین زمان ارسال",    fmt.Sprintf("%v ثانیه", data.AvgSendTime),         "")
+				@kpiCard("ri-timer-2-line",     "میانگین زمان ارسال",    fmt.Sprintf("%s ثانیه", formatSeconds(data.AvgSendTime)), "")
 			</div>
 
 			<!-- Charts row -->
@@ -113,7 +128,7 @@ templ Index(data AnalysisData) {
 									<td class="text-center"><span class="admin-badge is-danger">{ fmt.Sprint(value.Failed) }</span></td>
 									<td class="text-center"><span class="admin-badge is-success">{ fmt.Sprintf("%.1f%%", value.SuccessRate) }</span></td>
 									<td class="text-center"><span class="admin-badge is-danger">{ fmt.Sprintf("%.1f%%", value.ErrorRate) }</span></td>
-									<td class="text-end admin-muted">{ fmt.Sprintf("%v s", value.AvgSendTime) }</td>
+									<td class="text-end admin-muted">{ formatSeconds(value.AvgSendTime) } s</td>
 								</tr>
 							}
 						</tbody>
@@ -154,8 +169,14 @@ templ Index(data AnalysisData) {
 	</form>
 
 	<script>
-	document.addEventListener("DOMContentLoaded", function () {
+	(function initAnalysisCharts() {
+		if (!window.Chart) {
+			document.addEventListener("DOMContentLoaded", initAnalysisCharts, { once: true });
+			return;
+		}
 		const dataEl = document.getElementById("data");
+		if (!dataEl || dataEl.dataset.chartsInitialized === "1") return;
+		dataEl.dataset.chartsInitialized = "1";
 		const data = JSON.parse(dataEl.getAttribute("data-value"));
 
 		const timeCtx = document.getElementById("timeDistributionChart").getContext("2d");
@@ -223,7 +244,7 @@ templ Index(data AnalysisData) {
 		const sync = () => customRange.classList.toggle("hidden", rangeSelect.value !== "custom");
 		sync();
 		rangeSelect.addEventListener("change", sync);
-	});
+	})();
 	</script>
 }
 

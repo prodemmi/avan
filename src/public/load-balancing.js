@@ -351,7 +351,10 @@
 		}
 		graph.canvas.onNodeDblClicked = (node) => {
 			const id = node.properties.groupID;
-			if (node.properties.kind === "group" && id) document.getElementById(`lb-edit-${id}`)?.querySelector("button")?.click();
+			if (node.properties.kind === "group" && id) {
+				window.location.href = `/dashboard/providers/load-balancing/${id}/edit`;
+				return;
+			}
 			if (node.properties.kind === "provider" && node.properties.providerID) document.getElementById(`lb-provider-${node.properties.providerID}`)?.querySelector("button")?.click();
 		};
 		graph.canvas.getCanvas().addEventListener("dblclick", (event) => event.preventDefault());

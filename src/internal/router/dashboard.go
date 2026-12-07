@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	errlog "avan/internal/errorlog"
 	"github.com/gin-gonic/gin"
@@ -126,6 +127,28 @@ func (r Router) selectedDeveloperProvider(c *gin.Context, workspace sqlc.Workspa
 	return providers, selected, nil
 }
 
+func (r Router) developerOrigin(c *gin.Context) string {
+	domain := r.AnalysisHandler.AnalysisService.AnalysisRepository.Base.Config.ServerDomain
+	if domain == "" {
+		domain = c.Request.Host
+	}
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return ""
+	}
+	if strings.HasPrefix(domain, "http://") || strings.HasPrefix(domain, "https://") {
+		return strings.TrimRight(domain, "/")
+	}
+	scheme := "https"
+	if c.Request.TLS == nil && !strings.Contains(domain, ".") {
+		scheme = "http"
+	}
+	if forwarded := c.GetHeader("X-Forwarded-Proto"); forwarded != "" {
+		scheme = strings.TrimSpace(strings.Split(forwarded, ",")[0])
+	}
+	return scheme + "://" + strings.TrimRight(domain, "/")
+}
+
 func (r Router) developerIndex(c *gin.Context) {
 	workspaces, selected, err := r.selectedDeveloperWorkspace(c)
 	if err != nil {
@@ -139,7 +162,7 @@ func (r Router) developerIndex(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	base := layout.Layout(developer.Index(workspaces, selected, providers, selectedProvider), "", nil)
+	base := layout.Layout(developer.Index(workspaces, selected, providers, selectedProvider, r.developerOrigin(c)), "", nil)
 	if err := base.Render(c.Request.Context(), c.Writer); err != nil {
 		errlog.Error(err)
 		c.AbortWithError(http.StatusInternalServerError, err)

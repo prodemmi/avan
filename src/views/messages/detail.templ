@@ -62,7 +62,13 @@ templ Detail(message sqlc.GetMessageDetailPostgresqlRow, attempts []sqlc.ListDel
 			<div><span>نوع</span><strong>{ providerTypeLabel(message.ProviderConfigType) }</strong></div>
 			<div><span>سرویس‌دهنده</span><strong>{ message.ProviderName }</strong></div>
 			<div><span>گیرنده</span><strong class="admin-ltr">{ message.Recipient }</strong></div>
-			<div><span>عنوان</span><strong>{ message.Title }</strong></div>
+			<div><span>عنوان</span>
+				if message.Title == "" {
+					<strong class="admin-muted">—</strong>
+				} else {
+					<strong>{ message.Title }</strong>
+				}
+			</div>
 			<div><span>کلید API</span><strong class="admin-ltr">
 				if message.ApiKeyPrefix != nil {
 					{ *message.ApiKeyPrefix }…{ last4(message.ApiKeyLast4) }
@@ -90,7 +96,11 @@ templ Detail(message sqlc.GetMessageDetailPostgresqlRow, attempts []sqlc.ListDel
 		}
 
 		<h3>متن پیام</h3>
-		<div class="admin-message-content">{ message.Content }</div>
+		if message.Content == "" {
+			<div class="admin-muted">متنی برای این پیام ثبت نشده است.</div>
+		} else {
+			<div class="admin-message-content">{ message.Content }</div>
+		}
 
 		{{ payload := prettyPayload(message.Payload) }}
 		if payload != "" {

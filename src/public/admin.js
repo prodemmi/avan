@@ -635,153 +635,300 @@
     return new Date(instant).toISOString();
   };
 
-  document.querySelectorAll("[data-jalali-range]").forEach((picker) => {
-    const startInput = picker.querySelector("[data-range-start]");
-    const endInput = picker.querySelector("[data-range-end]");
-    const label = picker.querySelector("[data-range-label]");
-    const popover = picker.querySelector("[data-range-popover]");
-    const grid = picker.querySelector("[data-calendar-grid]");
-    const monthLabel = picker.querySelector("[data-month-label]");
-    const hint = picker.querySelector("[data-range-hint]");
-    const startTime = picker.querySelector("[data-start-time]");
-    const endTime = picker.querySelector("[data-end-time]");
-    const startDate = picker.dataset.startDate || "";
-    const endDate = picker.dataset.endDate || "";
-    let selectedStart = startDate.slice(0, 10);
-    let selectedEnd = endDate.slice(0, 10);
-    let choosingEnd = false;
-    let monthAnchor = new Date(`${selectedStart || tehranToday()}T12:00:00Z`);
+  const pickerStates = new Map();
+  let autoApplyTimer = null;
 
-    const localDate = (input) => input.dataset.localDate || input.value.slice(0, 10);
-    const setDate = (input, value, time) => {
-      input.dataset.localDate = value;
-      input.value = tehranTimeToISO(value, time);
-    };
-    const updateRange = () => {
-      if (selectedStart) setDate(startInput, selectedStart, startTime.value || "00:00");
-      else startInput.value = "";
-      if (selectedEnd) setDate(endInput, selectedEnd, endTime.value || "23:59");
-      else endInput.value = "";
-      label.textContent = selectedStart && selectedEnd
-        ? `${jalaliDateLabel(selectedStart)} تا ${jalaliDateLabel(selectedEnd)}`
-        : selectedStart ? `${jalaliDateLabel(selectedStart)} تا …` : "انتخاب بازه تاریخ";
-      hint.textContent = choosingEnd ? "روز پایان را انتخاب کنید." : "روز شروع و سپس روز پایان را انتخاب کنید.";
-      renderCalendar();
-    };
-
-    const firstDayOfJalaliMonth = (anchor) => {
-      const first = new Date(anchor);
-      for (let i = 0; i < 32 && jalaliParts(first).day !== 1; i++) first.setUTCDate(first.getUTCDate() - 1);
-      return first;
-    };
-
-    const renderCalendar = () => {
-      if (!grid) return;
-      const first = firstDayOfJalaliMonth(monthAnchor);
-      const parts = jalaliParts(first);
-      monthLabel.textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-        year: "numeric", month: "long", timeZone: "UTC"
-      }).format(first);
-      const offset = (first.getUTCDay() + 1) % 7;
-      const cursor = new Date(first);
-      cursor.setUTCDate(cursor.getUTCDate() - offset);
-      grid.replaceChildren();
-      for (let i = 0; i < 42; i++) {
-        const date = cursor.toISOString().slice(0, 10);
-        const dateParts = jalaliParts(cursor);
-        const inMonth = dateParts.year === parts.year && dateParts.month === parts.month;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.setAttribute("role", "gridcell");
-        button.setAttribute("aria-label", jalaliDateLabel(date));
-        button.textContent = new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(dateParts.day);
-        button.className = `jalali-day${inMonth ? "" : " is-outside"}`;
-        if (date === selectedStart || date === selectedEnd) button.classList.add("is-selected");
-        if (selectedStart && selectedEnd && date > selectedStart && date < selectedEnd) button.classList.add("is-in-range");
-        button.addEventListener("click", () => {
-          if (!choosingEnd) {
-            selectedStart = date;
-            selectedEnd = "";
-            choosingEnd = true;
-          } else {
-            selectedEnd = date;
-            if (selectedEnd < selectedStart) [selectedStart, selectedEnd] = [selectedEnd, selectedStart];
-            choosingEnd = false;
-          }
-          updateRange();
-        });
-        grid.append(button);
-        cursor.setUTCDate(cursor.getUTCDate() + 1);
-      }
-    };
-
-    picker.querySelector("[data-range-toggle]").addEventListener("click", (event) => {
-      const open = popover.hidden;
-      popover.hidden = !open;
-      event.currentTarget.setAttribute("aria-expanded", String(open));
-      if (open) renderCalendar();
+  const snapshotPickers = () => {
+    pickerStates.clear();
+    document.querySelectorAll("[data-jalali-range]").forEach((picker, index) => {
+      const state = picker._rangeState;
+      const popover = picker.querySelector("[data-range-popover]");
+      pickerStates.set(index, state ? {
+        open: Boolean(popover && !popover.hidden),
+        start: state.start,
+        end: state.end,
+        choosingEnd: state.choosingEnd,
+        hover: state.hover,
+        month: state.monthAnchor ? new Date(state.monthAnchor).toISOString() : "",
+        startTime: picker.querySelector("[data-start-time]")?.value || "00:00",
+        endTime: picker.querySelector("[data-end-time]")?.value || "23:59",
+      } : null);
     });
-    picker.querySelector("[data-month-prev]").addEventListener("click", () => {
-      const first = firstDayOfJalaliMonth(monthAnchor);
-      first.setUTCDate(first.getUTCDate() - 1);
-      monthAnchor = first;
-      renderCalendar();
-    });
-    picker.querySelector("[data-month-next]").addEventListener("click", () => {
-      const first = firstDayOfJalaliMonth(monthAnchor);
-      first.setUTCDate(first.getUTCDate() + 35);
-      monthAnchor = first;
-      renderCalendar();
-    });
-    picker.querySelectorAll("[data-range-preset]").forEach((button) => button.addEventListener("click", () => {
-      const today = tehranToday();
-      if (button.dataset.rangePreset === "today") selectedStart = selectedEnd = today;
-      else if (button.dataset.rangePreset === "last7") {
-        selectedStart = shiftGregorianDate(today, -6);
-        selectedEnd = today;
-      } else {
-        const current = new Date(`${today}T12:00:00Z`);
-        selectedStart = firstDayOfJalaliMonth(current).toISOString().slice(0, 10);
-        selectedEnd = today;
-      }
-      choosingEnd = false;
-      monthAnchor = new Date(`${selectedStart}T12:00:00Z`);
-      updateRange();
-    }));
-    startTime.addEventListener("change", updateRange);
-    endTime.addEventListener("change", updateRange);
+  };
 
-    // Clear button – reset both dates without blocking form submit
-    picker.querySelector("[data-range-clear]")?.addEventListener("click", () => {
-      selectedStart = "";
-      selectedEnd = "";
-      choosingEnd = false;
-      startInput.value = "";
-      endInput.value = "";
-      monthAnchor = new Date(`${tehranToday()}T12:00:00Z`);
-      updateRange();
-    });
-
-    // Close popover when clicking outside
-    document.addEventListener("click", (event) => {
-      if (!picker.contains(event.target) && !popover.hidden) {
-        popover.hidden = true;
-        picker.querySelector("[data-range-toggle]").setAttribute("aria-expanded", "false");
-      }
-    });
-
-    // Only block submission when user started selecting (one date chosen) but didn't finish
-    picker.closest("form")?.addEventListener("submit", (event) => {
-      if ((selectedStart && !selectedEnd) || (!selectedStart && selectedEnd)) {
-        event.preventDefault();
-        hint.textContent = "برای اعمال بازه، روز شروع و پایان را انتخاب کنید.";
+  const restorePickers = () => {
+    document.querySelectorAll("[data-jalali-range]").forEach((picker, index) => {
+      const saved = pickerStates.get(index);
+      const state = picker._rangeState;
+      if (!saved || !state) return;
+      state.start = saved.start;
+      state.end = saved.end;
+      state.choosingEnd = saved.choosingEnd;
+      state.hover = saved.hover;
+      if (saved.month) state.monthAnchor = new Date(saved.month);
+      const startTime = picker.querySelector("[data-start-time]");
+      const endTime = picker.querySelector("[data-end-time]");
+      if (startTime) startTime.value = saved.startTime;
+      if (endTime) endTime.value = saved.endTime;
+      state.update();
+      const popover = picker.querySelector("[data-range-popover]");
+      const toggle = picker.querySelector("[data-range-toggle]");
+      if (saved.open && popover) {
         popover.hidden = false;
-        picker.querySelector("[data-range-toggle]").setAttribute("aria-expanded", "true");
-        picker.querySelector("[data-range-toggle]").focus();
+        toggle?.setAttribute("aria-expanded", "true");
+        state.render();
       }
     });
-    updateRange();
+    pickerStates.clear();
+  };
+
+  const submitFilterForm = async (form) => {
+    const url = new URL(form.action, window.location.href);
+    url.search = new URLSearchParams(new FormData(form)).toString();
+    snapshotPickers();
+    try {
+      const response = await fetch(url, { credentials: "same-origin", cache: "no-store", headers: { "X-Requested-With": "fetch" } });
+      if (!response.ok) throw new Error("filter request failed");
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const next = doc.querySelector("main.admin-content") || doc.querySelector(".admin-content");
+      const current = document.querySelector("main.admin-content") || document.querySelector(".admin-content");
+      if (!next || !current) throw new Error("filter content missing");
+      current.replaceChildren(...[...next.childNodes].map((node) => document.importNode(node, true)));
+      for (const oldScript of current.querySelectorAll("script")) {
+        const script = document.createElement("script");
+        for (const attribute of oldScript.attributes) script.setAttribute(attribute.name, attribute.value);
+        script.textContent = oldScript.textContent;
+        oldScript.replaceWith(script);
+      }
+      window.history.pushState({}, "", url);
+      initRangePickers();
+      restorePickers();
+      document.dispatchEvent(new Event("avan:dashboard-content-loaded"));
+    } catch (_) {
+      window.location.assign(url);
+    }
+  };
+
+  window.addEventListener("popstate", () => window.location.reload());
+
+  const scheduleAutoApply = (form) => {
+    if (!form) return;
+    window.clearTimeout(autoApplyTimer);
+    autoApplyTimer = window.setTimeout(() => submitFilterForm(form), 350);
+  };
+
+  const initRangePickers = () => {
+    document.querySelectorAll("[data-jalali-range]").forEach((picker) => {
+      if (picker.dataset.ready === "1") return;
+      picker.dataset.ready = "1";
+      const startInput = picker.querySelector("[data-range-start]");
+      const endInput = picker.querySelector("[data-range-end]");
+      const label = picker.querySelector("[data-range-label]");
+      const popover = picker.querySelector("[data-range-popover]");
+      const grid = picker.querySelector("[data-calendar-grid]");
+      const monthLabel = picker.querySelector("[data-month-label]");
+      const hint = picker.querySelector("[data-range-hint]");
+      const startTime = picker.querySelector("[data-start-time]");
+      const endTime = picker.querySelector("[data-end-time]");
+      const startDate = picker.dataset.startDate || "";
+      const endDate = picker.dataset.endDate || "";
+      const state = picker._rangeState = {
+        start: startDate.slice(0, 10),
+        end: endDate.slice(0, 10),
+        choosingEnd: false,
+        hover: "",
+        monthAnchor: new Date(`${startDate.slice(0, 10) || tehranToday()}T12:00:00Z`),
+        update: null,
+        render: null,
+      };
+
+      const setDate = (input, value, time) => {
+        input.dataset.localDate = value;
+        input.value = tehranTimeToISO(value, time);
+      };
+      const inRange = (date) => {
+        if (state.start && state.end) return date > state.start && date < state.end;
+        if (state.choosingEnd && state.start && state.hover) {
+          return date > Math.min(state.start, state.hover) && date < Math.max(state.start, state.hover);
+        }
+        return false;
+      };
+      const updateRange = () => {
+        if (state.start) setDate(startInput, state.start, startTime.value || "00:00");
+        else startInput.value = "";
+        if (state.end) setDate(endInput, state.end, endTime.value || "23:59");
+        else endInput.value = "";
+        label.textContent = state.start && state.end
+          ? `${jalaliDateLabel(state.start)} تا ${jalaliDateLabel(state.end)}`
+          : state.start ? `${jalaliDateLabel(state.start)} تا …` : "انتخاب بازه تاریخ";
+        hint.textContent = state.choosingEnd ? "روز پایان را انتخاب کنید." : "روز شروع و سپس روز پایان را انتخاب کنید.";
+        renderCalendar();
+      };
+      state.update = updateRange;
+
+      const firstDayOfJalaliMonth = (anchor) => {
+        const first = new Date(anchor);
+        for (let i = 0; i < 32 && jalaliParts(first).day !== 1; i++) first.setUTCDate(first.getUTCDate() - 1);
+        return first;
+      };
+
+      const renderCalendar = () => {
+        if (!grid) return;
+        const first = firstDayOfJalaliMonth(state.monthAnchor);
+        const parts = jalaliParts(first);
+        monthLabel.textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+          year: "numeric", month: "long", timeZone: "UTC"
+        }).format(first);
+        const offset = (first.getUTCDay() + 1) % 7;
+        const cursor = new Date(first);
+        cursor.setUTCDate(cursor.getUTCDate() - offset);
+        grid.replaceChildren();
+        for (let i = 0; i < 42; i++) {
+          const date = cursor.toISOString().slice(0, 10);
+          const dateParts = jalaliParts(cursor);
+          const inMonth = dateParts.year === parts.year && dateParts.month === parts.month;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("role", "gridcell");
+          button.setAttribute("aria-label", jalaliDateLabel(date));
+          button.dataset.date = date;
+          button.textContent = new Intl.NumberFormat("fa-IR", { useGrouping: false }).format(dateParts.day);
+          button.className = `jalali-day${inMonth ? "" : " is-outside"}`;
+          if (date === state.start || date === state.end) button.classList.add("is-selected");
+          if (inRange(date)) button.classList.add("is-in-range");
+          if (state.choosingEnd && state.hover === date) button.classList.add("is-preview");
+          button.addEventListener("click", () => {
+            if (!state.choosingEnd) {
+              state.start = date;
+              state.end = "";
+              state.choosingEnd = true;
+            } else {
+              state.end = date;
+              if (state.end < state.start) [state.start, state.end] = [state.end, state.start];
+              state.choosingEnd = false;
+            }
+            state.hover = "";
+            updateRange();
+            if (state.start && state.end) scheduleAutoApply(picker.closest("form"));
+          });
+          grid.append(button);
+          cursor.setUTCDate(cursor.getUTCDate() + 1);
+        }
+      };
+      state.render = renderCalendar;
+
+      grid?.addEventListener("mouseover", (event) => {
+        const day = event.target.closest?.(".jalali-day");
+        if (!day || !state.choosingEnd || !state.start || state.end) return;
+        const date = day.dataset.date;
+        if (date && date !== state.hover) {
+          state.hover = date;
+          renderCalendar();
+        }
+      });
+      grid?.addEventListener("mouseleave", () => {
+        if (state.hover) {
+          state.hover = "";
+          renderCalendar();
+        }
+      });
+
+      picker.querySelector("[data-range-toggle]").addEventListener("click", (event) => {
+        const open = popover.hidden;
+        popover.hidden = !open;
+        event.currentTarget.setAttribute("aria-expanded", String(open));
+        if (open) renderCalendar();
+      });
+      picker.querySelector("[data-month-prev]").addEventListener("click", () => {
+        const first = firstDayOfJalaliMonth(state.monthAnchor);
+        first.setUTCDate(first.getUTCDate() - 1);
+        state.monthAnchor = first;
+        renderCalendar();
+      });
+      picker.querySelector("[data-month-next]").addEventListener("click", () => {
+        const first = firstDayOfJalaliMonth(state.monthAnchor);
+        first.setUTCDate(first.getUTCDate() + 35);
+        state.monthAnchor = first;
+        renderCalendar();
+      });
+      picker.querySelectorAll("[data-range-preset]").forEach((button) => button.addEventListener("click", () => {
+        const today = tehranToday();
+        if (button.dataset.rangePreset === "today") state.start = state.end = today;
+        else if (button.dataset.rangePreset === "last7") {
+          state.start = shiftGregorianDate(today, -6);
+          state.end = today;
+        } else {
+          const current = new Date(`${today}T12:00:00Z`);
+          state.start = firstDayOfJalaliMonth(current).toISOString().slice(0, 10);
+          state.end = today;
+        }
+        state.choosingEnd = false;
+        state.hover = "";
+        state.monthAnchor = new Date(`${state.start}T12:00:00Z`);
+        updateRange();
+        scheduleAutoApply(picker.closest("form"));
+      }));
+      startTime.addEventListener("change", () => {
+        updateRange();
+        if (state.start && state.end) scheduleAutoApply(picker.closest("form"));
+      });
+      endTime.addEventListener("change", () => {
+        updateRange();
+        if (state.start && state.end) scheduleAutoApply(picker.closest("form"));
+      });
+
+      picker.querySelector("[data-range-clear]")?.addEventListener("click", () => {
+        state.start = "";
+        state.end = "";
+        state.choosingEnd = false;
+        state.hover = "";
+        startInput.value = "";
+        endInput.value = "";
+        state.monthAnchor = new Date(`${tehranToday()}T12:00:00Z`);
+        updateRange();
+        scheduleAutoApply(picker.closest("form"));
+      });
+
+      const form = picker.closest("form");
+      if (form && !form.dataset.avanFilterBound) {
+        form.dataset.avanFilterBound = "1";
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const incomplete = [...form.querySelectorAll("[data-jalali-range]")].find((item) => {
+            const itemState = item._rangeState;
+            return itemState && ((itemState.start && !itemState.end) || (!itemState.start && itemState.end));
+          });
+          if (incomplete) {
+            const itemState = incomplete._rangeState;
+            itemState.choosingEnd = true;
+            const popover = incomplete.querySelector("[data-range-popover]");
+            const toggle = incomplete.querySelector("[data-range-toggle]");
+            const hint = incomplete.querySelector("[data-range-hint]");
+            if (popover) popover.hidden = false;
+            toggle?.setAttribute("aria-expanded", "true");
+            if (hint) hint.textContent = "برای اعمال بازه، روز شروع و پایان را انتخاب کنید.";
+            toggle?.focus();
+            return;
+          }
+          submitFilterForm(form);
+        });
+      }
+      updateRange();
+    });
+  };
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.(".jalali-range-picker")) return;
+    document.querySelectorAll("[data-range-popover]").forEach((popover) => {
+      if (!popover.hidden) {
+        popover.hidden = true;
+        popover.closest(".jalali-range-picker")?.querySelector("[data-range-toggle]")?.setAttribute("aria-expanded", "false");
+      }
+    });
   });
+
+  initRangePickers();
 
   const showToast = (message, isError = false) => {
     const toast = document.createElement("div");
