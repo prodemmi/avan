@@ -750,10 +750,33 @@
     }));
     startTime.addEventListener("change", updateRange);
     endTime.addEventListener("change", updateRange);
+
+    // Clear button – reset both dates without blocking form submit
+    picker.querySelector("[data-range-clear]")?.addEventListener("click", () => {
+      selectedStart = "";
+      selectedEnd = "";
+      choosingEnd = false;
+      startInput.value = "";
+      endInput.value = "";
+      monthAnchor = new Date(`${tehranToday()}T12:00:00Z`);
+      updateRange();
+    });
+
+    // Close popover when clicking outside
+    document.addEventListener("click", (event) => {
+      if (!picker.contains(event.target) && !popover.hidden) {
+        popover.hidden = true;
+        picker.querySelector("[data-range-toggle]").setAttribute("aria-expanded", "false");
+      }
+    });
+
+    // Only block submission when user started selecting (one date chosen) but didn't finish
     picker.closest("form")?.addEventListener("submit", (event) => {
-      if (!selectedStart || !selectedEnd) {
+      if ((selectedStart && !selectedEnd) || (!selectedStart && selectedEnd)) {
         event.preventDefault();
         hint.textContent = "برای اعمال بازه، روز شروع و پایان را انتخاب کنید.";
+        popover.hidden = false;
+        picker.querySelector("[data-range-toggle]").setAttribute("aria-expanded", "true");
         picker.querySelector("[data-range-toggle]").focus();
       }
     });

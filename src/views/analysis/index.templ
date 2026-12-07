@@ -27,212 +27,226 @@ type AnalysisData struct {
 
 templ Index(data AnalysisData) {
 	<form action="/dashboard/analysis" method="GET">
-		<div class="analysis-dashboard flex flex-col gap-4 p-2 dark:bg-gray-800 dark:text-gray-200">
-			<div class="analysis-heading flex justify-between items-center">
-				<div class="page-heading-copy"><span class="dashboard-kicker">گزارش عملکرد</span><h1>تحلیل و سلامت سرویس</h1><p>میزان ارسال، نتیجهٔ سرویس‌دهنده‌ها و سلامت زیرساخت را بررسی کنید.</p></div>
-				<!-- Filters and Timestamp Range Dropdown with Custom Range -->
-				<div class="analysis-filter-control p-4 gap-4 flex justify-between items-center">
-					<div class="flex items-baseline gap-4">
+		<div class="analysis-dash">
+			<!-- Page heading + filter controls -->
+			<div class="analysis-toprow">
+				<div class="page-heading-copy">
+					<span class="dashboard-kicker">گزارش عملکرد</span>
+					<h1>تحلیل و سلامت سرویس</h1>
+					<p>میزان ارسال، آمار سرویس‌دهنده‌ها و وضعیت زیرساخت را در یک نگاه ببینید.</p>
+				</div>
+				<div class="analysis-filter-row">
+					<div class="analysis-range-select">
 						{{ timeRangeOptions := []components.SelectOption{
-								{Value: "last_hour", Label: "ساعت گذشته"},
-								{Value: "last_2_hours", Label: "۲ ساعت گذشته"},
-								{Value: "last_24_hours", Label: "۲۴ ساعت گذشته"},
-								{Value: "last_7_days", Label: "۷ روز گذشته"},
-								{Value: "last_30_days", Label: "ماه گذشته"},
-								{Value: "custom", Label: "بازه دلخواه"},
-							}
-						}}
+							{Value: "last_hour",    Label: "یک ساعت گذشته"},
+							{Value: "last_2_hours", Label: "۲ ساعت گذشته"},
+							{Value: "last_24_hours",Label: "۲۴ ساعت گذشته"},
+							{Value: "last_7_days",  Label: "۷ روز گذشته"},
+							{Value: "last_30_days", Label: "ماه گذشته"},
+							{Value: "custom",       Label: "بازه دلخواه"},
+						} }}
 						@components.Select("range", timeRangeOptions, data.Range)
-						<div id="custom_range" class="hidden flex flex-wrap gap-4">
-							@components.PersianDateRangePicker(data.StartDate, data.EndDate)
-						</div>
 					</div>
-					@components.SubmitButton("اعمال فیلتر")
+					<div id="custom_range" class="analysis-custom-range hidden">
+						@components.PersianDateRangePicker(data.StartDate, data.EndDate)
+					</div>
+					@components.SubmitButton("اعمال")
 				</div>
 			</div>
-			<!-- First Section with Title -->
-			<div class="analysis-section analysis-summary p-4 bg-white rounded-lg shadow-md dark:bg-gray-700">
-				<h3 class="text-xl font-bold mb-3">Message Summary</h3>
-				<div class="grid grid-cols-3 gap-4 mt-4 w-full text-sm">
-					<div class="p-4 bg-blue-300 rounded text-center w-full dark:bg-blue-600">
-						<p class="font-semibold text-black dark:text-white">Total</p>
-						<p class="font-bold">{ fmt.Sprint(data.TotalMessages) }</p>
-					</div>
-					<div class="p-4 bg-green-300 rounded text-center w-full dark:bg-green-600">
-						<p class="font-semibold text-black dark:text-white">Success</p>
-						<p class="font-bold">{ fmt.Sprint(data.SuccessMessages) }</p>
-					</div>
-					<div class="p-4 bg-red-300 rounded text-center w-full dark:bg-red-600">
-						<p class="font-semibold text-black dark:text-white">Failed</p>
-						<p class="font-bold">{ fmt.Sprint(data.FailedMessages) }</p>
-					</div>
-					<div class="p-4 bg-blue-100 rounded text-center w-full dark:bg-blue-400">
-						<p class="font-semibold text-black dark:text-white">Avg Send Time</p>
-						<p class="font-bold">{ fmt.Sprintf("%v", data.AvgSendTime) }s</p>
-					</div>
-					<div class="p-4 bg-green-100 rounded text-center w-full dark:bg-green-400">
-						<p class="font-semibold text-black dark:text-white">Success Rate</p>
-						<p class="font-bold">{ fmt.Sprintf("%v%%", data.SuccessRate) }</p>
-					</div>
-					<div class="p-4 bg-red-100 rounded text-center w-full dark:bg-red-400">
-						<p class="font-semibold text-black dark:text-white">Error Rate</p>
-						<p class="font-bold">{ fmt.Sprintf("%.2f%%", data.ErrorRate) }</p>
-					</div>
-				</div>
+
+			<!-- KPI cards -->
+			<div class="analysis-kpi-grid">
+				@kpiCard("ri-mail-send-line",   "مجموع پیام‌ها",        fmt.Sprint(data.TotalMessages),                    "")
+				@kpiCard("ri-checkbox-circle-line", "ارسال موفق",        fmt.Sprint(data.SuccessMessages),                  "is-success")
+				@kpiCard("ri-close-circle-line","ارسال ناموفق",          fmt.Sprint(data.FailedMessages),                   "is-danger")
+				@kpiCard("ri-percent-line",     "نرخ موفقیت",            fmt.Sprintf("%v%%", data.SuccessRate),             "is-success")
+				@kpiCard("ri-bug-line",         "نرخ خطا",               fmt.Sprintf("%.2f%%", data.ErrorRate),             "is-danger")
+				@kpiCard("ri-timer-2-line",     "میانگین زمان ارسال",    fmt.Sprintf("%v ثانیه", data.AvgSendTime),         "")
 			</div>
-			<!-- Providers Statistics Table -->
-			<div class="analysis-section analysis-provider-breakdown p-4 flex w-full gap-4 bg-white rounded-lg shadow-md dark:bg-gray-700">
-				<div class="w-full mt-3">
-					<h3 class="text-xl font-bold mb-3">Providers Statistics</h3>
-					<div class="overflow-x-auto">
-						<table class="min-w-full table-auto border-collapse dark:bg-gray-600">
-							<thead>
-							<tr class="bg-gray-200 dark:bg-gray-700">
-								<th class="px-3 py-2 text-start font-bold">Provider</th>
-								<th class="px-3 py-2 text-center font-bold">Total</th>
-								<th class="px-3 py-2 text-center font-bold">Success</th>
-								<th class="px-3 py-2 text-center font-bold">Failed</th>
-								<th class="px-3 py-2 text-center font-bold">Success Rate</th>
-								<th class="px-3 py-2 text-center font-bold">Error Rate</th>
-								<th class="px-3 py-2 text-end font-bold">Avg Send Time</th>
-							</tr>
-							</thead>
-							<tbody>
-							for provider, value := range data.ProvidersStats {
-							<tr>
-								<td class="p-2 text-start">{ fmt.Sprint(provider) }</td>
-								<td class="p-2 text-center">{ fmt.Sprint(value.Total) }</td>
-								<td class="p-2 text-center bg-green-100 dark:bg-green-600">{ fmt.Sprint(value.Success) }</td>
-								<td class="p-2 text-center bg-red-100 dark:bg-red-600">{ fmt.Sprint(value.Failed) }</td>
-								<td class="p-2 text-center bg-green-100 dark:bg-green-600">{ fmt.Sprintf("%.2f%%", value.SuccessRate) }</td>
-								<td class="p-2 text-center bg-red-100 dark:bg-red-600">{ fmt.Sprintf("%.2f%%", value.ErrorRate) }</td>
-								<td class="p-2 text-end">{ fmt.Sprintf("%v", value.AvgSendTime) }s</td>
-							</tr>
-							}
-							</tbody>
-						</table>
+
+			<!-- Charts row -->
+			<div class="analysis-charts-row">
+				<!-- Time distribution -->
+				<div class="analysis-card analysis-timeseries-card">
+					<div class="analysis-card-head">
+						<strong>توزیع پیام‌ها در طول زمان</strong>
+					</div>
+					<div class="analysis-chart-wrap">
+						<canvas id="timeDistributionChart"></canvas>
 					</div>
 				</div>
-				<!-- Providers Usage Pie Chart -->
-				<div class="flex flex-col w-1/2 mt-3">
-					<h3 class="text-xl font-bold mb-3">Providers Usage</h3>
-					<div>
+				<!-- Provider usage pie -->
+				<div class="analysis-card analysis-pie-card">
+					<div class="analysis-card-head">
+						<strong>سهم سرویس‌دهنده‌ها</strong>
+					</div>
+					<div class="analysis-pie-wrap">
 						<canvas id="providersChart"></canvas>
 					</div>
 				</div>
 			</div>
-			<!-- Message Distribution Over Time -->
-			<div class="analysis-section analysis-time-series p-4 bg-white rounded-lg shadow-md dark:bg-gray-700">
-				<div class="flex justify-between">
-					<h3 class="text-xl font-bold mb-3">Message Distribution Over Time</h3>
-					</div>
-				<canvas id="timeDistributionChart" class="w-full h-48"></canvas>
+
+			<!-- Provider stats table -->
+			<div class="analysis-card">
+				<div class="analysis-card-head">
+					<strong>آمار سرویس‌دهنده‌ها</strong>
+				</div>
+				<div class="admin-table-wrap analysis-table-wrap">
+					<table class="admin-table analysis-table">
+						<thead>
+							<tr>
+								<th>سرویس‌دهنده</th>
+								<th class="text-center">مجموع</th>
+								<th class="text-center">موفق</th>
+								<th class="text-center">ناموفق</th>
+								<th class="text-center">نرخ موفقیت</th>
+								<th class="text-center">نرخ خطا</th>
+								<th class="text-end">میانگین ارسال</th>
+							</tr>
+						</thead>
+						<tbody>
+							for provider, value := range data.ProvidersStats {
+								<tr>
+									<td class="provider-name-cell">{ fmt.Sprint(provider) }</td>
+									<td class="text-center">{ fmt.Sprint(value.Total) }</td>
+									<td class="text-center"><span class="admin-badge is-success">{ fmt.Sprint(value.Success) }</span></td>
+									<td class="text-center"><span class="admin-badge is-danger">{ fmt.Sprint(value.Failed) }</span></td>
+									<td class="text-center"><span class="admin-badge is-success">{ fmt.Sprintf("%.1f%%", value.SuccessRate) }</span></td>
+									<td class="text-center"><span class="admin-badge is-danger">{ fmt.Sprintf("%.1f%%", value.ErrorRate) }</span></td>
+									<td class="text-end admin-muted">{ fmt.Sprintf("%v s", value.AvgSendTime) }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
 			</div>
-			<!-- Service Health Section -->
-			<div class="analysis-section analysis-health p-4 bg-white rounded-lg shadow-md mt-4 dark:bg-gray-700">
-				<b class="text-xl font-bold mb-3">Service Health</b>
-				<div class="grid grid-cols-3 gap-4 mt-4 w-full text-sm">
-					<div class="p-4 bg-gray-300 rounded text-center w-full dark:bg-gray-600">
-						<p class="font-semibold text-black dark:text-white">Total Nodes</p>
-						<p class="font-bold">{ fmt.Sprint(data.NodesCount) }</p>
+
+			<!-- Infrastructure health -->
+			<div class="analysis-bottom-row">
+				<!-- Node health -->
+				<div class="analysis-card">
+					<div class="analysis-card-head">
+						<strong>سلامت زیرساخت</strong>
 					</div>
-					<div class="p-4 bg-green-300 rounded text-center w-full dark:bg-green-600">
-						<p class="font-semibold text-black dark:text-white">Healthy Nodes</p>
-						<p class="font-bold">{ fmt.Sprint(data.HealthyNodes) }</p>
+					<div class="analysis-health-grid">
+						@healthStat("ri-server-line",          "مجموع گره‌ها",  fmt.Sprint(data.NodesCount),    "")
+						@healthStat("ri-checkbox-circle-fill", "گره‌های سالم",  fmt.Sprint(data.HealthyNodes),  "is-healthy")
+						@healthStat("ri-error-warning-fill",   "گره‌های ناسالم",fmt.Sprint(data.UnhealthyNodes),"is-unhealthy")
 					</div>
-					<div class="p-4 bg-red-300 rounded text-center w-full dark:bg-red-600">
-						<p class="font-semibold text-black dark:text-white">Unhealthy Nodes</p>
-						<p class="font-bold">{ fmt.Sprint(data.UnhealthyNodes) }</p>
+				</div>
+				<!-- System status -->
+				<div class="analysis-card">
+					<div class="analysis-card-head">
+						<strong>وضعیت سیستم</strong>
+					</div>
+					<div class="analysis-status-list">
+						@statusRow("ri-database-2-line",    "پایگاه داده (PostgreSQL)", "متصل",                                            true)
+						@statusRow("ri-stack-line",         "صف پیام (Redis)",          "در حال اجرا",                                     true)
+						@statusRow("ri-cpu-line",           "مصرف‌کننده‌ها",            fmt.Sprintf("%d فعال", data.ConsumerCount),         true)
+						@statusRow("ri-broadcast-line",     "Redis",                    "متصل",                                            true)
 					</div>
 				</div>
 			</div>
-			<!-- System Status -->
-			<div class="analysis-section analysis-system-status bg-white shadow-md rounded-lg p-6 mt-4 dark:bg-gray-700">
-				<h2 class="text-xl font-bold mb-4">System Status</h2>
-				<div class="grid grid-cols-2 gap-4">
-					@SystemStatusCard("Redis Queue", "Connected", "green")
-					@SystemStatusCard("Consumers", fmt.Sprintf("Running (%d active)", data.ConsumerCount), "green")
-					@SystemStatusCard("Database (PostgreSQL)", "Connected", "green")
-					@SystemStatusCard("Redis", "Connected", "green")
-				</div>
-			</div>
-			<!-- Hidden div to pass data -->
-			<div id="data" data-value={ templ.JSONString(data) }></div>
+
+			<!-- Hidden data bridge for JS -->
+			<div id="data" data-value={ templ.JSONString(data) } hidden></div>
 		</div>
 	</form>
-	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 	<script>
 	document.addEventListener("DOMContentLoaded", function () {
-		const dataElement = document.getElementById("data");
-		const data = JSON.parse(dataElement.getAttribute("data-value"));
+		const dataEl = document.getElementById("data");
+		const data = JSON.parse(dataEl.getAttribute("data-value"));
 
-		const timeCtx = document.getElementById('timeDistributionChart').getContext('2d');
-		const providersCtx = document.getElementById('providersChart').getContext('2d');
+		const timeCtx = document.getElementById("timeDistributionChart").getContext("2d");
+		const pieCtx  = document.getElementById("providersChart").getContext("2d");
 
-		// Time Distribution Bar Chart
 		const series = data.TimeDistribution || {};
 		const providers = Object.keys(series);
-		const buckets = [...new Set(providers.flatMap(provider => (series[provider] || []).map(row => row.time_bucket)))].sort();
+		const buckets = [...new Set(providers.flatMap(p => (series[p] || []).map(r => r.time_bucket)))].sort();
 		const rangeDays = (Date.parse(`${data.EndDate}T00:00:00Z`) - Date.parse(`${data.StartDate}T00:00:00Z`)) / 86400000;
 		const bucketOptions = rangeDays > 365
 			? { year: "numeric", month: "short" }
 			: rangeDays > 30
 				? { year: "numeric", month: "short", day: "numeric" }
 				: { year: "numeric", month: "short", day: "numeric", hour: "2-digit" };
-		const formatBuckets = () => {
-			const formatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { ...bucketOptions, timeZone: "Asia/Tehran" });
-			return buckets.map(bucket => {
-				const date = new Date(`${bucket.replace(" ", "T")}Z`);
-				return Number.isNaN(date.getTime()) ? bucket : formatter.format(date);
-			});
-		};
-		const colors = ['#76558e', '#6e8e59', '#c47d55', '#5485a0', '#b75b6d'];
-		const datasets = providers.map((provider, i) => ({
-			label: provider,
-			data: buckets.map(bucket => (series[provider] || []).find(row => row.time_bucket === bucket)?.message_count ?? 0),
-			backgroundColor: colors[i % colors.length]
+		const labels = buckets.map(b => {
+			const d = new Date(`${b.replace(" ", "T")}Z`);
+			return Number.isNaN(d.getTime()) ? b
+				: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { ...bucketOptions, timeZone: "Asia/Tehran" }).format(d);
+		});
+
+		const palette = ["#5985b4","#7baa68","#c47d55","#9b6bbf","#b75b6d","#5ba3a0"];
+		const datasets = providers.map((p, i) => ({
+			label: p,
+			data: buckets.map(b => (series[p] || []).find(r => r.time_bucket === b)?.message_count ?? 0),
+			backgroundColor: palette[i % palette.length],
+			borderRadius: 4,
 		}));
 
-		const timeChart = new Chart(timeCtx, {
-			type: 'bar',
+		const isDark = document.documentElement.classList.contains("dark");
+		const gridColor = isDark ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.06)";
+		const labelColor = isDark ? "#a5b8b7" : "#687e82";
+
+		new Chart(timeCtx, {
+			type: "bar",
+			data: { labels, datasets },
+			options: {
+				responsive: true,
+				maintainAspectRatio: false,
+				plugins: { legend: { labels: { color: labelColor, font: { family: "IRANSans, Tahoma, sans-serif", size: 11 } } } },
+				scales: {
+					x: { grid: { color: gridColor }, ticks: { color: labelColor } },
+					y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: labelColor } },
+				},
+			},
+		});
+
+		const stats = data.ProvidersStats || {};
+		const pieLabels = Object.keys(stats);
+		const piePalette = ["#5985b4","#7baa68","#c47d55","#9b6bbf","#b75b6d","#5ba3a0"];
+		new Chart(pieCtx, {
+			type: "doughnut",
 			data: {
-				labels: formatBuckets(),
-				datasets: datasets
+				labels: pieLabels,
+				datasets: [{ data: Object.values(stats).map(v => v.total), backgroundColor: piePalette, borderWidth: 2 }],
 			},
 			options: {
-				scales: {
-					y: { beginAtZero: true }
-				}
-			}
+				responsive: true,
+				maintainAspectRatio: false,
+				plugins: { legend: { position: "bottom", labels: { color: labelColor, font: { family: "IRANSans, Tahoma, sans-serif", size: 11 } } } },
+			},
 		});
 
-		// Providers Pie Chart
-		const providerStats = data.ProvidersStats || {};
-		new Chart(providersCtx, {
-			type: 'pie',
-			data: {
-				labels: Object.keys(providerStats),
-				datasets: [{
-					data: Object.values(providerStats).map(value => value.total),
-					backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
-				}]
-			}
-		});
-
-		const timestampRangeSelect = document.getElementById('range');
-		const customRange = document.getElementById('custom_range');
-
-		const updateDateRange = () => customRange.classList.toggle('hidden', timestampRangeSelect.value !== 'custom');
-		updateDateRange();
-		timestampRangeSelect.addEventListener('change', updateDateRange);
-
+		const rangeSelect = document.getElementById("range");
+		const customRange = document.getElementById("custom_range");
+		const sync = () => customRange.classList.toggle("hidden", rangeSelect.value !== "custom");
+		sync();
+		rangeSelect.addEventListener("change", sync);
 	});
-</script>
+	</script>
 }
 
-templ SystemStatusCard(service string, status string, color string) {
-	<div class="bg-white p-4 rounded-lg flex justify-between dark:bg-gray-700">
-		<span class="font-bold">{ service }</span>
-		<span class={ "text-" + color + "-500" }>{ status }</span>
+templ kpiCard(icon string, label string, value string, modifier string) {
+	<div class={ "analysis-kpi", templ.KV(modifier, modifier != "") }>
+		<span class="analysis-kpi-icon"><i class={ icon } aria-hidden="true"></i></span>
+		<span class="analysis-kpi-value">{ value }</span>
+		<span class="analysis-kpi-label">{ label }</span>
+	</div>
+}
+
+templ healthStat(icon string, label string, value string, modifier string) {
+	<div class={ "analysis-health-stat", templ.KV(modifier, modifier != "") }>
+		<i class={ icon } aria-hidden="true"></i>
+		<strong>{ value }</strong>
+		<span>{ label }</span>
+	</div>
+}
+
+templ statusRow(icon string, service string, status string, ok bool) {
+	<div class="analysis-status-row">
+		<span class="analysis-status-icon"><i class={ icon } aria-hidden="true"></i></span>
+		<span class="analysis-status-service">{ service }</span>
+		<span class={ "analysis-status-badge", templ.KV("is-ok", ok), templ.KV("is-err", !ok) }>{ status }</span>
 	</div>
 }
