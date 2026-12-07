@@ -65,6 +65,50 @@ func (w DeliveryAttemptRepository) Recent(ctx context.Context, workspaceID int64
 	return events, nil
 }
 
+type ProviderAttemptStats struct {
+	ProviderID int64 `json:"provider_id"`
+	Total5m    int64 `json:"total_5m"`
+	Success5m  int64 `json:"success_5m"`
+	Error5m    int64 `json:"error_5m"`
+	Active     int64 `json:"active"`
+	Total1h    int64 `json:"total_1h"`
+	Success1h  int64 `json:"success_1h"`
+	Error1h    int64 `json:"error_1h"`
+}
+
+func (w DeliveryAttemptRepository) WorkspaceStats(ctx context.Context, workspaceID int64) ([]ProviderAttemptStats, error) {
+	rows, err := w.Base.DB.DB.QueryContext(ctx, `
+		SELECT a.provider_id,
+		       COUNT(*) FILTER (WHERE a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
+		       COUNT(*) FILTER (WHERE a.outcome = 'success' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
+		       COUNT(*) FILTER (WHERE a.outcome = 'error' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
+		       COUNT(*) FILTER (WHERE a.finished_at IS NULL),
+		       COUNT(*) FILTER (WHERE a.started_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'),
+		       COUNT(*) FILTER (WHERE a.outcome = 'success' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'),
+		       COUNT(*) FILTER (WHERE a.outcome = 'error' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour')
+		FROM delivery_attempts a
+		JOIN providers p ON p.id = a.provider_id
+		WHERE p.workspace_id = $1
+		GROUP BY a.provider_id`, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var stats []ProviderAttemptStats
+	for rows.Next() {
+		var stat ProviderAttemptStats
+		if err := rows.Scan(&stat.ProviderID, &stat.Total5m, &stat.Success5m, &stat.Error5m,
+			&stat.Active, &stat.Total1h, &stat.Success1h, &stat.Error1h); err != nil {
+			return nil, err
+		}
+		stats = append(stats, stat)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return stats, nil
+}
+
 func (w DeliveryAttemptRepository) Finish(ctx context.Context, attemptID int64, outcome string, code, message, response *string) error {
 	return w.Base.DB.Queries.FinishDeliveryAttemptPostgresql(ctx, sqlc.FinishDeliveryAttemptPostgresqlParams{
 		ID:               attemptID,

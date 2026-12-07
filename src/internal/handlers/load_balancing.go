@@ -50,13 +50,20 @@ func (h LoadBalancingHandler) Index(c *gin.Context) {
 }
 
 func (h LoadBalancingHandler) Live(c *gin.Context) {
-	events, err := h.LoadBalancingService.LiveEvents(GetWorkspaceIDFromContext(c))
+	workspaceID := GetWorkspaceIDFromContext(c)
+	events, err := h.LoadBalancingService.LiveEvents(workspaceID)
 	if err != nil {
 		errlog.Error(err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "live delivery data is unavailable"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"events": events})
+	stats, err := h.LoadBalancingService.LiveStats(workspaceID)
+	if err != nil {
+		errlog.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "live delivery data is unavailable"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"events": events, "stats": stats})
 }
 
 func (h LoadBalancingHandler) Create(c *gin.Context) {

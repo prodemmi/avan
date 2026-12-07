@@ -832,6 +832,12 @@
     drawer.addEventListener("click", (event) => {
       if (event.target === drawer) drawer.close();
     });
+    drawer.addEventListener("close", () => {
+      if (drawer.dataset.needsReload === "true") {
+        delete drawer.dataset.needsReload;
+        location.reload();
+      }
+    });
     document.body.append(drawer);
     return drawer;
   };
@@ -878,6 +884,12 @@
         openDetailDrawer(actionForm.action, actionForm.closest("tr"));
         return;
       }
+      const drawerTrigger = event.target.closest?.("[data-drawer-url]");
+      if (drawerTrigger) {
+        event.preventDefault();
+        openDetailDrawer(drawerTrigger.dataset.drawerUrl, drawerTrigger.closest("tr"));
+        return;
+      }
       const trigger = event.target.closest?.("[data-user-drawer]");
       const drawer = trigger && document.getElementById(trigger.dataset.userDrawer);
       if (drawer instanceof HTMLDialogElement && !drawer.open) drawer.showModal();
@@ -922,11 +934,15 @@
           credentials: "same-origin",
           headers: { "X-Requested-With": "fetch" }
         });
-        if (response.redirected && new URL(response.url).pathname !== location.pathname) {
+        if (response.redirected) {
           location.reload();
           return;
         }
-        renderDrawerResponse(ensureDetailDrawer(), await response.text());
+        const html = await response.text();
+        const drawer = ensureDetailDrawer();
+        renderDrawerResponse(drawer, html);
+        if (html.includes("admin-alert-info")) drawer.dataset.needsReload = "true";
+        else delete drawer.dataset.needsReload;
       } catch (_) {
         showToast("ذخیره تغییرات انجام نشد", true);
       }

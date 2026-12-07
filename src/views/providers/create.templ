@@ -105,6 +105,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 	</div>
 	<script>
 		(() => {
+		const form = document.querySelector("[data-provider-wizard]");
 		const modeSelect = document.getElementById("provider-mode");
 		const templateSelect = document.getElementById("provider-template");
 		const typeSelect = document.querySelector("[name=type]");
@@ -113,12 +114,33 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 		const back = document.getElementById("wizard-back");
 		const next = document.getElementById("wizard-next");
 		const submit = document.getElementById("wizard-submit");
-		const nameField = document.querySelector('[data-provider-wizard] [name="name"]');
 		let step = 1;
-		const savedName = sessionStorage.getItem("avan-provider-draft-name");
-		if (nameField && savedName !== null) {
-			nameField.value = savedName;
-			sessionStorage.removeItem("avan-provider-draft-name");
+		const draftKey = "avan-provider-draft:" + location.pathname;
+		const readDraft = () => {
+			try { return JSON.parse(sessionStorage.getItem(draftKey) || "{}"); } catch (_e) { return {}; }
+		};
+		const saveDraft = () => {
+			if (!form) return;
+			const data = {};
+			form.querySelectorAll("input[name], select[name], textarea[name]").forEach((field) => {
+				if (!field.name || field.name === "mode" || field.name === "template") return;
+				data[field.name] = (field.type === "checkbox" || field.type === "radio") ? field.checked : field.value;
+			});
+			data.__mode = modeSelect?.value || "";
+			data.__template = templateSelect?.value || "";
+			data.__type = typeSelect?.value || "";
+			sessionStorage.setItem(draftKey, JSON.stringify(data));
+		};
+		const draft = readDraft();
+		if (Object.keys(draft).length && form) {
+			form.querySelectorAll("input[name], select[name], textarea[name]").forEach((field) => {
+				if (!field.name || !(field.name in draft) || field.name === "mode" || field.name === "template") return;
+				if (field.type === "checkbox" || field.type === "radio") field.checked = Boolean(draft[field.name]);
+				else field.value = draft[field.name];
+			});
+			if (modeSelect && draft.__mode) modeSelect.value = draft.__mode;
+			if (templateSelect && draft.__template) templateSelect.value = draft.__template;
+			if (typeSelect && draft.__type) typeSelect.value = draft.__type;
 		}
 		const showStep = () => {
 			panels.forEach((panel) => panel.hidden = Number(panel.dataset.wizardStep) !== step);
@@ -134,7 +156,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 			submit.hidden = step !== panels.length;
 		};
 		const openSelection = (type, mode, template) => {
-			if (nameField) sessionStorage.setItem("avan-provider-draft-name", nameField.value);
+			saveDraft();
 			const query = new URLSearchParams({ mode });
 			if (template) query.set("template", template);
 			location.href = "/dashboard/providers/create/" + type + "?" + query.toString();
@@ -145,6 +167,9 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 			if (option?.value) openSelection(option.dataset.type, "template", option.value);
 		});
 		typeSelect?.addEventListener("change", () => openSelection(typeSelect.value, modeSelect.value, ""));
+		form?.addEventListener("input", saveDraft);
+		form?.addEventListener("change", saveDraft);
+		form?.addEventListener("submit", () => sessionStorage.removeItem(draftKey));
 		next?.addEventListener("click", () => {
 			if (step === 1 && modeSelect.value === "template" && !templateSelect?.value) {
 				templateSelect?.focus();
@@ -158,6 +183,7 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 				invalidField.focus();
 				return;
 			}
+			saveDraft();
 			step = Math.min(step + 1, panels.length);
 			showStep();
 		});

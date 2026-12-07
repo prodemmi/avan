@@ -141,7 +141,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 			</form>
 		</header>
 		@Tabs("load-balancing")
-		<p class="admin-muted">مسیر درخواست را از مصرف‌کننده تا سرویس‌دهنده دنبال کنید. تلاش‌ها و جایگزین‌های تازه، روی نمودار و فهرست زنده دیده می‌شوند.</p>
+		<p class="admin-muted">مسیر درخواست را از مصرف‌کننده تا سرویس‌دهنده دنبال کنید. نقطه‌های متحرک نشان‌دهندهٔ تلاش‌های زنده هستند و هر گره آمار تلاش، خطا و موفقیت خود را در زمان واقعی نشان می‌دهد.</p>
 		if len(groups) == 0 {
 			<div class="admin-empty">هنوز گروه توزیع باری ساخته نشده است. یک گروه جدید بسازید تا مسیریابی چند سرویس‌دهنده فعال شود.</div>
 		} else {
@@ -154,7 +154,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 						<tbody>
 							for _, group := range groups {
 								<tr>
-									<td>{ group.Group.Name }</td>
+									<td><button type="button" class="provider-name-link" data-drawer-url={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) }>{ group.Group.Name }</button></td>
 									<td>{ typeLabel(group.Group.ConfigType) }</td>
 									<td>{ groupMembersLabel(group) }</td>
 									<td>{ strconv.FormatInt(group.Group.MaxRetries, 10) } بار / { strconv.FormatInt(group.Group.RetryDelayMs, 10) } میلی‌ثانیه</td>
@@ -195,6 +195,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 							<li><span class="lb-dot is-group"></span>مسیریاب</li>
 							<li><span class="lb-dot is-healthy"></span>فعال</li>
 							<li><span class="lb-dot is-unhealthy"></span>خطا</li>
+							<li><span class="lb-dot is-packet"></span>تلاش زنده</li>
 						</ul>
 					</div>
 					<aside class="lb-request-panel">
@@ -251,6 +252,8 @@ templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input
 }
 
 templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) {
+	<fieldset class="lb-settings">
+		<legend>تنظیمات گروه</legend>
 	<div class="admin-form-grid">
 		<label>نام گروه
 			<input type="text" name="name" value={ input.Name } placeholder="مثلاً پیامک اصلی"/>
@@ -283,8 +286,10 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 			<input type="number" min="1" max="600" name="overall_timeout_seconds" value={ strconv.FormatInt(input.OverallTimeoutSeconds, 10) }/>
 		</label>
 	</div>
+	<p class="admin-muted">تلاش‌های هر سرویس‌دهنده ابتدا با همین تعداد تکرار می‌شوند؛ سپس مسیر جایگزینِ تعریف‌شده در نقشه دنبال می‌شود. ضریب backoff تأخیر هر تلاش بعدی را می‌کند.</p>
+	</fieldset>
 	<h2 class="admin-form-heading">نقشه بلوپرینت</h2>
-	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید. کلید API سرویس‌دهنده آغازین را تعیین می‌کند؛ شرط گره مقصد مشخص می‌کند چه خطایی مسیر جایگزین را فعال کند.</p>
+	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید؛ این اتصال‌ها همان وابستگی‌های مسیر هستند. وزن، ترتیب و شرط هر گره را از بازرس گره (کلیک روی آن) ویرایش کنید. کلید API سرویس‌دهنده آغازین مسیر را تعیین می‌کند؛ شرط گره مقصد مشخص می‌کند چه خطایی مسیر جایگزین را فعال کند.</p>
 	<div class="lb-blueprint" data-blueprint-form>
 		<div class="lb-blueprint-toolbar">
 			<label for="lb-provider-picker">افزودن سرویس‌دهنده</label>
@@ -296,11 +301,11 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 			</select>
 			<button type="button" id="lb-provider-add" class="admin-button">افزودن گره</button>
 			<button type="button" id="lb-node-remove" class="admin-link is-danger">حذف گره انتخاب‌شده</button>
-			<span class="lb-blueprint-hint">گره را بکشید تا جابه‌جا شود؛ اتصال‌ها با کشیدن از پورت خروجی ساخته می‌شوند.</span>
+			<span class="lb-blueprint-hint">گره را بکشید تا جابه‌جا شود؛ اتصال‌ها با کشیدن از پورت خروجی ساخته می‌شوند و با کلیک روی گره از پنل کناری ویرایش می‌شوند.</span>
 		</div>
 		<div class="lb-blueprint-board">
 			<div class="lb-blueprint-canvas-wrap"><canvas id="lb-blueprint-canvas" aria-label="ویرایشگر مسیرهای جایگزین"></canvas></div>
-			<aside id="lb-node-inspector" class="lb-node-inspector">برای تغییر وزن و شرط، گره سرویس‌دهنده را انتخاب کنید.</aside>
+			<aside id="lb-node-inspector" class="lb-node-inspector">برای ویرایش وزن، ترتیب، شرط و اتصال‌های جایگزین، روی گره سرویس‌دهنده کلیک کنید.</aside>
 		</div>
 		<input type="hidden" name="edges_json" id="lb-edges-json" value="[]"/>
 	</div>

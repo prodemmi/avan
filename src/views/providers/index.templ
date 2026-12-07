@@ -65,7 +65,7 @@ templ Index(providerList []sqlc.Provider, page components.PageData) {
 						for _, provider := range providerList {
 							<tr data-provider-row data-name={ provider.Name } data-type={ strconv.FormatInt(provider.ConfigType, 10) } data-enabled={ fmt.Sprint(provider.Enabled) }>
 								<td>{ strconv.FormatInt(provider.ID, 10) }</td>
-								<th scope="row" class="provider-name-cell"><span>{ provider.Name }</span></th>
+								<th scope="row" class="provider-name-cell"><button type="button" class="provider-name-link" data-drawer-url={ templ.URL(fmt.Sprintf("/dashboard/providers/%d/edit", provider.ID)) }>{ provider.Name }</button></th>
 								<td><span class="provider-type-label"><i class="ri-send-plane-line" aria-hidden="true"></i>{ typeLabel(provider.ConfigType) }</span></td>
 								<td>
 									if provider.Enabled {

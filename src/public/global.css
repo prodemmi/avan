@@ -1849,6 +1849,11 @@ html[lang="fa"] .admin-workspace strong {
     background: #d54e58;
 }
 
+.lb-dot.is-packet {
+    background: #f0b429;
+    box-shadow: 0 0 6px #f0b429;
+}
+
 .lb-request-panel {
     display: flex;
     flex-direction: column;
@@ -2040,6 +2045,120 @@ html[lang="fa"] .admin-workspace strong {
 
 .lb-node-inspector p {
     margin-top: 13px;
+}
+
+.lb-inspector-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #504854;
+}
+
+.dark .lb-inspector-field {
+    color: #ddd6e0;
+}
+
+.lb-inspector-field input[type="number"],
+.lb-inspector-field select {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid #ded8e0;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.dark .lb-inspector-field input[type="number"],
+.dark .lb-inspector-field select {
+    border-color: #514852;
+    background: #29252d;
+    color: #f0eaf2;
+}
+
+.lb-inspector-field input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--avan-primary);
+}
+
+.lb-inspector-subtitle {
+    display: block;
+    margin-top: 18px;
+    color: #302a33;
+    font-size: 12px;
+}
+
+.dark .lb-inspector-subtitle {
+    color: #f0eaf2;
+}
+
+.lb-inspector-edge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 7px 9px;
+    border: 1px solid #ece6ec;
+    border-radius: 8px;
+    background: #faf8fa;
+    font-size: 11px;
+}
+
+.dark .lb-inspector-edge {
+    border-color: #39333d;
+    background: #26222b;
+}
+
+.lb-inspector-edge select {
+    flex: 1;
+    min-width: 0;
+    min-height: 28px;
+    padding: 2px 6px;
+    border: 1px solid #ded8e0;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 11px;
+}
+
+.dark .lb-inspector-edge select {
+    border-color: #514852;
+    background: #29252d;
+    color: #f0eaf2;
+}
+
+.lb-inspector-type {
+    display: block;
+    margin-top: 2px;
+    color: #847b88;
+    font-size: 10px;
+}
+
+.lb-settings {
+    margin: 0 0 6px;
+    padding: 14px 16px 4px;
+    border: 1px solid #e4dfe5;
+    border-radius: 12px;
+}
+
+.dark .lb-settings {
+    border-color: #413a44;
+}
+
+.lb-settings legend {
+    padding: 0 8px;
+    color: #504854;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dark .lb-settings legend {
+    color: #ddd6e0;
 }
 
 .lb-native-controls {
@@ -2979,16 +3098,29 @@ textarea {
 .avan-drawer {
     position: fixed;
     inset-block: 0;
-    left: 0;
-    right: auto;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
     margin: 0;
-    width: min(46rem, 96vw);
+    width: min(56rem, 96vw);
     height: 100dvh;
     max-height: none;
     padding: 0;
-    border-block: 0;
-    border-inline-start: 0;
-    border-radius: 0 var(--ui-radius-lg) var(--ui-radius-lg) 0;
+    border: 0;
+    border-inline-end: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg);
+    box-shadow: -12px 0 32px rgb(20 48 53 / 14%);
+    animation: avan-drawer-in 0.22s ease-out;
+}
+
+@keyframes avan-drawer-in {
+    from {
+        transform: translateX(-2rem);
+        opacity: 0.6;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 .avan-drawer-header {
@@ -2998,7 +3130,8 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.8rem 1rem;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
     background: var(--ui-surface);
     border-bottom: 1px solid var(--ui-border);
 }
@@ -3009,24 +3142,37 @@ textarea {
 }
 
 .avan-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 2.2rem;
+    min-height: 2.2rem;
     padding: 0 !important;
     font-size: 1.45rem;
+    line-height: 1;
     background: transparent;
+    color: var(--ui-muted);
+    border-radius: var(--ui-radius-sm);
+}
+
+.avan-drawer-close:hover {
     color: var(--ui-text);
+    background: var(--ui-canvas);
 }
 
 .avan-drawer-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    padding: 0.7rem 1rem 0;
+    padding: 0.7rem 1.1rem;
+    background: var(--ui-canvas);
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .avan-drawer-content {
-    height: calc(100dvh - 4rem);
+    height: calc(100dvh - 4.5rem);
     overflow: auto;
-    padding: 1rem;
+    padding: 1.1rem;
 }
 
 .avan-drawer-content .admin-content {
@@ -3038,6 +3184,21 @@ textarea {
 
 .avan-drawer-row-action {
     margin: 0;
+}
+
+.provider-name-link {
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-primary, #780c28);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-align: start;
+}
+
+.provider-name-link:hover {
+    text-decoration: underline;
 }
 
 .avan-toast {

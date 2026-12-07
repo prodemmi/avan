@@ -13,6 +13,8 @@
 	const liveConsumers = new Map();
 	const providerCatalog = new Map();
 	const eventStates = new Map();
+	const liveStats = new Map();
+	const packets = [];
 	let graphForLive;
 	let liveConsumerNode;
 	let selectedNode = null;
@@ -26,15 +28,37 @@
 			dark: document.documentElement.classList.contains("dark"),
 		};
 	};
+	const statLine = (s) => {
+		if (!s) return "";
+		const rate = s.total_1h ? Math.round((s.success_1h / s.total_1h) * 100) : null;
+		const parts = [`${numberFa(s.total_5m)} تلاش در ۵ دقیقه`, `${numberFa(s.active)} در حال ارسال`];
+		if (rate !== null) parts.push(`${numberFa(rate)}٪ موفقیت`);
+		if (s.error_1h) parts.push(`${numberFa(s.error_1h)} خطا در ساعت`);
+		return parts.join(" · ");
+	};
 	const statusColor = (node) => {
 		const colors = palette();
 		if (node.properties.kind === "consumer") return "#168b7a";
 		if (node.properties.kind === "group") return node.properties.enabled === false ? (colors.dark ? "#77717c" : "#9c96a0") : colors.primary;
 		if (node.properties.pulseUntil > Date.now()) return "#f5c94e";
 		if (node.properties.enabled === false) return colors.dark ? "#77717c" : "#9c96a0";
+		const s = node.properties.stats;
+		if (s && s.total_1h >= 5 && s.error_1h / s.total_1h >= 0.5) return "#d54e58";
 		if (node.properties.errors > 0 && node.properties.total >= 5 && node.properties.errors / node.properties.total >= 0.5) return "#d54e58";
 		return colors.primary;
 	};
+
+	function drawStatsLine(node, ctx, text) {
+		if (!text) return;
+		const { dark } = palette();
+		ctx.save();
+		ctx.direction = "rtl";
+		ctx.textAlign = "right";
+		ctx.font = "11px IRANSans, Tahoma, sans-serif";
+		ctx.fillStyle = dark ? "#9d97a3" : "#7a7480";
+		ctx.fillText(text, node.size[0] - 14, node.size[1] - 27);
+		ctx.restore();
+	}
 
 	function ConsumerNode() {
 		this.addOutput("درخواست", "route");
@@ -52,14 +76,15 @@
 	function GroupNode() {
 		this.addInput("درخواست", "route");
 		this.addOutput("مسیر", "route");
-		this.properties = { kind: "group", groupID: 0, enabled: true, label: "گروه مسیریابی" };
-		this.size = [228, 90];
+		this.properties = { kind: "group", groupID: 0, enabled: true, label: "گروه مسیریابی", stats: null };
+		this.size = [228, 100];
 		this.color = palette().primary;
 		this.bgcolor = palette().dark ? "#2a2028" : "#fff8f8";
 		this.shape = LiteGraph.ROUND_SHAPE;
 	}
 	GroupNode.title = "مسیریاب";
 	GroupNode.prototype.onDrawForeground = function (ctx) {
+		drawStatsLine(this, ctx, statLine(this.properties.stats));
 		drawNodeStatus(this, ctx, this.properties.enabled ? "مسیریابی فعال" : "مسیریابی متوقف");
 	};
 
@@ -67,21 +92,25 @@
 		this.addInput("درخواست / جایگزین", "route");
 		this.addOutput("در صورت خطا", "route");
 		this.properties = {
-			kind: "provider", providerID: 0, enabled: true, memberEnabled: true, weight: 1,
-			condition: "on_error", errors: 0, total: 0, requests: 0, active: 0, pulseUntil: 0,
+			kind: "provider", providerID: 0, enabled: true, memberEnabled: true, providerEnabled: true,
+			weight: 1, fallbackOrder: 0, condition: "on_error", errors: 0, total: 0,
+			requests: 0, active: 0, pulseUntil: 0, stats: null,
 		};
 		this.addWidget("toggle", "عضو فعال", true, (value) => {
 			this.properties.memberEnabled = value;
 			this.properties.enabled = value && this.properties.providerEnabled !== false;
 			this.setDirtyCanvas(true, true);
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
 		});
 		this.addWidget("number", "وزن", 1, (value) => {
 			this.properties.weight = Math.max(1, Math.min(1000, Number(value) || 1));
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
 		}, { min: 1, max: 1000, step: 1 });
 		this.addWidget("combo", "شرط ورودی", "خطای عمومی", (label) => {
 			this.properties.condition = conditionValues.find((value) => conditionLabels[value] === label) || "on_error";
+			if (this.graph?.onBlueprintChanged) this.graph.onBlueprintChanged();
 		}, { values: Object.values(conditionLabels) });
-		this.size = [254, 156];
+		this.size = [254, 168];
 		this.color = palette().primary;
 		this.bgcolor = palette().dark ? "#26242b" : "#ffffff";
 		this.shape = LiteGraph.ROUND_SHAPE;
@@ -92,8 +121,11 @@
 		this.properties.kind = "provider";
 		const enabled = this.properties.memberEnabled ?? this.properties.enabled ?? true;
 		this.properties.memberEnabled = enabled;
+		this.properties.providerEnabled = this.properties.providerEnabled ?? true;
 		this.properties.enabled = enabled && this.properties.providerEnabled !== false;
 		const weight = this.properties.weight || 1;
+		const order = this.properties.fallbackOrder ?? this.properties.order ?? 0;
+		this.properties.fallbackOrder = order;
 		const condition = this.properties.condition || "on_error";
 		for (const widget of this.widgets || []) {
 			if (widget.name === "عضو فعال") widget.value = enabled;
@@ -112,6 +144,7 @@
 	};
 	ProviderNode.prototype.onDrawForeground = function (ctx) {
 		const p = this.properties;
+		drawStatsLine(this, ctx, statLine(p.stats));
 		const healthText = p.active ? `${numberFa(p.active)} در حال ارسال` : `${numberFa(p.requests)} تلاش در دقیقه`;
 		drawNodeStatus(this, ctx, healthText);
 	};
@@ -159,6 +192,7 @@
 			node.properties.enabled = node.properties.memberEnabled && node.properties.providerEnabled;
 			node.properties.condition = item.condition || "on_error";
 			node.properties.weight = Number(item.weight) || 1;
+			node.properties.fallbackOrder = Number(item.order ?? item.fallbackOrder) || 0;
 			if (item.providerID != null) providerNodesByID.set(Number(item.providerID), node);
 		} else if (item.kind === "consumer") {
 			liveConsumerNode = node;
@@ -167,6 +201,21 @@
 		if (item.kind === "provider") node.onConfigure?.({});
 		node.color = statusColor(node);
 		return node;
+	}
+
+	function trackLinkGeometry(graphCanvas) {
+		const baseRenderLink = graphCanvas.renderLink;
+		graphCanvas.renderLink = function (ctx, begin, end, link) {
+			if (link && begin && end) {
+				link._avanGeom = { x1: begin[0], y1: begin[1], x2: end[0], y2: end[1] };
+			}
+			return baseRenderLink.apply(this, arguments);
+		};
+		const baseDrawFront = graphCanvas.drawFrontCanvas;
+		graphCanvas.drawFrontCanvas = function () {
+			baseDrawFront.call(this);
+			drawPackets(this);
+		};
 	}
 
 	function buildGraph(canvas, data, editable) {
@@ -199,11 +248,88 @@
 		graphCanvas.render_shadows = false;
 		graphCanvas.show_info = false;
 		graphCanvas.ds.scale = editable ? 0.9 : 0.82;
+		trackLinkGeometry(graphCanvas);
 		graphCanvas.startRendering();
 		graphCanvas.resize();
 		graph.canvas = graphCanvas;
 		graph.nodeMap = nodeMap;
 		return graph;
+	}
+
+	function spawnPacket(link, color, delay) {
+		if (!link) return;
+		packets.push({ link, t0: performance.now() + (delay || 0), duration: 850, color });
+	}
+
+	function drawPackets(canvas) {
+		const ctx = canvas.ctx;
+		if (!ctx) return;
+		const now = performance.now();
+		ctx.save();
+		canvas.ds.toCanvasContext(ctx);
+		for (let i = packets.length - 1; i >= 0; i--) {
+			const packet = packets[i];
+			const geom = packet.link && packet.link._avanGeom;
+			const t = (now - packet.t0) / packet.duration;
+			if (!geom || t < 0 || t >= 1) {
+				if (t >= 1) packets.splice(i, 1);
+				continue;
+			}
+			const mid = packet.link._pos || [(geom.x1 + geom.x2) / 2, (geom.y1 + geom.y2) / 2];
+			const cx = 2 * mid[0] - (geom.x1 + geom.x2) / 2;
+			const cy = 2 * mid[1] - (geom.y1 + geom.y2) / 2;
+			const u = 1 - t;
+			const x = u * u * geom.x1 + 2 * u * t * cx + t * t * geom.x2;
+			const y = u * u * geom.y1 + 2 * u * t * cy + t * t * geom.y2;
+			ctx.beginPath();
+			ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+			ctx.fillStyle = packet.color;
+			ctx.shadowColor = packet.color;
+			ctx.shadowBlur = 10;
+			ctx.fill();
+		}
+		ctx.restore();
+		if (packets.length) canvas.dirty_canvas = true;
+	}
+
+	function linksOf(graph) {
+		return Object.values(graph?.links || {});
+	}
+
+	function findLink(graph, fromNode, toNode) {
+		return linksOf(graph).find((link) => link.origin_id === fromNode.id && link.target_id === toNode.id);
+	}
+
+	function findAnyLinkTo(graph, toNode, fromKind) {
+		return linksOf(graph).find((link) => {
+			if (link.target_id !== toNode.id) return false;
+			if (!fromKind) return true;
+			const origin = graph.getNodeById(link.origin_id);
+			return origin && origin.properties.kind === fromKind;
+		});
+	}
+
+	function flowColor(outcome) {
+		if (outcome === "error") return "#e0655f";
+		if (outcome === "success") return "#46a575";
+		return "#f0b429";
+	}
+
+	function animateEventFlow(event, providerNode) {
+		if (!graphForLive || !providerNode) return;
+		const color = flowColor(event.outcome);
+		const groupNode = liveGroups.get(Number(providerNode.properties.groupID));
+		if (event.is_fallback) {
+			spawnPacket(findAnyLinkTo(graphForLive, providerNode, "provider"), color, 120);
+		} else if (groupNode) {
+			spawnPacket(findLink(graphForLive, groupNode, providerNode), color, 420);
+		} else {
+			spawnPacket(findAnyLinkTo(graphForLive, providerNode), color, 420);
+		}
+		if (groupNode) {
+			const entry = findAnyLinkTo(graphForLive, groupNode, "consumer") || findAnyLinkTo(graphForLive, groupNode);
+			spawnPacket(entry, color, 0);
+		}
 	}
 
 	function initTopology() {
@@ -299,6 +425,31 @@
 		}
 	}
 
+	function applyStats(stats) {
+		liveStats.clear();
+		for (const stat of stats || []) liveStats.set(Number(stat.provider_id), stat);
+		for (const [id, node] of liveProviders) {
+			node.properties.stats = liveStats.get(id) || null;
+			node.color = statusColor(node);
+		}
+		const groupTotals = new Map();
+		for (const node of liveProviders.values()) {
+			const groupID = Number(node.properties.groupID);
+			const stat = node.properties.stats;
+			if (!groupID || !stat) continue;
+			const total = groupTotals.get(groupID) || { total_5m: 0, success_5m: 0, error_5m: 0, active: 0, total_1h: 0, success_1h: 0, error_1h: 0 };
+			for (const key of Object.keys(total)) total[key] += Number(stat[key]) || 0;
+			groupTotals.set(groupID, total);
+		}
+		for (const [groupID, node] of liveGroups) {
+			node.properties.stats = groupTotals.get(groupID) || null;
+			node.color = statusColor(node);
+		}
+		for (const node of [...liveProviders.values(), ...liveGroups.values(), liveConsumerNode, ...liveConsumers.values()]) {
+			node?.setDirtyCanvas(true, true);
+		}
+	}
+
 	function updateLiveMetrics(events) {
 		const since = Date.now() - 60000;
 		const recent = events.filter((event) => new Date(event.started_at).getTime() >= since);
@@ -315,7 +466,7 @@
 			const allNodeEvents = events.filter((event) => Number(event.provider_id) === Number(node.properties.providerID));
 			node.properties.requests = nodeEvents.length;
 			node.properties.active = allNodeEvents.filter((event) => !event.finished_at && event.outcome === "started").length;
-		node.color = statusColor(node);
+			node.color = statusColor(node);
 			node.setDirtyCanvas(true, true);
 		}
 		if (liveConsumerNode) {
@@ -344,6 +495,7 @@
 				setPulse(providerNode);
 				setPulse(consumerNode);
 				setPulse(liveConsumerNode);
+				animateEventFlow(event, providerNode);
 			}
 			eventStates.set(Number(event.id), { outcome: event.outcome, finished_at: event.finished_at });
 		}
@@ -362,6 +514,7 @@
 			const response = await fetch("/dashboard/providers/load-balancing/live", { credentials: "same-origin", cache: "no-store" });
 			if (!response.ok) throw new Error("live endpoint failed");
 			const payload = await response.json();
+			applyStats(payload.stats);
 			consumeEvents(payload.events || []);
 		} catch (_error) {
 			if (status) {
@@ -374,6 +527,15 @@
 	function startLivePolling() {
 		pollLive();
 		window.setInterval(pollLive, 2000);
+	}
+
+	function inspectorField(labelText, input) {
+		const label = document.createElement("label");
+		label.className = "lb-inspector-field";
+		const span = document.createElement("span");
+		span.textContent = labelText;
+		label.append(span, input);
+		return label;
 	}
 
 	function initBlueprint() {
@@ -393,6 +555,9 @@
 		const inspector = document.getElementById("lb-node-inspector");
 		const conditionCodeByLabel = Object.fromEntries(Object.entries(conditionLabels).map(([key, label]) => [label, key]));
 
+		const incomingLinks = (node) => linksOf(graph).filter((link) => link.target_id === node.id);
+		const nodeTitle = (node) => node ? (node.title || node.properties.label || "گره") : "—";
+
 		const refreshPicker = () => {
 			const selectedType = Number(form.querySelector('[name="config_type"]')?.value);
 			for (const option of picker?.options || []) {
@@ -401,24 +566,148 @@
 				option.hidden = !provider || Number(provider.configType) !== selectedType || hasProviderNode(Number(option.value));
 			}
 		};
+
+		const syncNodeFields = (node) => {
+			const weightWidget = (node.widgets || []).find((widget) => widget.name === "وزن");
+			const conditionWidget = (node.widgets || []).find((widget) => widget.name === "شرط ورودی");
+			const enabledWidget = (node.widgets || []).find((widget) => widget.name === "عضو فعال");
+			if (weightWidget) weightWidget.value = node.properties.weight;
+			if (conditionWidget) conditionWidget.value = conditionLabels[node.properties.condition] || conditionLabels.on_error;
+			if (enabledWidget) enabledWidget.value = node.properties.memberEnabled !== false;
+			node.setDirtyCanvas(true, true);
+		};
+
 		const showInspector = (node) => {
 			selectedNode = node;
 			if (!inspector) return;
+			inspector.replaceChildren();
 			if (!node || node.properties.kind !== "provider") {
-				inspector.textContent = "گره سرویس‌دهنده را انتخاب کنید تا وزن و شرط اتصال آن را ویرایش کنید.";
+				inspector.textContent = "گره سرویس‌دهنده را انتخاب کنید تا weight، ترتیب، شرط و اتصال‌های جایگزین آن را ویرایش کنید.";
 				return;
 			}
 			const provider = providerCatalog.get(Number(node.properties.providerID));
-			const conditionLabel = conditionLabels[node.properties.condition] || conditionLabels.on_error;
-			inspector.innerHTML = "";
 			const title = document.createElement("strong");
 			title.textContent = node.title;
 			const type = document.createElement("span");
+			type.className = "lb-inspector-type";
 			type.textContent = provider?.type || "سرویس‌دهنده";
-			const help = document.createElement("p");
-			help.textContent = `شرط اتصال ورودی: ${conditionLabel}. وزن ${numberFa(node.properties.weight)} در انتخاب بین مسیرهای هم‌شرط اثر دارد.`;
-			inspector.append(title, type, help);
+			inspector.append(title, type);
+
+			const weightInput = document.createElement("input");
+			weightInput.type = "number";
+			weightInput.min = "1";
+			weightInput.max = "1000";
+			weightInput.value = String(Math.max(1, Number(node.properties.weight) || 1));
+			weightInput.addEventListener("change", () => {
+				node.properties.weight = Math.max(1, Math.min(1000, Number(weightInput.value) || 1));
+				weightInput.value = String(node.properties.weight);
+				syncNodeFields(node);
+				graph.onBlueprintChanged?.();
+			});
+			inspector.append(inspectorField("وزن توزیع (بالاتر = شانس بیشتر در همان ترتیب)", weightInput));
+
+			const orderInput = document.createElement("input");
+			orderInput.type = "number";
+			orderInput.min = "0";
+			orderInput.max = "1000";
+			orderInput.value = String(Math.max(0, Number(node.properties.fallbackOrder) || 0));
+			orderInput.addEventListener("change", () => {
+				node.properties.fallbackOrder = Math.max(0, Number(orderInput.value) || 0);
+				orderInput.value = String(node.properties.fallbackOrder);
+				graph.onBlueprintChanged?.();
+			});
+			inspector.append(inspectorField("ترتیب جایگزین (کمتر = زودتر امتحان می‌شود)", orderInput));
+
+			const enabledInput = document.createElement("input");
+			enabledInput.type = "checkbox";
+			enabledInput.checked = node.properties.memberEnabled !== false;
+			enabledInput.addEventListener("change", () => {
+				node.properties.memberEnabled = enabledInput.checked;
+				node.properties.enabled = enabledInput.checked && node.properties.providerEnabled !== false;
+				syncNodeFields(node);
+				graph.onBlueprintChanged?.();
+			});
+			inspector.append(inspectorField("عضو فعال در مسیر", enabledInput));
+
+			const conditionInput = document.createElement("select");
+			for (const [value, label] of Object.entries(conditionLabels)) {
+				const option = document.createElement("option");
+				option.value = value;
+				option.textContent = label;
+				conditionInput.append(option);
+			}
+			conditionInput.value = node.properties.condition || "on_error";
+			conditionInput.addEventListener("change", () => {
+				node.properties.condition = conditionInput.value;
+				syncNodeFields(node);
+				graph.onBlueprintChanged?.();
+			});
+			inspector.append(inspectorField("شرط فعال‌شدن مسیر ورودی", conditionInput));
+
+			const edgesTitle = document.createElement("strong");
+			edgesTitle.textContent = "اتصال‌های جایگزین ورودی";
+			edgesTitle.className = "lb-inspector-subtitle";
+			inspector.append(edgesTitle);
+			const edges = incomingLinks(node);
+			if (!edges.length) {
+				const empty = document.createElement("p");
+				empty.className = "admin-muted";
+				empty.textContent = "بدون اتصال ورودی؛ برای اینکه این گره به‌عنوان جایگزین امتحان شود، آن را به خروجی گره دیگری وصل کنید.";
+				inspector.append(empty);
+			} else {
+				for (const link of edges) {
+					const row = document.createElement("div");
+					row.className = "lb-inspector-edge";
+					const from = graph.getNodeById(link.origin_id);
+					const label = document.createElement("span");
+					label.textContent = `از ${nodeTitle(from)}`;
+					const remove = document.createElement("button");
+					remove.type = "button";
+					remove.className = "admin-link is-danger";
+					remove.textContent = "حذف";
+					remove.addEventListener("click", () => {
+						const slot = (node.inputs || []).findIndex((input) => input.link === link.id);
+						if (slot >= 0) node.disconnectInput(slot);
+						graph.onBlueprintChanged?.();
+						showInspector(node);
+					});
+					row.append(label, remove);
+					inspector.append(row);
+				}
+			}
+
+			if (!edges.length) {
+				const addTitle = document.createElement("strong");
+				addTitle.textContent = "افزودن اتصال جایگزین";
+				addTitle.className = "lb-inspector-subtitle";
+				const sourceSelect = document.createElement("select");
+				for (const candidate of graph._nodes) {
+					if (candidate === node || candidate.properties.kind !== "provider") continue;
+					const option = document.createElement("option");
+					option.value = String(candidate.id);
+					option.textContent = candidate.title;
+					sourceSelect.append(option);
+				}
+				const addButton = document.createElement("button");
+				addButton.type = "button";
+				addButton.className = "admin-button";
+				addButton.textContent = "اتصال";
+				addButton.addEventListener("click", () => {
+					const source = graph.getNodeById(Number(sourceSelect.value));
+					if (!source) return;
+					const link = source.connect(0, node, 0);
+					if (!link) return;
+					link.color = "#9b6578";
+					graph.onBlueprintChanged?.();
+					showInspector(node);
+				});
+				const addRow = document.createElement("div");
+				addRow.className = "lb-inspector-edge";
+				addRow.append(sourceSelect, addButton);
+				inspector.append(addTitle, addRow);
+			}
 		};
+
 		const hasProviderNode = (providerID) => graph._nodes.some((node) => node.properties.kind === "provider" && Number(node.properties.providerID) === providerID);
 		const syncForm = () => {
 			const providerNodes = graph._nodes.filter((node) => node.properties.kind === "provider");
@@ -451,7 +740,7 @@
 				edges.push({
 					fromProviderId: fromProviderID,
 					toProviderId: Number(to.properties.providerID),
-					condition: fromProviderID == null ? "always" : (conditionCodeByLabel[to.properties.condition] || to.properties.condition || "on_error"),
+					condition: fromProviderID == null ? "always" : (conditionCodeByLabel[conditionLabels[to.properties.condition]] || to.properties.condition || "on_error"),
 				});
 			}
 			const edgesField = form.querySelector("#lb-edges-json");
@@ -459,6 +748,7 @@
 			const count = form.querySelector(".lb-blueprint-count");
 			if (count) count.textContent = numberFa(allowed.length);
 			refreshPicker();
+			if (selectedNode && !graph._nodes.includes(selectedNode)) showInspector(null);
 		};
 
 		const addProvider = () => {
@@ -467,9 +757,11 @@
 			if (!provider || hasProviderNode(id)) return;
 			const node = LiteGraph.createNode("avan/provider");
 			node.title = provider.label;
-			node.properties = { ...node.properties, ...provider, kind: "provider", providerID: id, providerEnabled: provider.enabled, memberEnabled: true, enabled: provider.enabled, weight: 1, condition: "on_error", fallbackOrder: graph._nodes.filter((item) => item.properties.kind === "provider").length };
-			node.pos = [340 + (graph._nodes.filter((item) => item.properties.kind === "provider").length % 3) * 270, 100 + Math.floor(graph._nodes.filter((item) => item.properties.kind === "provider").length / 3) * 190];
+			const providerCount = graph._nodes.filter((item) => item.properties.kind === "provider").length;
+			node.properties = { ...node.properties, ...provider, kind: "provider", providerID: id, providerEnabled: provider.enabled, memberEnabled: true, enabled: provider.enabled, weight: 1, condition: "on_error", fallbackOrder: providerCount };
+			node.pos = [340 + (providerCount % 3) * 270, 100 + Math.floor(providerCount / 3) * 190];
 			graph.add(node);
+			node.onConfigure?.({});
 			providerNodesByID.set(id, node);
 			graph.canvas.selectNode(node);
 			showInspector(node);

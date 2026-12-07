@@ -137,6 +137,10 @@ func (w LoadBalancingService) LiveEvents(workspaceID int64) ([]repositories.Live
 	return w.Attempts.Recent(context.Background(), workspaceID)
 }
 
+func (w LoadBalancingService) LiveStats(workspaceID int64) ([]repositories.ProviderAttemptStats, error) {
+	return w.Attempts.WorkspaceStats(context.Background(), workspaceID)
+}
+
 func normalizeGroupInput(input LoadBalancingGroupInput) LoadBalancingGroupInput {
 	input.Name = strings.TrimSpace(input.Name)
 	if input.Name == "" {
