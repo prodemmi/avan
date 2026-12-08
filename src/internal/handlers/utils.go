@@ -5,6 +5,7 @@ import (
 	errlog "avan/internal/errorlog"
 	"context"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
@@ -98,6 +99,15 @@ func SendUnprocessable(c *gin.Context, err error) {
 }
 
 func SendError(c *gin.Context, err error) {
+	route := c.FullPath()
+	if route == "" {
+		route = c.Request.URL.Path
+	}
+	errlog.ErrorWith(err, "request failed",
+		zap.String("method", c.Request.Method),
+		zap.String("route", route),
+		zap.Int("status", http.StatusInternalServerError),
+	)
 	c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
 		"error": err.Error(),
 	})

@@ -2,6 +2,7 @@ package router
 
 import (
 	"avan/internal/handlers"
+	"avan/internal/middlewares"
 	"avan/internal/server"
 	"net/http"
 
@@ -25,6 +26,11 @@ type Router struct {
 }
 
 func (r Router) GenerateRoutes() {
+	r.Server.Engine.Use(
+		middlewares.SentryMiddleware(),
+		middlewares.MetricsMiddleware(),
+	)
+
 	r.GenerateDashboardRoutes()
 
 	// redirect to dashboard

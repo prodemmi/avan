@@ -2,10 +2,12 @@ package main
 
 import (
 	"avan/internal/config"
+	"avan/internal/monitoring"
 	"avan/wire"
 	"flag"
 	"fmt"
 	"os"
+	"time"
 )
 
 func main() {
@@ -48,6 +50,11 @@ func main() {
 		LogLevel:   logLevel,
 		ConfigPath: configPath,
 	}
+
+	// Initialize observability (Sentry) before anything else so early
+	// failures during startup are also reported.
+	monitoring.Init()
+	defer monitoring.Flush(2 * time.Second)
 
 	// Initialize the application
 	app := wire.InitializeApp(flagCfg)

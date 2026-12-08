@@ -24,7 +24,7 @@ import (
 
 func InitializeApp(appFlags config.AppFlags) App {
 	configConfig := config.NewConfig(appFlags)
-	zapLogger := logger.NewLogger()
+	zapLogger := logger.NewLogger(configConfig)
 	serverServer := server.NewServer(configConfig, zapLogger)
 	database := db.NewDatabase(configConfig, zapLogger)
 	redisRedis := redis.NewRedis(configConfig, zapLogger)
