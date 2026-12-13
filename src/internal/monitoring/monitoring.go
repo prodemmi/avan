@@ -44,6 +44,7 @@ func Init() {
 	if err := sentry.Init(sentry.ClientOptions{
 		Dsn:              dsn,
 		Environment:      environment,
+		Release:          os.Getenv("SENTRY_RELEASE"),
 		EnableTracing:    true,
 		TracesSampleRate: tracesSampleRate,
 		AttachStacktrace: true,
