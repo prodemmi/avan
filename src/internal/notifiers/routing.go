@@ -2,8 +2,11 @@ package notifiers
 
 import (
 	"avan/internal/db/sqlc"
+	"avan/internal/model"
+	"avan/internal/repositories"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -53,7 +56,10 @@ func (n Notifier) SendWithFailover(primary sqlc.Provider, message sqlc.Message, 
 
 func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Message, retry bool, consumerID string) error {
 	ctx := context.Background()
-	targets, policy, edges := n.routeFor(ctx, primary)
+	targets, policy, edges, blueprint, recentFailures := n.routeFor(ctx, primary)
+	if recentFailures == nil {
+		recentFailures = make(map[int64][]repositories.ProviderFailureEvent)
+	}
 	if !retry {
 		policy.maxRetries = 0
 	}
@@ -72,14 +78,87 @@ func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Messa
 	attemptNumber := int64(0)
 	fallbacks := 0
 	visited := make(map[int64]bool, len(targetByID))
-	var attemptProvider func(int64, bool) error
-	attemptProvider = func(providerID int64, isFallback bool) error {
+	blueprintNodes := make(map[string]model.LoadBalancingRouteNode, len(blueprint.Nodes))
+	providerRouteIDs := make(map[int64]string)
+	for _, node := range blueprint.Nodes {
+		blueprintNodes[node.ID] = node
+		if node.Kind == "provider" {
+			providerRouteIDs[node.ProviderID] = node.ID
+		}
+	}
+	var routeFrom func(string, *int, error) error
+	var attemptProvider func(int64, bool, *int) error
+	routeChildren := func(nodeID, output string, retries *int, lastErr error) error {
+		if output == "" {
+			output = "output_1"
+		}
+		var routed bool
+		for _, edge := range blueprint.Edges {
+			if edge.From != nodeID || (edge.Output != "" && edge.Output != output) {
+				continue
+			}
+			if edge.Condition != "" && edge.Condition != "always" && !conditionMatches(edge.Condition, lastErr) {
+				continue
+			}
+			routed = true
+			if err := routeFrom(edge.To, retries, lastErr); err == nil {
+				return nil
+			} else {
+				lastErr = err
+			}
+		}
+		if !routed && lastErr == nil {
+			return errors.New("route has no matching connection")
+		}
+		return lastErr
+	}
+	routeFrom = func(nodeID string, retries *int, lastErr error) error {
+		node, ok := blueprintNodes[nodeID]
+		if !ok {
+			return errors.New("route references an unknown node")
+		}
+		switch node.Kind {
+		case "start":
+			return routeChildren(node.ID, "output_1", retries, lastErr)
+		case "retry":
+			count := int(node.Retries)
+			return routeChildren(node.ID, "output_1", &count, lastErr)
+		case "condition":
+			matched := false
+			if node.Condition == "failures_in_window" {
+				cutoff := time.Now().Add(-time.Duration(node.WindowSeconds) * time.Second)
+				seen := make(map[int64]bool)
+				for _, failure := range recentFailures[node.ProviderID] {
+					if failure.At.After(cutoff) || failure.At.Equal(cutoff) {
+						seen[failure.MessageID] = true
+					}
+				}
+				matched = int64(len(seen)) >= node.Failures
+			} else {
+				matched = conditionMatches(node.Condition, lastErr)
+			}
+			output := "output_2"
+			if matched {
+				output = "output_1"
+			}
+			return routeChildren(node.ID, output, retries, lastErr)
+		case "provider":
+			return attemptProvider(node.ProviderID, node.ProviderID != primary.ID, retries)
+		default:
+			return errors.New("route node type is invalid")
+		}
+	}
+	attemptProvider = func(providerID int64, isFallback bool, retryOverride *int) error {
 		if visited[providerID] {
 			return errors.New("fallback route reached a provider more than once")
 		}
 		target, ok := targetByID[providerID]
 		if !ok {
-			return errors.New("fallback route references an unavailable provider")
+			nodeID := providerRouteIDs[providerID]
+			if nodeID == "" {
+				return errors.New("fallback route references an unavailable provider")
+			}
+			return routeChildren(nodeID, "output_1", nil, errors.New("fallback route references an unavailable provider"))
 		}
 		if isFallback {
 			if fallbacks >= policy.maxFallbacks {
@@ -100,7 +179,14 @@ func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Messa
 		if target.unhealthy {
 			lastErr = errors.New("provider circuit breaker is open")
 		} else {
-			attempts := policy.maxRetries + 1
+			retries := policy.maxRetries
+			if retryOverride != nil {
+				retries = *retryOverride
+			}
+			if !retry {
+				retries = 0
+			}
+			attempts := retries + 1
 			for attempt := 0; attempt < attempts; attempt++ {
 				if time.Since(started) > policy.overallTimout {
 					lastErr = errors.New("overall delivery timeout exceeded")
@@ -127,10 +213,24 @@ func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Messa
 					errlog.Error(err)
 					n.Logger.Warn("failed to record message error", zap.Int64("message_id", message.ID), zap.Error(err))
 				}
+				failures := recentFailures[providerID]
+				foundMessage := false
+				for _, failure := range failures {
+					if failure.MessageID == message.ID {
+						foundMessage = true
+						break
+					}
+				}
+				if !foundMessage {
+					recentFailures[providerID] = append(failures, repositories.ProviderFailureEvent{MessageID: message.ID, At: time.Now()})
+				}
 				if attempt+1 < attempts {
 					time.Sleep(policy.delay(attempt))
 				}
 			}
+		}
+		if len(blueprint.Nodes) > 0 {
+			return routeChildren(providerRouteIDs[providerID], "output_1", nil, lastErr)
 		}
 		children := make([]routeTarget, 0, len(edges[providerID]))
 		for _, edge := range edges[providerID] {
@@ -142,7 +242,7 @@ func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Messa
 			}
 		}
 		for _, child := range orderTargets(children, rand.Int63n) {
-			if err := attemptProvider(child.provider.ID, true); err == nil {
+			if err := attemptProvider(child.provider.ID, true, nil); err == nil {
 				return nil
 			} else {
 				lastErr = err
@@ -150,8 +250,14 @@ func (n Notifier) SendWithFailoverFrom(primary sqlc.Provider, message sqlc.Messa
 		}
 		return lastErr
 	}
-	if err := attemptProvider(primary.ID, false); err != nil {
-		return n.fail(message, targets, err)
+	var routeErr error
+	if len(blueprint.Nodes) > 0 && blueprintNodes["start"].ID != "" {
+		routeErr = routeFrom("start", nil, nil)
+	} else {
+		routeErr = attemptProvider(primary.ID, false, nil)
+	}
+	if routeErr != nil {
+		return n.fail(message, targets, routeErr)
 	}
 	return nil
 }
@@ -221,7 +327,7 @@ func (p retryPolicy) delay(attempt int) time.Duration {
 	return time.Duration(delay)
 }
 
-func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeTarget, retryPolicy, map[int64][]routeEdge) {
+func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeTarget, retryPolicy, map[int64][]routeEdge, model.LoadBalancingBlueprint, map[int64][]repositories.ProviderFailureEvent) {
 	policy := defaultRetryPolicy
 	group, err := n.LoadBalancingRepo.GetByType(ctx, primary.WorkspaceID, primary.AppID, int32(primary.ConfigType))
 	if err != nil {
@@ -229,7 +335,14 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 		if !errors.Is(err, sql.ErrNoRows) {
 			n.Logger.Warn("failed to load load-balancing group", zap.Int64("provider_id", primary.ID), zap.Error(err))
 		}
-		return []routeTarget{{provider: primary}}, policy, nil
+		return []routeTarget{{provider: primary}}, policy, nil, model.LoadBalancingBlueprint{}, nil
+	}
+	var blueprint model.LoadBalancingBlueprint
+	if len(group.Blueprint) > 0 {
+		if err := json.Unmarshal(group.Blueprint, &blueprint); err != nil {
+			n.Logger.Warn("failed to parse load-balancing route blueprint", zap.Int64("group_id", group.Group.ID), zap.Error(err))
+			blueprint = model.LoadBalancingBlueprint{}
+		}
 	}
 	policy.maxRetries = int(group.Group.MaxRetries)
 	policy.retryDelay = time.Duration(group.Group.RetryDelayMs) * time.Millisecond
@@ -244,7 +357,7 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 		errlog.Error(err)
 		n.Logger.Warn("failed to load provider health", zap.Error(err))
 	}
-	primaryTarget := routeTarget{provider: primary, weight: 1, unhealthy: unhealthy(health[primary.ID])}
+	primaryTarget := routeTarget{provider: primary, weight: 1, unhealthy: len(blueprint.Nodes) == 0 && unhealthy(health[primary.ID])}
 
 	var members []routeTarget
 	for _, member := range group.Members {
@@ -265,11 +378,11 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 			},
 			weight:        member.Weight,
 			fallbackOrder: member.FallbackOrder,
-			unhealthy:     unhealthy(health[member.ProviderID]),
+			unhealthy:     len(blueprint.Nodes) == 0 && unhealthy(health[member.ProviderID]),
 		})
 	}
 	if len(members) == 0 {
-		return []routeTarget{primaryTarget}, policy, nil
+		return []routeTarget{primaryTarget}, policy, nil, blueprint, nil
 	}
 
 	targets := orderTargets(members, rand.Int63n)
@@ -295,7 +408,21 @@ func (n Notifier) routeFor(ctx context.Context, primary sqlc.Provider) ([]routeT
 			edges[targets[index].provider.ID] = append(edges[targets[index].provider.ID], routeEdge{to: targets[index+1].provider.ID, condition: "always"})
 		}
 	}
-	return targets, policy, edges
+	var recentFailures map[int64][]repositories.ProviderFailureEvent
+	maxWindow := int64(0)
+	for _, node := range blueprint.Nodes {
+		if node.Kind == "condition" && node.Condition == "failures_in_window" && node.WindowSeconds > maxWindow {
+			maxWindow = node.WindowSeconds
+		}
+	}
+	if maxWindow > 0 {
+		recentFailures, err = n.DeliveryAttemptRepo.RecentProviderFailures(ctx, group.Group.ID, time.Now().Add(-time.Duration(maxWindow)*time.Second))
+		if err != nil {
+			n.Logger.Warn("failed to load recent provider failures", zap.Int64("group_id", group.Group.ID), zap.Error(err))
+			recentFailures = nil
+		}
+	}
+	return targets, policy, edges, blueprint, recentFailures
 }
 
 func containsTarget(targets []routeTarget, providerID int64) bool {

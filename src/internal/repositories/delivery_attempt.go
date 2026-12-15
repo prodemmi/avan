@@ -66,14 +66,46 @@ func (w DeliveryAttemptRepository) Recent(ctx context.Context, workspaceID int64
 }
 
 type ProviderAttemptStats struct {
-	ProviderID int64 `json:"provider_id"`
-	Total5m    int64 `json:"total_5m"`
-	Success5m  int64 `json:"success_5m"`
-	Error5m    int64 `json:"error_5m"`
-	Active     int64 `json:"active"`
-	Total1h    int64 `json:"total_1h"`
-	Success1h  int64 `json:"success_1h"`
-	Error1h    int64 `json:"error_1h"`
+	ProviderID         int64 `json:"provider_id"`
+	Total5m            int64 `json:"total_5m"`
+	Success5m          int64 `json:"success_5m"`
+	Error5m            int64 `json:"error_5m"`
+	FallbackMessages5m int64 `json:"fallback_messages_5m"`
+	Active             int64 `json:"active"`
+	Total1h            int64 `json:"total_1h"`
+	Success1h          int64 `json:"success_1h"`
+	Error1h            int64 `json:"error_1h"`
+}
+
+type ProviderFailureEvent struct {
+	MessageID int64
+	At        time.Time
+}
+
+func (w DeliveryAttemptRepository) RecentProviderFailures(ctx context.Context, groupID int64, since time.Time) (map[int64][]ProviderFailureEvent, error) {
+	rows, err := w.Base.DB.DB.QueryContext(ctx, `
+		SELECT a.provider_id, a.message_id, MAX(a.finished_at)
+		FROM delivery_attempts a
+		JOIN load_balancing_group_members m ON m.provider_id = a.provider_id
+		WHERE m.group_id = $1 AND a.outcome = 'error' AND a.finished_at >= $2
+		GROUP BY a.provider_id, a.message_id`, groupID, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	failures := make(map[int64][]ProviderFailureEvent)
+	for rows.Next() {
+		var providerID int64
+		var failure ProviderFailureEvent
+		if err := rows.Scan(&providerID, &failure.MessageID, &failure.At); err != nil {
+			return nil, err
+		}
+		failures[providerID] = append(failures[providerID], failure)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return failures, nil
 }
 
 func (w DeliveryAttemptRepository) WorkspaceStats(ctx context.Context, workspaceID int64) ([]ProviderAttemptStats, error) {
@@ -82,6 +114,7 @@ func (w DeliveryAttemptRepository) WorkspaceStats(ctx context.Context, workspace
 		       COUNT(*) FILTER (WHERE a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
 		       COUNT(*) FILTER (WHERE a.outcome = 'success' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
 		       COUNT(*) FILTER (WHERE a.outcome = 'error' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
+		       COUNT(DISTINCT a.message_id) FILTER (WHERE a.is_fallback AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'),
 		       COUNT(*) FILTER (WHERE a.finished_at IS NULL),
 		       COUNT(*) FILTER (WHERE a.started_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'),
 		       COUNT(*) FILTER (WHERE a.outcome = 'success' AND a.started_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'),
@@ -97,7 +130,7 @@ func (w DeliveryAttemptRepository) WorkspaceStats(ctx context.Context, workspace
 	var stats []ProviderAttemptStats
 	for rows.Next() {
 		var stat ProviderAttemptStats
-		if err := rows.Scan(&stat.ProviderID, &stat.Total5m, &stat.Success5m, &stat.Error5m,
+		if err := rows.Scan(&stat.ProviderID, &stat.Total5m, &stat.Success5m, &stat.Error5m, &stat.FallbackMessages5m,
 			&stat.Active, &stat.Total1h, &stat.Success1h, &stat.Error1h); err != nil {
 			return nil, err
 		}

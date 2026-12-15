@@ -75,9 +75,6 @@ templ Create(configType string, mode string, template ProviderTemplate) {
 						{{ options := []components.SelectOption{{Value: "sms", Label: "پیامک"}, {Value: "email", Label: "ایمیل"}, {Value: "telegram", Label: "تلگرام"}, {Value: "slack", Label: "اسلک"}, {Value: "webhook", Label: "وب‌هوک"}, {Value: "test", Label: "آزمایشی"}} }}
 						@components.Select("type", options, configType)
 					</div>
-					<div class="provider-field provider-field-wide">
-						<p>وزن‌های توزیع بار و ترتیب جایگزینی را پس از ایجاد سرویس‌دهنده در زبانهٔ توزیع بار تنظیم کنید.</p>
-					</div>
 				</div>
 			</section>
 			<section class="provider-form-card" data-wizard-step="3" hidden>

@@ -89,7 +89,7 @@ func Edit(provider sqlc.Provider, configType string, config interface{}, securit
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>وقتی غیرفعال باشد، این سرویس\u200cدهنده در توزیع بار استفاده نمی\u200cشود.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس\u200cدهندهٔ این فضای کاری ذخیره می\u200cشود.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>وقتی غیرفعال باشد، پیام تازه\u200cای به این سرویس\u200cدهنده فرستاده نمی\u200cشود.</p></div></div></section><section class=\"provider-form-card\"><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">2</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود همراه سرویس\u200cدهندهٔ این فضای کاری ذخیره می\u200cشود.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

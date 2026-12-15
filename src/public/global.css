@@ -1835,8 +1835,7 @@ html[lang="fa"] .admin-workspace strong {
     border-color: #37313a;
 }
 
-.lb-graph canvas,
-.lb-blueprint-canvas-wrap canvas {
+.lb-drawflow {
     width: 100%;
     height: 100%;
     outline: none;
@@ -2238,7 +2237,7 @@ html[lang="fa"] .admin-workspace strong {
     gap: 7px;
 }
 
-.lb-form-ready .lb-blueprint-canvas-wrap canvas:focus-visible,
+.lb-form-ready .lb-drawflow:focus-visible,
 .lb-blueprint-toolbar button:focus-visible,
 .lb-blueprint-toolbar select:focus-visible {
     outline: 3px solid #b45c79;
@@ -2294,6 +2293,278 @@ html[lang="fa"] .admin-workspace strong {
     border: 1px solid var(--ui-border);
     border-radius: 13px;
     background: var(--ui-surface);
+}
+
+/* Drawflow routing nodes: calm surfaces, with color reserved for decisions and health. */
+.lb-drawflow.parent-drawflow {
+    position: absolute;
+    inset: 0;
+    min-width: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    direction: ltr;
+    background: transparent;
+}
+
+.lb-drawflow .drawflow {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+}
+
+.lb-drawflow .drawflow-node.lb-route-node {
+    width: 278px;
+    min-height: 82px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: none;
+    direction: ltr;
+}
+
+.lb-drawflow .drawflow-node.lb-route-node.selected {
+    background: transparent;
+    box-shadow: none;
+}
+
+.lb-drawflow .drawflow-node.lb-route-node:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--avan-primary) 58%, white);
+    outline-offset: 4px;
+    border-radius: 14px;
+}
+
+.lb-flow-node-card {
+    overflow: hidden;
+    min-height: 82px;
+    padding: 13px 14px 12px;
+    border: 1px solid #ded8e1;
+    border-inline-start: 3px solid var(--avan-primary);
+    border-radius: 12px;
+    background: #fff;
+    color: #302a33;
+    box-shadow: 0 7px 18px rgba(37, 24, 34, .075);
+    direction: rtl;
+    text-align: right;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.dark .lb-flow-node-card {
+    border-color: #49414c;
+    background: #242128;
+    color: #f0ebf2;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .2);
+}
+
+.lb-flow-node-card.is-consumer { border-inline-start-color: #178b79; }
+.lb-flow-node-card.is-condition { border-inline-start-color: #b27b32; }
+.lb-flow-node-card.is-retry { border-inline-start-color: #6853a5; }
+.lb-flow-node-card.is-unhealthy { border-color: #cc5360; border-inline-start-color: #cc5360; }
+.lb-flow-node-card.is-start { border-inline-start-color: #178b79; }
+
+.lb-flow-node-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.lb-flow-node-icon {
+    display: inline-grid;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--avan-primary) 10%, white);
+    color: var(--avan-primary);
+    font-size: 16px;
+}
+
+.dark .lb-flow-node-icon {
+    background: color-mix(in srgb, var(--avan-primary) 20%, #28232c);
+    color: #e3a8ba;
+}
+
+.is-consumer .lb-flow-node-icon,
+.is-start .lb-flow-node-icon { background: #e6f4ef; color: #187a66; }
+.is-condition .lb-flow-node-icon { background: #fbf1df; color: #93601a; }
+.is-retry .lb-flow-node-icon { background: #eeeafb; color: #5e4a95; }
+.dark .is-consumer .lb-flow-node-icon,
+.dark .is-start .lb-flow-node-icon { background: #203b35; color: #77c9ac; }
+.dark .is-condition .lb-flow-node-icon { background: #403522; color: #e1b866; }
+.dark .is-retry .lb-flow-node-icon { background: #322c44; color: #b5a2e8; }
+
+.lb-flow-node-copy {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.lb-flow-node-copy strong {
+    overflow: hidden;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lb-flow-node-copy small {
+    color: #877f8b;
+    font-size: 9px;
+}
+
+.dark .lb-flow-node-copy small { color: #aaa1ad; }
+
+.lb-flow-node-detail {
+    margin: 10px 0 0 42px;
+    color: #706876;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.dark .lb-flow-node-detail { color: #c0b8c5; }
+
+.lb-flow-node-state {
+    margin-inline-start: auto;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: #fcebed;
+    color: #b43847;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+.lb-condition-branches {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 8px 0 42px;
+    color: #7d7462;
+    font-size: 9px;
+}
+
+.lb-node-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #eee9ef;
+    direction: rtl;
+}
+
+.dark .lb-node-stats { border-color: #3c3540; }
+
+.lb-node-stats span {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    border-inline-start: 1px solid #eee9ef;
+}
+
+.dark .lb-node-stats span { border-color: #3c3540; }
+.lb-node-stats span:last-child { border-inline-start: 0; }
+.lb-node-stats b { color: #3d3541; font-size: 11px; font-weight: 700; }
+.dark .lb-node-stats b { color: #ede7f0; }
+.lb-node-stats small { color: #8b828e; font-size: 8px; }
+.dark .lb-node-stats small { color: #aba2af; }
+
+.lb-drawflow .drawflow .connection .main-path {
+    fill: none;
+    stroke: #b7adb9;
+    stroke-width: 2px;
+}
+
+.dark .lb-drawflow .drawflow .connection .main-path { stroke: #655b69; }
+.lb-drawflow .drawflow .connection.is-branch-yes .main-path { stroke: #3d9b76; }
+.lb-drawflow .drawflow .connection.is-branch-no .main-path { stroke: #c28b38; }
+.lb-drawflow .drawflow .connection.is-flow-success .main-path { stroke: #3d9b76; stroke-width: 3px; }
+.lb-drawflow .drawflow .connection.is-flow-error .main-path { stroke: #d34d59; stroke-width: 3px; }
+.lb-drawflow .drawflow .connection.is-flow-started .main-path { stroke: #d89c3b; stroke-width: 3px; }
+.lb-drawflow .drawflow .drawflow-node .inputs,
+.lb-drawflow .drawflow .drawflow-node .outputs { z-index: 3; }
+.lb-drawflow .drawflow .drawflow-node.lb-route-condition .outputs .output.output_1::after,
+.lb-drawflow .drawflow .drawflow-node.lb-route-condition .outputs .output.output_2::after {
+    position: absolute;
+    inset-inline-start: 17px;
+    top: 2px;
+    color: #807765;
+    font: 9px IRANSans, Tahoma, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.lb-drawflow .drawflow .drawflow-node.lb-route-condition .outputs .output.output_1::after { content: "بله"; }
+.lb-drawflow .drawflow .drawflow-node.lb-route-condition .outputs .output.output_2::after { content: "خیر"; }
+
+.lb-drawflow .drawflow .drawflow-node .input,
+.lb-drawflow .drawflow .drawflow-node .output {
+    width: 13px;
+    height: 13px;
+    border: 2px solid #fff;
+    background: var(--avan-primary);
+    box-shadow: 0 0 0 1px #b8acb9;
+}
+
+.dark .lb-drawflow .drawflow .drawflow-node .input,
+.dark .lb-drawflow .drawflow .drawflow-node .output {
+    border-color: #242128;
+    box-shadow: 0 0 0 1px #766a79;
+}
+
+.lb-drawflow .drawflow .drawflow-node.lb-route-condition .output { background: #b27b32; }
+.lb-drawflow .drawflow .drawflow-node.lb-route-retry .output { background: #6853a5; }
+.lb-drawflow .drawflow_content_node { width: 100%; }
+.lb-drawflow .drawflow-node.is-pulsing .lb-flow-node-card { box-shadow: 0 0 0 3px color-mix(in srgb, var(--avan-primary) 22%, transparent), 0 9px 22px rgba(37, 24, 34, .14); }
+.lb-drawflow .drawflow-node.is-flow-success .lb-flow-node-card { border-color: #3d9b76; }
+.lb-drawflow .drawflow-node.is-flow-error .lb-flow-node-card { border-color: #d34d59; }
+.lb-drawflow .drawflow-node.is-flow-started .lb-flow-node-card { border-color: #d89c3b; }
+
+.lb-blueprint-toolbar > button {
+    min-height: 34px;
+    padding-inline: 10px;
+    border-radius: 7px;
+    font-size: 10px;
+}
+
+.lb-zoom-controls {
+    display: inline-flex;
+    gap: 4px;
+    margin-inline-start: auto;
+}
+
+.lb-zoom-controls button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e0d9e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #514854;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.dark .lb-zoom-controls button { border-color: #514852; background: #29252d; color: #eee8f0; }
+.lb-zoom-controls button:hover { border-color: var(--avan-primary); }
+
+.lb-inspector-note {
+    margin-top: 13px;
+    padding: 9px 10px;
+    border-inline-start: 2px solid #b27b32;
+    background: #fbf5e9;
+    color: #786340;
+    font-size: 10px;
+}
+
+.dark .lb-inspector-note { background: #332b20; color: #d5bd8d; }
+.lb-inspector-field small { color: #89818d; font-size: 9px; font-weight: 400; line-height: 1.6; }
+.lb-inspector-field input[type="checkbox"] { align-self: flex-start; }
+
+@media (max-width: 700px) {
+    .lb-blueprint-toolbar { align-items: stretch; }
+    .lb-blueprint-toolbar > label { flex-basis: 100%; }
+    .lb-zoom-controls { margin-inline-start: 0; }
+    .lb-drawflow .drawflow-node.lb-route-node { width: 250px; }
 }
 
 .resource-form-field {

@@ -183,7 +183,7 @@ func Layout(content templ.Component, baseMenu string, menuItems []MenuItem) temp
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Avan</title><link href=\"/public/styles.css\" rel=\"stylesheet\"><link href=\"/public/vendor/litegraph.css\" rel=\"stylesheet\"><link href=\"https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css\" rel=\"stylesheet\"><script src=\"/public/admin.js\" defer></script><script src=\"/public/vendor/litegraph.js\" defer></script><script src=\"/public/load-balancing.js\" defer></script></head><body class=\"admin-shell text-gray-900 dark:text-gray-200\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>Avan</title><link href=\"/public/styles.css\" rel=\"stylesheet\"><link href=\"/public/vendor/drawflow.min.css\" rel=\"stylesheet\"><link href=\"https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css\" rel=\"stylesheet\"><script src=\"/public/admin.js\" defer></script><script src=\"/public/vendor/drawflow.min.js\" defer></script><script src=\"/public/load-balancing.js\" defer></script></head><body class=\"admin-shell text-gray-900 dark:text-gray-200\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

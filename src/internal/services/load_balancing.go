@@ -3,9 +3,11 @@ package services
 import (
 	"avan/internal/db/sqlc"
 	errlog "avan/internal/errorlog"
+	"avan/internal/model"
 	"avan/internal/repositories"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -43,6 +45,7 @@ type LoadBalancingGroupInput struct {
 	Enabled               bool
 	Members               []LoadBalancingMemberInput
 	Edges                 []LoadBalancingFallbackEdgeInput
+	RouteBlueprint        model.LoadBalancingBlueprint
 }
 
 func (w LoadBalancingService) List(workspaceID int64) ([]repositories.LoadBalancingGroupWithMembers, error) {
@@ -58,6 +61,14 @@ func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalanci
 	input = normalizeGroupInput(input)
 	if err := validateBlueprint(input); err != nil {
 		return repositories.LoadBalancingGroupWithMembers{}, err
+	}
+	var blueprint []byte
+	if len(input.RouteBlueprint.Nodes) > 0 {
+		encoded, err := json.Marshal(input.RouteBlueprint)
+		if err != nil {
+			return repositories.LoadBalancingGroupWithMembers{}, err
+		}
+		blueprint = encoded
 	}
 	group, err := w.Repo.Create(ctx, sqlc.CreateLoadBalancingGroupPostgresqlParams{
 		WorkspaceID:           workspaceID,
@@ -75,7 +86,7 @@ func (w LoadBalancingService) Create(workspaceID, appID int64, input LoadBalanci
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
-	if err := w.Repo.ReplaceBlueprint(ctx, group.ID, memberParams(input.Members), edgeParams(input.Edges)); err != nil {
+	if err := w.Repo.ReplaceBlueprint(ctx, group.ID, memberParams(input.Members), edgeParams(input.Edges), blueprint); err != nil {
 		errlog.Error(err)
 		_ = w.Repo.Delete(ctx, workspaceID, group.ID)
 		return repositories.LoadBalancingGroupWithMembers{}, err
@@ -88,6 +99,14 @@ func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingG
 	input = normalizeGroupInput(input)
 	if err := validateBlueprint(input); err != nil {
 		return repositories.LoadBalancingGroupWithMembers{}, err
+	}
+	var blueprint []byte
+	if len(input.RouteBlueprint.Nodes) > 0 {
+		encoded, err := json.Marshal(input.RouteBlueprint)
+		if err != nil {
+			return repositories.LoadBalancingGroupWithMembers{}, err
+		}
+		blueprint = encoded
 	}
 	existing, err := w.Repo.Get(ctx, workspaceID, id)
 	if err != nil {
@@ -109,7 +128,7 @@ func (w LoadBalancingService) Update(workspaceID, id int64, input LoadBalancingG
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
-	if err := w.Repo.ReplaceBlueprint(ctx, existing.Group.ID, memberParams(input.Members), edgeParams(input.Edges)); err != nil {
+	if err := w.Repo.ReplaceBlueprint(ctx, existing.Group.ID, memberParams(input.Members), edgeParams(input.Edges), blueprint); err != nil {
 		errlog.Error(err)
 		return repositories.LoadBalancingGroupWithMembers{}, err
 	}
@@ -252,6 +271,158 @@ func validateBlueprint(input LoadBalancingGroupInput) error {
 	for id := range members {
 		if !visit(id) {
 			return errors.New("fallback connections cannot contain a loop")
+		}
+	}
+	if len(input.RouteBlueprint.Nodes) > 0 {
+		return validateRouteBlueprint(input.RouteBlueprint, members)
+	}
+	return nil
+}
+
+func validateRouteBlueprint(blueprint model.LoadBalancingBlueprint, members map[int64]bool) error {
+	if len(blueprint.Nodes) > 100 || len(blueprint.Edges) > 300 {
+		return errors.New("route blueprint is too large")
+	}
+	nodes := make(map[string]model.LoadBalancingRouteNode, len(blueprint.Nodes))
+	providerNodes := make(map[int64]bool)
+	startCount := 0
+	for _, node := range blueprint.Nodes {
+		if node.ID == "" || len(node.ID) > 80 || nodes[node.ID].ID != "" {
+			return errors.New("route node ID is missing or duplicated")
+		}
+		switch node.Kind {
+		case "start":
+			startCount++
+		case "provider":
+			if !members[node.ProviderID] || providerNodes[node.ProviderID] {
+				return errors.New("route providers must be unique members of this group")
+			}
+			providerNodes[node.ProviderID] = true
+		case "condition":
+			switch node.Condition {
+			case "failures_in_window":
+				if !members[node.ProviderID] || node.Failures < 1 || node.Failures > 100 || node.WindowSeconds < 1 || node.WindowSeconds > 600 {
+					return errors.New("failure conditions need a group provider, 1–100 failures, and a 1–600 second window")
+				}
+			case "on_error", "on_timeout", "on_rate_limit":
+			default:
+				return errors.New("route condition is invalid")
+			}
+		case "retry":
+			if node.Retries < 0 || node.Retries > 10 {
+				return errors.New("retry controls must be between 0 and 10")
+			}
+		default:
+			return errors.New("route node type is invalid")
+		}
+		nodes[node.ID] = node
+	}
+	if startCount != 1 || len(providerNodes) == 0 {
+		return errors.New("a route needs one start node and at least one provider")
+	}
+	adjacency := make(map[string][]string, len(nodes))
+	seenEdges := make(map[string]bool, len(blueprint.Edges))
+	conditionOutputs := make(map[string]map[string]bool)
+	for _, edge := range blueprint.Edges {
+		from, fromOK := nodes[edge.From]
+		_, toOK := nodes[edge.To]
+		if !fromOK || !toOK || edge.From == edge.To {
+			return errors.New("route connections must join different nodes in this blueprint")
+		}
+		if from.Kind == "condition" && edge.Output != "output_1" && edge.Output != "output_2" {
+			return errors.New("conditions need true and false outputs")
+		}
+		if from.Kind != "condition" && edge.Output != "" && edge.Output != "output_1" {
+			return errors.New("route connection output is invalid")
+		}
+		if edge.Condition != "" && edge.Condition != "always" && edge.Condition != "on_error" && edge.Condition != "on_timeout" && edge.Condition != "on_rate_limit" {
+			return errors.New("route connection condition is invalid")
+		}
+		if from.Kind == "condition" {
+			if conditionOutputs[edge.From] == nil {
+				conditionOutputs[edge.From] = make(map[string]bool)
+			}
+			conditionOutputs[edge.From][edge.Output] = true
+		}
+		key := edge.From + "\x00" + edge.To + "\x00" + edge.Output
+		if seenEdges[key] {
+			return errors.New("route connection is duplicated")
+		}
+		seenEdges[key] = true
+		adjacency[edge.From] = append(adjacency[edge.From], edge.To)
+	}
+	for _, node := range blueprint.Nodes {
+		if node.Kind == "condition" && (!conditionOutputs[node.ID]["output_1"] || !conditionOutputs[node.ID]["output_2"]) {
+			return errors.New("each condition needs connected true and false routes")
+		}
+	}
+	reachable := make(map[string]bool, len(nodes))
+	var markReachable func(string)
+	markReachable = func(id string) {
+		if reachable[id] {
+			return
+		}
+		reachable[id] = true
+		for _, next := range adjacency[id] {
+			markReachable(next)
+		}
+	}
+	markReachable("start")
+	if len(reachable) != len(nodes) {
+		return errors.New("every route node must be connected to the start")
+	}
+	providerPaths := make(map[string]bool, len(nodes))
+	providerPathState := make(map[string]uint8, len(nodes))
+	var reachesProvider func(string) bool
+	reachesProvider = func(id string) bool {
+		if cached, ok := providerPaths[id]; ok {
+			return cached
+		}
+		if providerPathState[id] == 1 {
+			return false
+		}
+		if nodes[id].Kind == "provider" {
+			providerPaths[id] = true
+			return true
+		}
+		providerPathState[id] = 1
+		for _, next := range adjacency[id] {
+			if reachesProvider(next) {
+				providerPaths[id] = true
+				providerPathState[id] = 2
+				return true
+			}
+		}
+		providerPaths[id] = false
+		providerPathState[id] = 2
+		return false
+	}
+	for _, node := range blueprint.Nodes {
+		if node.Kind != "provider" && !reachesProvider(node.ID) {
+			return errors.New("every route branch must lead to a provider")
+		}
+	}
+	state := make(map[string]uint8, len(nodes))
+	var visit func(string) bool
+	visit = func(id string) bool {
+		if state[id] == 1 {
+			return false
+		}
+		if state[id] == 2 {
+			return true
+		}
+		state[id] = 1
+		for _, next := range adjacency[id] {
+			if !visit(next) {
+				return false
+			}
+		}
+		state[id] = 2
+		return true
+	}
+	for id := range nodes {
+		if !visit(id) {
+			return errors.New("route connections cannot contain a loop")
 		}
 	}
 	return nil

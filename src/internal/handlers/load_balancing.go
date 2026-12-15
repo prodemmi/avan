@@ -114,6 +114,13 @@ func (h LoadBalancingHandler) Edit(c *gin.Context) {
 		OverallTimeoutSeconds: group.Group.OverallTimeoutSeconds,
 		Enabled:               group.Group.Enabled,
 	}
+	if len(group.Blueprint) > 0 {
+		if err := json.Unmarshal(group.Blueprint, &input.RouteBlueprint); err != nil {
+			errlog.Error(err)
+			c.AbortWithStatus(http.StatusInternalServerError)
+			return
+		}
+	}
 	for _, member := range group.Members {
 		input.Members = append(input.Members, services.LoadBalancingMemberInput{
 			ProviderID:    member.ProviderID,
@@ -244,6 +251,12 @@ func (h LoadBalancingHandler) input(c *gin.Context, workspaceID int64) (services
 	if len(input.Members) == 0 {
 		c = ContextWithError(c, "حداقل یک سرویس‌دهنده از نوع انتخاب‌شده را به گروه اضافه کنید")
 		return services.LoadBalancingGroupInput{}, false
+	}
+	if blueprintJSON := c.PostForm("route_blueprint_json"); blueprintJSON != "" {
+		if len(blueprintJSON) > 128*1024 || json.Unmarshal([]byte(blueprintJSON), &input.RouteBlueprint) != nil {
+			c = ContextWithError(c, "نقشهٔ مسیر قابل خواندن نیست")
+			return services.LoadBalancingGroupInput{}, false
+		}
 	}
 	var postedEdges []struct {
 		FromProviderID *int64 `json:"fromProviderId"`

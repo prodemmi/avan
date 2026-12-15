@@ -21,7 +21,7 @@ templ Edit(provider sqlc.Provider, configType string, config interface{}, securi
 				<div class="provider-fields">
 					<div class="provider-field"><label for="name">نام سرویس‌دهنده</label>@components.Input("name", "نام سرویس‌دهنده را وارد کنید", provider.Name)</div>
 					<div class="provider-field provider-channel-summary"><span>کانال</span><strong>{ strings.ToUpper(configType) }</strong></div>
-					<div class="provider-field provider-field-inline"><label for="enabled">فعال</label>@components.Checkbox("enabled", provider.Enabled)<p>وقتی غیرفعال باشد، این سرویس‌دهنده در توزیع بار استفاده نمی‌شود.</p></div>
+					<div class="provider-field provider-field-inline"><label for="enabled">فعال</label>@components.Checkbox("enabled", provider.Enabled)<p>وقتی غیرفعال باشد، پیام تازه‌ای به این سرویس‌دهنده فرستاده نمی‌شود.</p></div>
 				</div>
 			</section>
 			<section class="provider-form-card">

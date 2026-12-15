@@ -11,9 +11,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"avan/internal/db/sqlc"
+	"avan/internal/model"
 	"avan/internal/repositories"
 	"avan/internal/services"
 	"avan/views/components"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -25,30 +27,74 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 	for groupIndex, group := range groups {
 		groupID := fmt.Sprintf("group:%d", group.Group.ID)
 		nodes = append(nodes, map[string]any{
-			"id": groupID, "x": 330, "y": 40 + groupIndex*210, "label": group.Group.Name, "kind": "group",
+			"id": groupID, "x": 330, "y": 40 + groupIndex*480, "label": group.Group.Name, "kind": "group",
 			"groupID": group.Group.ID, "enabled": group.Group.Enabled,
 			"type": services.ProviderTypeName(int32(group.Group.ConfigType)),
 		})
 		edges = append(edges, map[string]any{"from": "consumer:pool", "to": groupID, "condition": "request"})
 		providerIDs := make(map[int64]string, len(group.Members))
-		conditionByProvider := make(map[int64]string, len(group.Members))
-		for _, edge := range group.Edges {
-			conditionByProvider[edge.ToProviderID] = edge.Condition
+		var blueprint model.LoadBalancingBlueprint
+		if len(group.Blueprint) > 0 {
+			_ = json.Unmarshal(group.Blueprint, &blueprint)
+		}
+		startX, startY := int64(70), int64(120)
+		positions := make(map[int64]model.LoadBalancingRouteNode)
+		for _, routeNode := range blueprint.Nodes {
+			if routeNode.Kind == "start" {
+				startX, startY = routeNode.X, routeNode.Y
+			}
+			if routeNode.Kind == "provider" {
+				positions[routeNode.ProviderID] = routeNode
+			}
 		}
 		for memberIndex, member := range group.Members {
 			providerHealth := health[member.ProviderID]
 			id := fmt.Sprintf("provider:%d", member.ProviderID)
 			providerIDs[member.ProviderID] = id
+			x := int64(650 + (memberIndex%3)*235)
+			y := int64(45 + groupIndex*480 + (memberIndex/3)*140)
+			if routeNode, ok := positions[member.ProviderID]; ok {
+				x = 650 + (routeNode.X-startX)*65/100
+				y = int64(45+groupIndex*480) + (routeNode.Y-startY)*65/100
+			}
 			nodes = append(nodes, map[string]any{
-				"id": id, "x": 650 + (memberIndex%3)*235, "y": 45 + groupIndex*210 + (memberIndex/3)*140,
+				"id": id, "x": x, "y": y,
 				"label": member.ProviderName, "kind": "provider", "groupID": group.Group.ID,
 				"providerID": member.ProviderID, "enabled": member.Enabled && member.ProviderEnabled,
 				"weight": member.Weight, "order": member.FallbackOrder, "errors": providerHealth.Errors,
-				"total": providerHealth.Total, "condition": conditionByProvider[member.ProviderID],
-				"type": services.ProviderTypeName(int32(member.ProviderConfigType)),
+				"total": providerHealth.Total,
+				"type":  services.ProviderTypeName(int32(member.ProviderConfigType)),
 			})
 		}
-		if len(group.Edges) > 0 {
+		if len(blueprint.Nodes) > 0 {
+			routeIDs := map[string]string{"start": groupID}
+			for _, routeNode := range blueprint.Nodes {
+				switch routeNode.Kind {
+				case "start":
+				case "provider":
+					if providerID, ok := providerIDs[routeNode.ProviderID]; ok {
+						routeIDs[routeNode.ID] = providerID
+					}
+				default:
+					id := fmt.Sprintf("route:%d:%s", group.Group.ID, routeNode.ID)
+					routeIDs[routeNode.ID] = id
+					x := int64(650 + (routeNode.X-startX)*65/100)
+					y := int64(45+groupIndex*480) + (routeNode.Y-startY)*65/100
+					nodes = append(nodes, map[string]any{
+						"id": id, "x": x, "y": y, "label": routeNode.Label, "kind": routeNode.Kind,
+						"groupID": group.Group.ID, "condition": routeNode.Condition,
+						"failures": routeNode.Failures, "windowSeconds": routeNode.WindowSeconds, "retries": routeNode.Retries,
+					})
+				}
+			}
+			for _, edge := range blueprint.Edges {
+				from, fromOK := routeIDs[edge.From]
+				to, toOK := routeIDs[edge.To]
+				if fromOK && toOK {
+					edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition, "output": edge.Output})
+				}
+			}
+		} else if len(group.Edges) > 0 {
 			for _, edge := range group.Edges {
 				to, ok := providerIDs[edge.ToProviderID]
 				if !ok {
@@ -61,7 +107,7 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 						continue
 					}
 				}
-				edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition})
+				edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition, "output": "output_1"})
 			}
 		} else {
 			ordered := append([]sqlc.ListLoadBalancingGroupMembersPostgresqlRow(nil), group.Members...)
@@ -77,55 +123,68 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 	return map[string]any{"nodes": nodes, "edges": edges}
 }
 
-func blueprintData(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) map[string]any {
-	nodes := []map[string]any{{"id": "consumer:pool", "x": 70, "y": 120, "label": "مصرف‌کننده‌های صف", "kind": "consumer", "count": consumerCount}}
-	edges := make([]map[string]any, 0)
+func blueprintData(input services.LoadBalancingGroupInput, group *repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, consumerCount int) map[string]any {
+	blueprint := model.LoadBalancingBlueprint{}
+	if group != nil && len(group.Blueprint) > 0 {
+		_ = json.Unmarshal(group.Blueprint, &blueprint)
+	}
+	if len(blueprint.Nodes) == 0 {
+		blueprint.Nodes = []model.LoadBalancingRouteNode{{ID: "start", Kind: "start", Label: "شروع مسیر", X: 70, Y: 120, Enabled: true}}
+		for index, member := range input.Members {
+			x, y := member.CanvasX, member.CanvasY
+			if x == 0 && y == 0 {
+				x, y = int64(370+(index%3)*250), int64(85+(index/3)*180)
+			}
+			for _, provider := range providers {
+				if provider.ID != member.ProviderID {
+					continue
+				}
+				blueprint.Nodes = append(blueprint.Nodes, model.LoadBalancingRouteNode{
+					ID: fmt.Sprintf("provider:%d", provider.ID), Kind: "provider", Label: provider.Name,
+					ProviderID: provider.ID, X: x, Y: y, Weight: member.Weight, Order: member.FallbackOrder,
+					Enabled: member.Enabled && provider.Enabled,
+				})
+				break
+			}
+		}
+		edges := input.Edges
+		if len(edges) == 0 && group != nil {
+			for _, edge := range group.Edges {
+				from := int64(0)
+				if edge.FromProviderID.Valid {
+					from = edge.FromProviderID.Int64
+				}
+				edges = append(edges, services.LoadBalancingFallbackEdgeInput{FromProviderID: from, ToProviderID: edge.ToProviderID, Condition: edge.Condition})
+			}
+		}
+		if len(edges) > 0 {
+			for _, edge := range edges {
+				from := "start"
+				if edge.FromProviderID > 0 {
+					from = fmt.Sprintf("provider:%d", edge.FromProviderID)
+				}
+				blueprint.Edges = append(blueprint.Edges, model.LoadBalancingRouteEdge{
+					From: from, To: fmt.Sprintf("provider:%d", edge.ToProviderID), Output: "output_1", Condition: edge.Condition,
+				})
+			}
+		} else if len(input.Members) > 0 {
+			ordered := append([]services.LoadBalancingMemberInput(nil), input.Members...)
+			sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
+			previous := "start"
+			for _, member := range ordered {
+				current := fmt.Sprintf("provider:%d", member.ProviderID)
+				condition := "always"
+				if previous != "start" {
+					condition = "on_error"
+				}
+				blueprint.Edges = append(blueprint.Edges, model.LoadBalancingRouteEdge{From: previous, To: current, Output: "output_1", Condition: condition})
+				previous = current
+			}
+		}
+	}
 	selected := make(map[int64]bool, len(input.Members))
-	conditions := make(map[int64]string, len(input.Members))
-	for _, edge := range input.Edges {
-		conditions[edge.ToProviderID] = edge.Condition
-	}
-	for index, member := range input.Members {
+	for _, member := range input.Members {
 		selected[member.ProviderID] = true
-		x, y := member.CanvasX, member.CanvasY
-		if x == 0 && y == 0 {
-			x, y = int64(360+(index%3)*240), int64(70+(index/3)*180)
-		}
-		condition := conditions[member.ProviderID]
-		if condition == "" {
-			condition = "on_error"
-		}
-		for _, provider := range providers {
-			if provider.ID != member.ProviderID {
-				continue
-			}
-			nodes = append(nodes, map[string]any{
-				"id": fmt.Sprintf("provider:%d", provider.ID), "x": x, "y": y,
-				"label": provider.Name, "kind": "provider", "providerID": provider.ID,
-				"enabled": member.Enabled && provider.Enabled, "memberEnabled": member.Enabled, "providerEnabled": provider.Enabled,
-				"weight": member.Weight, "order": member.FallbackOrder, "condition": condition,
-				"type": services.ProviderTypeName(int32(provider.ConfigType)),
-			})
-			break
-		}
-	}
-	if len(input.Edges) > 0 {
-		for _, edge := range input.Edges {
-			from := "consumer:pool"
-			if edge.FromProviderID > 0 {
-				from = fmt.Sprintf("provider:%d", edge.FromProviderID)
-			}
-			edges = append(edges, map[string]any{"from": from, "to": fmt.Sprintf("provider:%d", edge.ToProviderID), "condition": edge.Condition})
-		}
-	} else if len(input.Members) > 0 {
-		ordered := append([]services.LoadBalancingMemberInput(nil), input.Members...)
-		sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
-		previous := "consumer:pool"
-		for _, member := range ordered {
-			current := fmt.Sprintf("provider:%d", member.ProviderID)
-			edges = append(edges, map[string]any{"from": previous, "to": current, "condition": "always"})
-			previous = current
-		}
 	}
 	catalog := make([]map[string]any, 0, len(providers))
 	for _, provider := range providers {
@@ -134,7 +193,7 @@ func blueprintData(input services.LoadBalancingGroupInput, providers []sqlc.Prov
 			"configType": provider.ConfigType, "enabled": provider.Enabled, "selected": selected[provider.ID],
 		})
 	}
-	return map[string]any{"nodes": nodes, "edges": edges, "providers": catalog}
+	return map[string]any{"nodes": blueprint.Nodes, "edges": blueprint.Edges, "providers": catalog, "consumerCount": consumerCount}
 }
 
 func groupMembersLabel(group repositories.LoadBalancingGroupWithMembers) string {
@@ -166,7 +225,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"admin-muted\">مسیر درخواست را از مصرف\u200cکننده تا سرویس\u200cدهنده دنبال کنید. نقطه\u200cهای متحرک نشان\u200cدهندهٔ تلاش\u200cهای زنده هستند و هر گره آمار تلاش، خطا و موفقیت خود را در زمان واقعی نشان می\u200cدهد.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"admin-muted\">مسیر فعال ارسال را ببینید و تلاش\u200cها، خطاها و جایگزینی هر سرویس\u200cدهنده را هم\u200cزمان دنبال کنید.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -188,7 +247,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 155, Col: 135}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 214, Col: 135}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 				if templ_7745c5c3_Err != nil {
@@ -201,7 +260,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var3 string
 				templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(group.Group.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 155, Col: 156}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 214, Col: 156}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 				if templ_7745c5c3_Err != nil {
@@ -214,7 +273,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(typeLabel(group.Group.ConfigType))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 156, Col: 48}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 215, Col: 48}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 				if templ_7745c5c3_Err != nil {
@@ -227,7 +286,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(groupMembersLabel(group))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 157, Col: 39}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 216, Col: 39}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -240,7 +299,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.FormatInt(group.Group.MaxRetries, 10))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 158, Col: 60}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 217, Col: 60}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -253,7 +312,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var7 string
 				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.FormatInt(group.Group.RetryDelayMs, 10))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 158, Col: 121}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 217, Col: 121}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 				if templ_7745c5c3_Err != nil {
@@ -281,7 +340,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 167, Col: 124}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 226, Col: 124}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 				if templ_7745c5c3_Err != nil {
@@ -294,7 +353,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 				var templ_7745c5c3_Var9 string
 				templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/delete", group.Group.ID))).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 168, Col: 112}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 227, Col: 112}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 				if templ_7745c5c3_Err != nil {
@@ -305,7 +364,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</tbody></table></div><div class=\"lb-operations\"><div class=\"lb-graph-card\"><header class=\"lb-panel-heading\"><div><h2>نقشه زنده مسیرها</h2><p>مصرف\u200cکننده\u200cها · گروه\u200cها · سرویس\u200cدهنده\u200cها</p></div><div class=\"lb-live-state\"><span class=\"lb-live-indicator\"></span><span id=\"lb-live-status\">در حال اتصال</span></div></header><div class=\"lb-live-metrics\" aria-live=\"polite\"><span><strong id=\"lb-live-rate\">۰</strong> تلاش در دقیقه</span> <span><strong id=\"lb-live-active\">۰</strong> در حال ارسال</span> <span><strong id=\"lb-live-fallbacks\">۰</strong> جایگزینی اخیر</span></div><div class=\"lb-graph\"><canvas id=\"lb-topology\" role=\"img\" aria-label=\"نقشه زنده مسیر مصرف\u200cکننده\u200cها، گروه\u200cها و سرویس\u200cدهنده\u200cها\"></canvas></div><ul class=\"lb-legend\"><li><span class=\"lb-dot is-consumer\"></span>مصرف\u200cکننده</li><li><span class=\"lb-dot is-group\"></span>مسیریاب</li><li><span class=\"lb-dot is-healthy\"></span>فعال</li><li><span class=\"lb-dot is-unhealthy\"></span>خطا</li><li><span class=\"lb-dot is-packet\"></span>تلاش زنده</li></ul></div><aside class=\"lb-request-panel\"><header class=\"lb-panel-heading\"><div><h2>درخواست\u200cهای اخیر</h2><p>آخرین تلاش\u200cها در این فضای کاری</p></div><span id=\"lb-request-count\" class=\"admin-badge\">۰</span></header><ul id=\"lb-live-requests\" class=\"lb-request-list\" aria-live=\"polite\"><li class=\"lb-request-empty\">در انتظار درخواست بعدی</li></ul></aside></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</tbody></table></div><div class=\"lb-operations\"><div class=\"lb-graph-card\"><header class=\"lb-panel-heading\"><div><h2>نقشه زنده مسیرها</h2><p>مصرف\u200cکننده\u200cها · گروه\u200cها · سرویس\u200cدهنده\u200cها</p></div><div class=\"lb-live-state\"><span class=\"lb-live-indicator\"></span><span id=\"lb-live-status\">در حال اتصال</span></div></header><div class=\"lb-live-metrics\" aria-live=\"polite\"><span><strong id=\"lb-live-rate\">۰</strong> تلاش در دقیقه</span> <span><strong id=\"lb-live-active\">۰</strong> در حال ارسال</span> <span><strong id=\"lb-live-fallbacks\">۰</strong> جایگزینی اخیر</span></div><div class=\"lb-graph\"><div id=\"lb-topology\" class=\"lb-drawflow\" role=\"img\" aria-label=\"نقشه زنده مسیر مصرف\u200cکننده\u200cها، گروه\u200cها و سرویس\u200cدهنده\u200cها\"></div></div><ul class=\"lb-legend\"><li><span class=\"lb-dot is-consumer\"></span>مصرف\u200cکننده</li><li><span class=\"lb-dot is-group\"></span>مسیریاب</li><li><span class=\"lb-dot is-healthy\"></span>فعال</li><li><span class=\"lb-dot is-unhealthy\"></span>خطا</li><li><span class=\"lb-dot is-packet\"></span>تلاش زنده</li></ul></div><aside class=\"lb-request-panel\"><header class=\"lb-panel-heading\"><div><h2>درخواست\u200cهای اخیر</h2><p>آخرین تلاش\u200cها در این فضای کاری</p></div><span id=\"lb-request-count\" class=\"admin-badge\">۰</span></header><ul id=\"lb-live-requests\" class=\"lb-request-list\" aria-live=\"polite\"><li class=\"lb-request-empty\">در انتظار درخواست بعدی</li></ul></aside></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -322,7 +381,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression("lb-provider-" + strconv.FormatInt(provider.ID, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 206, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 265, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -335,7 +394,7 @@ func LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provider
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/%d/edit", provider.ID))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 206, Col: 145}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 265, Col: 145}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
@@ -408,7 +467,7 @@ func LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = loadBalancingFields(input, providers, consumerCount).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = loadBalancingFields(input, group, providers, consumerCount).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -424,7 +483,7 @@ func LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input 
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 243, Col: 122}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 302, Col: 122}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -434,7 +493,7 @@ func LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = loadBalancingFields(input, providers, consumerCount).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = loadBalancingFields(input, group, providers, consumerCount).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -451,7 +510,7 @@ func LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input 
 	})
 }
 
-func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) templ.Component {
+func loadBalancingFields(input services.LoadBalancingGroupInput, group *repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, consumerCount int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -475,7 +534,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var15 string
 		templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(input.Name).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 255, Col: 52}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 314, Col: 52}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 		if templ_7745c5c3_Err != nil {
@@ -514,7 +573,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(input.MaxRetries, 10)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 270, Col: 107}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 329, Col: 107}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 		if templ_7745c5c3_Err != nil {
@@ -527,7 +586,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(input.RetryDelayMs, 10)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 273, Col: 115}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 332, Col: 115}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 		if templ_7745c5c3_Err != nil {
@@ -540,7 +599,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var18 string
 		templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(input.BackoffMultiplier).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 276, Col: 79}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 335, Col: 79}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
 		if templ_7745c5c3_Err != nil {
@@ -553,7 +612,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(input.MaxFallbacks, 10)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 279, Col: 111}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 338, Col: 111}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
 		if templ_7745c5c3_Err != nil {
@@ -566,13 +625,13 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		var templ_7745c5c3_Var20 string
 		templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(input.OverallTimeoutSeconds, 10)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 282, Col: 131}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 341, Col: 131}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "\"></label></div><p class=\"admin-muted\">تلاش\u200cهای هر سرویس\u200cدهنده با همین تعداد تکرار می\u200cشوند؛ سپس مسیر جایگزینِ تعریف\u200cشده در نقشه دنبال می\u200cشود. ضریب backoff تأخیر هر تلاش بعدی را می\u200cکند.</p></fieldset><h2 class=\"admin-form-heading\">نقشه مسیر جایگزین</h2><p class=\"admin-muted\">سرویس\u200cدهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید. وزن، ترتیب، فعال\u200cبودن و شرط هر گره را با کلیک روی آن در پنل کناری ویرایش کنید.</p><div class=\"lb-blueprint\" data-blueprint-form><div class=\"lb-blueprint-toolbar\"><label for=\"lb-provider-picker\">افزودن سرویس\u200cدهنده</label> <select id=\"lb-provider-picker\"><option value=\"\">انتخاب سرویس\u200cدهنده</option> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "\"></label></div><p class=\"admin-muted\">تلاش\u200cهای هر سرویس\u200cدهنده با همین تعداد تکرار می\u200cشوند؛ سپس مسیر جایگزینِ تعریف\u200cشده در نقشه دنبال می\u200cشود. ضریب backoff تأخیر هر تلاش بعدی را می\u200cکند.</p></fieldset><h2 class=\"admin-form-heading\">نقشهٔ مسیریابی</h2><p class=\"admin-muted\">برای شرط آستانه\u200cای، شروع را به شرط وصل کنید؛ خروجی «بله» و «خیر» را به مسیرهای جداگانه برسانید. هر مسیر باید به یک سرویس\u200cدهنده ختم شود.</p><div class=\"lb-blueprint\" data-blueprint-form><div class=\"lb-blueprint-toolbar\"><label for=\"lb-provider-picker\">گره سرویس\u200cدهنده</label> <select id=\"lb-provider-picker\"><option value=\"\">انتخاب سرویس\u200cدهنده</option> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -584,7 +643,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var21 string
 			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(provider.ID, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 295, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 354, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 			if templ_7745c5c3_Err != nil {
@@ -597,7 +656,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var22 string
 			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(provider.ConfigType, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 295, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 354, Col: 119}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 			if templ_7745c5c3_Err != nil {
@@ -610,7 +669,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var23 string
 			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(provider.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 295, Col: 137}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 354, Col: 137}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 			if templ_7745c5c3_Err != nil {
@@ -623,7 +682,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var24 string
 			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(typeLabel(provider.ConfigType))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 295, Col: 176}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 354, Col: 176}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {
@@ -634,7 +693,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "</select> <button type=\"button\" id=\"lb-provider-add\" class=\"admin-button\">افزودن گره</button> <button type=\"button\" id=\"lb-node-remove\" class=\"admin-link is-danger\">حذف گره انتخاب\u200cشده</button> <span class=\"lb-blueprint-hint\">گره را بکشید؛ اتصال\u200cها با کشیدن از پورت خروجی ساخته و با کلیک روی گره ویرایش می\u200cشوند.</span></div><div class=\"lb-blueprint-board\"><div class=\"lb-blueprint-canvas-wrap\"><canvas id=\"lb-blueprint-canvas\" aria-label=\"ویرایشگر مسیرهای جایگزین\"></canvas></div><aside id=\"lb-node-inspector\" class=\"lb-node-inspector\">برای ویرایش وزن، ترتیب، شرط و اتصال\u200cهای جایگزین، روی گره سرویس\u200cدهنده کلیک کنید.</aside></div><input type=\"hidden\" name=\"edges_json\" id=\"lb-edges-json\" value=\"[]\"></div><details class=\"lb-native-controls\"><summary>فهرست اعضا و کنترل\u200cهای دستی</summary><p class=\"admin-muted\">این فیلدها با نقشه همگام می\u200cشوند و برای دسترسی صفحه\u200cکلید هم در دسترس هستند.</p><div class=\"lb-member-list\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "</select> <button type=\"button\" id=\"lb-provider-add\" class=\"admin-button\"><i class=\"ri-add-line\" aria-hidden=\"true\"></i> افزودن</button> <button type=\"button\" id=\"lb-condition-add\" class=\"admin-link\"><i class=\"ri-git-branch-line\" aria-hidden=\"true\"></i> شرط</button> <button type=\"button\" id=\"lb-retry-add\" class=\"admin-link\"><i class=\"ri-loop-left-line\" aria-hidden=\"true\"></i> تلاش مجدد</button> <button type=\"button\" id=\"lb-node-remove\" class=\"admin-link is-danger\">حذف گره انتخاب\u200cشده</button><div class=\"lb-zoom-controls\" aria-label=\"بزرگ\u200cنمایی نقشه\"><button type=\"button\" data-lb-zoom=\"out\" aria-label=\"کوچک\u200cنمایی\">−</button><button type=\"button\" data-lb-zoom=\"in\" aria-label=\"بزرگ\u200cنمایی\">+</button></div><span class=\"lb-blueprint-hint\">از دایرهٔ خروجی یک گره به ورودی گره بعدی بکشید. جزئیات گرهٔ انتخاب\u200cشده در پنل کناری است.</span></div><div class=\"lb-blueprint-board\"><div class=\"lb-blueprint-canvas-wrap\"><div id=\"lb-blueprint-canvas\" class=\"lb-drawflow\" role=\"application\" aria-label=\"ویرایشگر دیداری مسیرهای مسیریابی\"></div></div><aside id=\"lb-node-inspector\" class=\"lb-node-inspector\" aria-live=\"polite\">گره\u200cای را انتخاب کنید تا جزئیات و رفتار آن را تنظیم کنید.</aside></div><input type=\"hidden\" name=\"edges_json\" id=\"lb-edges-json\" value=\"[]\"> <input type=\"hidden\" name=\"route_blueprint_json\" id=\"lb-route-blueprint-json\" value=\"\"></div><details class=\"lb-native-controls\"><summary>فهرست اعضا و کنترل\u200cهای دستی</summary><p class=\"admin-muted\">این فیلدها با نقشه همگام می\u200cشوند و برای دسترسی صفحه\u200cکلید هم در دسترس هستند.</p><div class=\"lb-member-list\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -655,7 +714,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var25 string
 			templ_7745c5c3_Var25, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("member_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 324, Col: 72}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 387, Col: 72}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var25)
 			if templ_7745c5c3_Err != nil {
@@ -678,7 +737,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var26 string
 			templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(provider.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 325, Col: 26}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 388, Col: 26}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 			if templ_7745c5c3_Err != nil {
@@ -691,7 +750,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var27 string
 			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(typeLabel(provider.ConfigType))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 326, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 389, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 			if templ_7745c5c3_Err != nil {
@@ -714,7 +773,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var28 string
 			templ_7745c5c3_Var28, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("weight_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 332, Col: 89}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 395, Col: 89}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var28)
 			if templ_7745c5c3_Err != nil {
@@ -727,7 +786,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var29 string
 			templ_7745c5c3_Var29, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(weight, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 332, Col: 129}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 395, Col: 129}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
 			if templ_7745c5c3_Err != nil {
@@ -740,7 +799,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var30 string
 			templ_7745c5c3_Var30, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("order_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 335, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 398, Col: 88}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
 			if templ_7745c5c3_Err != nil {
@@ -753,7 +812,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var31 string
 			templ_7745c5c3_Var31, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(order, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 335, Col: 127}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 398, Col: 127}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
 			if templ_7745c5c3_Err != nil {
@@ -766,7 +825,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var32 string
 			templ_7745c5c3_Var32, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("enabled_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 337, Col: 99}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 400, Col: 99}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 			if templ_7745c5c3_Err != nil {
@@ -789,7 +848,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var33 string
 			templ_7745c5c3_Var33, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("canvas_x_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 338, Col: 71}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 401, Col: 71}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var33)
 			if templ_7745c5c3_Err != nil {
@@ -802,7 +861,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(member.CanvasX, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 338, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 401, Col: 119}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var34)
 			if templ_7745c5c3_Err != nil {
@@ -815,7 +874,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var35 string
 			templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("canvas_y_%d", provider.ID)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 339, Col: 71}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 402, Col: 71}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
 			if templ_7745c5c3_Err != nil {
@@ -828,7 +887,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 			var templ_7745c5c3_Var36 string
 			templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatInt(member.CanvasY, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 339, Col: 119}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `views/providers/load_balancing.templ`, Line: 402, Col: 119}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 			if templ_7745c5c3_Err != nil {
@@ -843,7 +902,7 @@ func loadBalancingFields(input services.LoadBalancingGroupInput, providers []sql
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.JSONScript("lb-blueprint-data", blueprintData(input, providers, consumerCount)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templ.JSONScript("lb-blueprint-data", blueprintData(input, group, providers, consumerCount)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -275,7 +275,7 @@ func Create(configType string, mode string, template ProviderTemplate) templ.Com
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div><div class=\"provider-field provider-field-wide\"><p>وزن\u200cهای توزیع بار و ترتیب جایگزینی را پس از ایجاد سرویس\u200cدهنده در زبانهٔ توزیع بار تنظیم کنید.</p></div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\" hidden><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود و نشانی\u200cهای لازم را وارد کنید. مقادیر محرمانه هرگز از پیش نمایش داده نمی\u200cشوند.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div></div></section><section class=\"provider-form-card\" data-wizard-step=\"3\" hidden><div class=\"provider-form-section-heading\"><span class=\"provider-form-step\">3</span><div><h2>تنظیمات اتصال</h2><p>اطلاعات ورود و نشانی\u200cهای لازم را وارد کنید. مقادیر محرمانه هرگز از پیش نمایش داده نمی\u200cشوند.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

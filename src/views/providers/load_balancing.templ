@@ -2,9 +2,11 @@ package providers
 
 import (
 	"avan/internal/db/sqlc"
+	"avan/internal/model"
 	"avan/internal/repositories"
 	"avan/internal/services"
 	"avan/views/components"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -16,30 +18,74 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 	for groupIndex, group := range groups {
 		groupID := fmt.Sprintf("group:%d", group.Group.ID)
 		nodes = append(nodes, map[string]any{
-			"id": groupID, "x": 330, "y": 40 + groupIndex*210, "label": group.Group.Name, "kind": "group",
+			"id": groupID, "x": 330, "y": 40 + groupIndex*480, "label": group.Group.Name, "kind": "group",
 			"groupID": group.Group.ID, "enabled": group.Group.Enabled,
 			"type": services.ProviderTypeName(int32(group.Group.ConfigType)),
 		})
 		edges = append(edges, map[string]any{"from": "consumer:pool", "to": groupID, "condition": "request"})
 		providerIDs := make(map[int64]string, len(group.Members))
-		conditionByProvider := make(map[int64]string, len(group.Members))
-		for _, edge := range group.Edges {
-			conditionByProvider[edge.ToProviderID] = edge.Condition
+		var blueprint model.LoadBalancingBlueprint
+		if len(group.Blueprint) > 0 {
+			_ = json.Unmarshal(group.Blueprint, &blueprint)
+		}
+		startX, startY := int64(70), int64(120)
+		positions := make(map[int64]model.LoadBalancingRouteNode)
+		for _, routeNode := range blueprint.Nodes {
+			if routeNode.Kind == "start" {
+				startX, startY = routeNode.X, routeNode.Y
+			}
+			if routeNode.Kind == "provider" {
+				positions[routeNode.ProviderID] = routeNode
+			}
 		}
 		for memberIndex, member := range group.Members {
 			providerHealth := health[member.ProviderID]
 			id := fmt.Sprintf("provider:%d", member.ProviderID)
 			providerIDs[member.ProviderID] = id
+			x := int64(650 + (memberIndex%3)*235)
+			y := int64(45 + groupIndex*480 + (memberIndex/3)*140)
+			if routeNode, ok := positions[member.ProviderID]; ok {
+				x = 650 + (routeNode.X-startX)*65/100
+				y = int64(45+groupIndex*480) + (routeNode.Y-startY)*65/100
+			}
 			nodes = append(nodes, map[string]any{
-				"id": id, "x": 650 + (memberIndex%3)*235, "y": 45 + groupIndex*210 + (memberIndex/3)*140,
+				"id": id, "x": x, "y": y,
 				"label": member.ProviderName, "kind": "provider", "groupID": group.Group.ID,
 				"providerID": member.ProviderID, "enabled": member.Enabled && member.ProviderEnabled,
 				"weight": member.Weight, "order": member.FallbackOrder, "errors": providerHealth.Errors,
-				"total": providerHealth.Total, "condition": conditionByProvider[member.ProviderID],
+				"total": providerHealth.Total,
 				"type": services.ProviderTypeName(int32(member.ProviderConfigType)),
 			})
 		}
-		if len(group.Edges) > 0 {
+		if len(blueprint.Nodes) > 0 {
+			routeIDs := map[string]string{"start": groupID}
+			for _, routeNode := range blueprint.Nodes {
+				switch routeNode.Kind {
+				case "start":
+				case "provider":
+					if providerID, ok := providerIDs[routeNode.ProviderID]; ok {
+						routeIDs[routeNode.ID] = providerID
+					}
+				default:
+					id := fmt.Sprintf("route:%d:%s", group.Group.ID, routeNode.ID)
+					routeIDs[routeNode.ID] = id
+					x := int64(650 + (routeNode.X-startX)*65/100)
+					y := int64(45+groupIndex*480) + (routeNode.Y-startY)*65/100
+					nodes = append(nodes, map[string]any{
+						"id": id, "x": x, "y": y, "label": routeNode.Label, "kind": routeNode.Kind,
+						"groupID": group.Group.ID, "condition": routeNode.Condition,
+						"failures": routeNode.Failures, "windowSeconds": routeNode.WindowSeconds, "retries": routeNode.Retries,
+					})
+				}
+			}
+			for _, edge := range blueprint.Edges {
+				from, fromOK := routeIDs[edge.From]
+				to, toOK := routeIDs[edge.To]
+				if fromOK && toOK {
+					edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition, "output": edge.Output})
+				}
+			}
+		} else if len(group.Edges) > 0 {
 			for _, edge := range group.Edges {
 				to, ok := providerIDs[edge.ToProviderID]
 				if !ok {
@@ -52,7 +98,7 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 						continue
 					}
 				}
-				edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition})
+				edges = append(edges, map[string]any{"from": from, "to": to, "condition": edge.Condition, "output": "output_1"})
 			}
 		} else {
 			ordered := append([]sqlc.ListLoadBalancingGroupMembersPostgresqlRow(nil), group.Members...)
@@ -68,55 +114,68 @@ func graphData(groups []repositories.LoadBalancingGroupWithMembers, health map[i
 	return map[string]any{"nodes": nodes, "edges": edges}
 }
 
-func blueprintData(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) map[string]any {
-	nodes := []map[string]any{{"id": "consumer:pool", "x": 70, "y": 120, "label": "مصرف‌کننده‌های صف", "kind": "consumer", "count": consumerCount}}
-	edges := make([]map[string]any, 0)
+func blueprintData(input services.LoadBalancingGroupInput, group *repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, consumerCount int) map[string]any {
+	blueprint := model.LoadBalancingBlueprint{}
+	if group != nil && len(group.Blueprint) > 0 {
+		_ = json.Unmarshal(group.Blueprint, &blueprint)
+	}
+	if len(blueprint.Nodes) == 0 {
+		blueprint.Nodes = []model.LoadBalancingRouteNode{{ID: "start", Kind: "start", Label: "شروع مسیر", X: 70, Y: 120, Enabled: true}}
+		for index, member := range input.Members {
+			x, y := member.CanvasX, member.CanvasY
+			if x == 0 && y == 0 {
+				x, y = int64(370+(index%3)*250), int64(85+(index/3)*180)
+			}
+			for _, provider := range providers {
+				if provider.ID != member.ProviderID {
+					continue
+				}
+				blueprint.Nodes = append(blueprint.Nodes, model.LoadBalancingRouteNode{
+					ID: fmt.Sprintf("provider:%d", provider.ID), Kind: "provider", Label: provider.Name,
+					ProviderID: provider.ID, X: x, Y: y, Weight: member.Weight, Order: member.FallbackOrder,
+					Enabled: member.Enabled && provider.Enabled,
+				})
+				break
+			}
+		}
+		edges := input.Edges
+		if len(edges) == 0 && group != nil {
+			for _, edge := range group.Edges {
+				from := int64(0)
+				if edge.FromProviderID.Valid {
+					from = edge.FromProviderID.Int64
+				}
+				edges = append(edges, services.LoadBalancingFallbackEdgeInput{FromProviderID: from, ToProviderID: edge.ToProviderID, Condition: edge.Condition})
+			}
+		}
+		if len(edges) > 0 {
+			for _, edge := range edges {
+				from := "start"
+				if edge.FromProviderID > 0 {
+					from = fmt.Sprintf("provider:%d", edge.FromProviderID)
+				}
+				blueprint.Edges = append(blueprint.Edges, model.LoadBalancingRouteEdge{
+					From: from, To: fmt.Sprintf("provider:%d", edge.ToProviderID), Output: "output_1", Condition: edge.Condition,
+				})
+			}
+		} else if len(input.Members) > 0 {
+			ordered := append([]services.LoadBalancingMemberInput(nil), input.Members...)
+			sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
+			previous := "start"
+			for _, member := range ordered {
+				current := fmt.Sprintf("provider:%d", member.ProviderID)
+				condition := "always"
+				if previous != "start" {
+					condition = "on_error"
+				}
+				blueprint.Edges = append(blueprint.Edges, model.LoadBalancingRouteEdge{From: previous, To: current, Output: "output_1", Condition: condition})
+				previous = current
+			}
+		}
+	}
 	selected := make(map[int64]bool, len(input.Members))
-	conditions := make(map[int64]string, len(input.Members))
-	for _, edge := range input.Edges {
-		conditions[edge.ToProviderID] = edge.Condition
-	}
-	for index, member := range input.Members {
+	for _, member := range input.Members {
 		selected[member.ProviderID] = true
-		x, y := member.CanvasX, member.CanvasY
-		if x == 0 && y == 0 {
-			x, y = int64(360+(index%3)*240), int64(70+(index/3)*180)
-		}
-		condition := conditions[member.ProviderID]
-		if condition == "" {
-			condition = "on_error"
-		}
-		for _, provider := range providers {
-			if provider.ID != member.ProviderID {
-				continue
-			}
-			nodes = append(nodes, map[string]any{
-				"id": fmt.Sprintf("provider:%d", provider.ID), "x": x, "y": y,
-				"label": provider.Name, "kind": "provider", "providerID": provider.ID,
-				"enabled": member.Enabled && provider.Enabled, "memberEnabled": member.Enabled, "providerEnabled": provider.Enabled,
-				"weight": member.Weight, "order": member.FallbackOrder, "condition": condition,
-				"type": services.ProviderTypeName(int32(provider.ConfigType)),
-			})
-			break
-		}
-	}
-	if len(input.Edges) > 0 {
-		for _, edge := range input.Edges {
-			from := "consumer:pool"
-			if edge.FromProviderID > 0 {
-				from = fmt.Sprintf("provider:%d", edge.FromProviderID)
-			}
-			edges = append(edges, map[string]any{"from": from, "to": fmt.Sprintf("provider:%d", edge.ToProviderID), "condition": edge.Condition})
-		}
-	} else if len(input.Members) > 0 {
-		ordered := append([]services.LoadBalancingMemberInput(nil), input.Members...)
-		sort.Slice(ordered, func(i, j int) bool { return ordered[i].FallbackOrder < ordered[j].FallbackOrder })
-		previous := "consumer:pool"
-		for _, member := range ordered {
-			current := fmt.Sprintf("provider:%d", member.ProviderID)
-			edges = append(edges, map[string]any{"from": previous, "to": current, "condition": "always"})
-			previous = current
-		}
 	}
 	catalog := make([]map[string]any, 0, len(providers))
 	for _, provider := range providers {
@@ -125,7 +184,7 @@ func blueprintData(input services.LoadBalancingGroupInput, providers []sqlc.Prov
 			"configType": provider.ConfigType, "enabled": provider.Enabled, "selected": selected[provider.ID],
 		})
 	}
-	return map[string]any{"nodes": nodes, "edges": edges, "providers": catalog}
+	return map[string]any{"nodes": blueprint.Nodes, "edges": blueprint.Edges, "providers": catalog, "consumerCount": consumerCount}
 }
 
 func groupMembersLabel(group repositories.LoadBalancingGroupWithMembers) string {
@@ -139,7 +198,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 			<a class="admin-button" href="/dashboard/providers/load-balancing/create">گروه جدید</a>
 		</header>
 		@Tabs("load-balancing")
-		<p class="admin-muted">مسیر درخواست را از مصرف‌کننده تا سرویس‌دهنده دنبال کنید. نقطه‌های متحرک نشان‌دهندهٔ تلاش‌های زنده هستند و هر گره آمار تلاش، خطا و موفقیت خود را در زمان واقعی نشان می‌دهد.</p>
+		<p class="admin-muted">مسیر فعال ارسال را ببینید و تلاش‌ها، خطاها و جایگزینی هر سرویس‌دهنده را هم‌زمان دنبال کنید.</p>
 		if len(groups) == 0 {
 			<div class="admin-empty">هنوز گروه توزیع باری ساخته نشده است. یک گروه جدید بسازید تا مسیریابی چند سرویس‌دهنده فعال شود.</div>
 		} else {
@@ -185,7 +244,7 @@ templ LoadBalancing(groups []repositories.LoadBalancingGroupWithMembers, provide
 							<span><strong id="lb-live-active">۰</strong> در حال ارسال</span>
 							<span><strong id="lb-live-fallbacks">۰</strong> جایگزینی اخیر</span>
 						</div>
-						<div class="lb-graph"><canvas id="lb-topology" role="img" aria-label="نقشه زنده مسیر مصرف‌کننده‌ها، گروه‌ها و سرویس‌دهنده‌ها"></canvas></div>
+						<div class="lb-graph"><div id="lb-topology" class="lb-drawflow" role="img" aria-label="نقشه زنده مسیر مصرف‌کننده‌ها، گروه‌ها و سرویس‌دهنده‌ها"></div></div>
 						<ul class="lb-legend">
 							<li><span class="lb-dot is-consumer"></span>مصرف‌کننده</li>
 							<li><span class="lb-dot is-group"></span>مسیریاب</li>
@@ -237,17 +296,17 @@ templ LoadBalancingForm(group *repositories.LoadBalancingGroupWithMembers, input
 		</header>
 		if group == nil {
 			<form class="admin-form" action="/dashboard/providers/load-balancing" method="POST">
-				@loadBalancingFields(input, providers, consumerCount)
+				@loadBalancingFields(input, group, providers, consumerCount)
 			</form>
 		} else {
 			<form class="admin-form" action={ templ.URL(fmt.Sprintf("/dashboard/providers/load-balancing/%d/edit", group.Group.ID)) } method="POST">
-				@loadBalancingFields(input, providers, consumerCount)
+				@loadBalancingFields(input, group, providers, consumerCount)
 			</form>
 		}
 	</section>
 }
 
-templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sqlc.Provider, consumerCount int) {
+templ loadBalancingFields(input services.LoadBalancingGroupInput, group *repositories.LoadBalancingGroupWithMembers, providers []sqlc.Provider, consumerCount int) {
 	<fieldset class="lb-settings">
 		<legend>تنظیمات گروه</legend>
 	<div class="admin-form-grid">
@@ -284,26 +343,30 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 	</div>
 	<p class="admin-muted">تلاش‌های هر سرویس‌دهنده با همین تعداد تکرار می‌شوند؛ سپس مسیر جایگزینِ تعریف‌شده در نقشه دنبال می‌شود. ضریب backoff تأخیر هر تلاش بعدی را می‌کند.</p>
 	</fieldset>
-	<h2 class="admin-form-heading">نقشه مسیر جایگزین</h2>
-	<p class="admin-muted">سرویس‌دهنده را به نقشه اضافه کنید و خروجی هر گره را به ورودی جایگزین بعدی وصل کنید. وزن، ترتیب، فعال‌بودن و شرط هر گره را با کلیک روی آن در پنل کناری ویرایش کنید.</p>
+	<h2 class="admin-form-heading">نقشهٔ مسیریابی</h2>
+	<p class="admin-muted">برای شرط آستانه‌ای، شروع را به شرط وصل کنید؛ خروجی «بله» و «خیر» را به مسیرهای جداگانه برسانید. هر مسیر باید به یک سرویس‌دهنده ختم شود.</p>
 	<div class="lb-blueprint" data-blueprint-form>
 		<div class="lb-blueprint-toolbar">
-			<label for="lb-provider-picker">افزودن سرویس‌دهنده</label>
+			<label for="lb-provider-picker">گره سرویس‌دهنده</label>
 			<select id="lb-provider-picker">
 				<option value="">انتخاب سرویس‌دهنده</option>
 				for _, provider := range providers {
 					<option value={ strconv.FormatInt(provider.ID, 10) } data-config-type={ strconv.FormatInt(provider.ConfigType, 10) }>{ provider.Name } — { typeLabel(provider.ConfigType) }</option>
 				}
 			</select>
-			<button type="button" id="lb-provider-add" class="admin-button">افزودن گره</button>
+			<button type="button" id="lb-provider-add" class="admin-button"><i class="ri-add-line" aria-hidden="true"></i> افزودن</button>
+			<button type="button" id="lb-condition-add" class="admin-link"><i class="ri-git-branch-line" aria-hidden="true"></i> شرط</button>
+			<button type="button" id="lb-retry-add" class="admin-link"><i class="ri-loop-left-line" aria-hidden="true"></i> تلاش مجدد</button>
 			<button type="button" id="lb-node-remove" class="admin-link is-danger">حذف گره انتخاب‌شده</button>
-			<span class="lb-blueprint-hint">گره را بکشید؛ اتصال‌ها با کشیدن از پورت خروجی ساخته و با کلیک روی گره ویرایش می‌شوند.</span>
+			<div class="lb-zoom-controls" aria-label="بزرگ‌نمایی نقشه"><button type="button" data-lb-zoom="out" aria-label="کوچک‌نمایی">−</button><button type="button" data-lb-zoom="in" aria-label="بزرگ‌نمایی">+</button></div>
+			<span class="lb-blueprint-hint">از دایرهٔ خروجی یک گره به ورودی گره بعدی بکشید. جزئیات گرهٔ انتخاب‌شده در پنل کناری است.</span>
 		</div>
 		<div class="lb-blueprint-board">
-			<div class="lb-blueprint-canvas-wrap"><canvas id="lb-blueprint-canvas" aria-label="ویرایشگر مسیرهای جایگزین"></canvas></div>
-			<aside id="lb-node-inspector" class="lb-node-inspector">برای ویرایش وزن، ترتیب، شرط و اتصال‌های جایگزین، روی گره سرویس‌دهنده کلیک کنید.</aside>
+			<div class="lb-blueprint-canvas-wrap"><div id="lb-blueprint-canvas" class="lb-drawflow" role="application" aria-label="ویرایشگر دیداری مسیرهای مسیریابی"></div></div>
+			<aside id="lb-node-inspector" class="lb-node-inspector" aria-live="polite">گره‌ای را انتخاب کنید تا جزئیات و رفتار آن را تنظیم کنید.</aside>
 		</div>
 		<input type="hidden" name="edges_json" id="lb-edges-json" value="[]"/>
+		<input type="hidden" name="route_blueprint_json" id="lb-route-blueprint-json" value=""/>
 	</div>
 	<details class="lb-native-controls">
 		<summary>فهرست اعضا و کنترل‌های دستی</summary>
@@ -345,6 +408,6 @@ templ loadBalancingFields(input services.LoadBalancingGroupInput, providers []sq
 		<a class="admin-link" href="/dashboard/providers/load-balancing">انصراف</a>
 		<button type="submit" class="admin-button">ذخیره</button>
 	</div>
-	@templ.JSONScript("lb-blueprint-data", blueprintData(input, providers, consumerCount))
+	@templ.JSONScript("lb-blueprint-data", blueprintData(input, group, providers, consumerCount))
 	<script>window.dispatchEvent(new Event("avan:dashboard-content-loaded"));</script>
 }
